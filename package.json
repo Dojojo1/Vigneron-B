@@ -1,0 +1,30 @@
+{
+  "name": "heritage",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26.13.1 <27"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "turbo run typecheck && tsc -p tsconfig.tools.json",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@heritage/config-eslint": "workspace:*",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.0",
+    "prettier": "3.10.2",
+    "turbo": "2.11.13",
+    "typescript": "5.9.3",
+    "vite": "8.0.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+.next/
+dist/
+coverage/
+.turbo/
+.tmp/
+pnpm-lock.yaml
+packages/database/src/generated/
+next-env.d.ts
