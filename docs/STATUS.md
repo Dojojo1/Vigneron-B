@@ -21,13 +21,18 @@ Rien n’est encore publié : le dépôt git est local, sans dépôt GitHub asso
 
 ## Questions pour le propriétaire
 
-1. **Dossiers et tombola via le bot** : sur le site en ligne, `HERITAGE_BUSINESS_COMMANDS_ENABLED`
-   est-il à `1` ? Autrement dit, le bot exécute-t-il déjà les dossiers et la tombola, ou seulement les
-   machines ?
+1. **Dossiers et tombola via le bot** : réponse attendue à la lecture du code du bot, que le
+   propriétaire va fournir.
 2. **VPS** : le même VPS que Carter Family (Coolify) ? Avec quel nom de domaine ?
 3. **Apparence** : on garde exactement la direction artistique actuelle (verre, nuit, animations) ?
-4. **Archives Google Sheets** : l’import des anciennes semaines sert-il encore, ou est-il terminé ?
-5. **Dépôt GitHub** : créer un dépôt privé `heritage` (comme `Carter-Family`) quand tu le souhaites.
+4. **Dépôt GitHub** : réutiliser le dépôt `Dojojo1/Vigneron-B` (public, sert aujourd'hui le site par
+   GitHub Pages depuis `main`). Proposition : construire sur une branche à part, et ne remplacer `main`
+   qu'à la bascule, en gardant l'ancienne version sous une étiquette. En attente d'accord.
+
+## Réponses reçues
+
+- 2026-12-16 : l'import des anciennes semaines depuis Google Sheets **sert encore** ; il est conservé
+  dans le plan (page Historique et Conseil des Accès).
 
 ## Limites connues
 
