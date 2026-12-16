@@ -3,6 +3,26 @@
 Nouvelle version du site de gestion du domaine L’Héritage, en Next.js, sur le modèle de Carter Family.
 **En construction** : le site en service reste `Vigneron-B` (Python) jusqu'à la bascule.
 
+## Branches du dépôt `Dojojo1/Vigneron-B`
+
+| Branche  | Contenu                                                                 |
+| -------- | ----------------------------------------------------------------------- |
+| `main`   | Site actuel en Python, publié par GitHub Pages : **ne pas y toucher**   |
+| `nextjs` | Ce projet, la nouvelle version en construction : sans effet sur le site |
+
+À la bascule, l'ancienne version reçoit l'étiquette `ancien-site-python`, puis `nextjs` remplace
+`main` ([PLAN.md](docs/PLAN.md), phase 7).
+
+## Organisation
+
+| Emplacement               | Contenu                                               |
+| ------------------------- | ----------------------------------------------------- |
+| `apps/website/src/app`    | Pages du site et routes de l'API                      |
+| `apps/website/src/server` | Code serveur : permissions, base, liaison avec le bot |
+| `packages/config-*`       | Réglages partagés (TypeScript, règles de code)        |
+| `docs/`                   | Plan, état du projet, architecture                    |
+| `docs/decisions/`         | Une fiche par choix important                         |
+
 ## Documentation
 
 - [Consignes](AGENTS.md)

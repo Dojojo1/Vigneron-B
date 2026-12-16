@@ -6,9 +6,9 @@ Code en anglais, échanges et docs en français.
 ## Projets à ne pas confondre
 
 - **Ce projet** (`heritage`) : nouvelle version Next.js, en construction.
-- **Site actuel** (`Vigneron/Vigneron-B-propre`, dépôt `Dojojo1/Vigneron-B`) : en service. Lecture
-  seule depuis ce projet. Le dossier `Vigneron/Vigneron-B` est une ancienne copie divergente, plus utilisée : ne jamais
-  la pousser.
+- **Site actuel** (`Vigneron/Vigneron-B-propre`, branche `main` du dépôt `Dojojo1/Vigneron-B`) : en
+  service. Lecture seule depuis ce projet. Ce projet vit dans la branche `nextjs` du même dépôt ; ne
+  jamais pousser sur `main` avant la bascule.
 - **Bot** (`bot_blanchiment`, Python, PC Linux) : projet séparé, non modifié par ce plan.
 - **Carter Family** : modèle technique ; ne pas le modifier depuis ce projet.
 
