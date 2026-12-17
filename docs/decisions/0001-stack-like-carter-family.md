@@ -1,6 +1,6 @@
 # 0001 — Même technologie que Carter Family
 
-Statut : proposée (2026-12-16).
+Statut : acceptée (2026-12-17).
 
 ## Contexte
 

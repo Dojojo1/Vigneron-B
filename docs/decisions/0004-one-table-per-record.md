@@ -1,6 +1,6 @@
 # 0004 — Une table par type de donnée
 
-Statut : proposée (2026-12-16).
+Statut : acceptée (2026-12-17).
 
 ## Contexte
 

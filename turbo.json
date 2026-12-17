@@ -12,7 +12,14 @@
       "cache": false,
       "persistent": true,
       "dependsOn": ["^build"],
-      "passThroughEnv": ["PORT", "HERITAGE_CONNECTOR_SECRET"]
+      "passThroughEnv": [
+        "PORT",
+        "DATABASE_URL",
+        "API_SERVICE_CREDENTIAL",
+        "API_BASE_URL",
+        "DISCORD_BOT_TOKEN",
+        "DISCORD_GUILD_ID"
+      ]
     },
     "lint": {
       "dependsOn": ["^lint"]

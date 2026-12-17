@@ -1,6 +1,6 @@
 # 0002 — Garder le bot Python et son protocole signé
 
-Statut : proposée (2026-12-16).
+Statut : remplacée par [0005](0005-bot-in-typescript.md) (2026-12-17).
 
 ## Contexte
 

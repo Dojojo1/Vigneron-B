@@ -9,13 +9,16 @@ Code en anglais, échanges et docs en français.
 - **Site actuel** (`Vigneron/Vigneron-B-propre`, branche `main` du dépôt `Dojojo1/Vigneron-B`) : en
   service. Lecture seule depuis ce projet. Ce projet vit dans la branche `nextjs` du même dépôt ; ne
   jamais pousser sur `main` avant la bascule.
-- **Bot** (`bot_blanchiment`, Python, PC Linux) : projet séparé, non modifié par ce plan.
+- **Bot actuel** (`bot_blanchiment`, Python, PC Linux) : en service, jamais modifié. Référence en
+  lecture pour le nouveau bot `apps/discord-bot` (ADR 0005). Seul le serveur Discord Vigneron est servi.
 - **Carter Family** : modèle technique ; ne pas le modifier depuis ce projet.
 
 ## Règles
 
 - Aucun secret dans le code, les logs ou la doc. Le `.env` reste privé.
 - Aucun envoi Discord réel, aucune connexion à la vraie base ni au site en ligne pour tester.
+- Aucune écriture Google Sheets : le nouveau système n'en fait plus ; l'import reste en lecture seule.
+- Aucune donnée réelle (base, sauvegarde, export) dans le dépôt : il est public.
 - Ne jamais modifier les données du site actuel ; le transfert passe par un script testé sur une copie.
 - Un choix structurant = une fiche courte dans [docs/decisions](docs/decisions/README.md).
 - Cocher une ligne de [PLAN.md](docs/PLAN.md) seulement après vérification.

@@ -1,5 +1,17 @@
 # Historique
 
+## 2026-12-17
+
+- Plan validé par le propriétaire ; le bot est réécrit en TypeScript dans ce projet (décision 0005,
+  qui remplace 0002). Décisions 0001, 0003 et 0004 acceptées.
+- Inventaire du bot Python ajouté au plan ; phases revues (site et bot avancent ensemble).
+- Base PostgreSQL (Prisma) : membres, rôles Discord, droits, accès par code, sessions, réglages,
+  idempotence et journal permanent protégé par la base.
+- Contrats Zod partagés et squelette du nouveau bot : synchronisation des rôles et des membres.
+- Routes `/api/bot/roles` et `/api/bot/members` ; accès coupé à qui quitte le serveur ou perd le rôle
+  Employé, sauf l'Administrateur Suprême.
+- Retrait de la signature HMAC du bot Python, devenue inutile.
+
 ## 2026-12-16
 
 - Création du projet sur le modèle de Carter Family (pnpm, Turborepo, Next.js 16, React 19, TypeScript).

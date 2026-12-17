@@ -1,0 +1,153 @@
+// L'URL est lue par prisma.config.ts, pas par ce schéma.
+// Les tables arrivent avec la fonction qui s'en sert (ADR 0004) : ici les fondations (phase 2).
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Rôle du serveur Discord Vigneron, copié par le bot.
+model DiscordRole {
+  /// Identifiant Discord du rôle.
+  id           String           @id
+  name         String
+  /// Couleur RVB du rôle (0 = sans couleur).
+  color        Int              @default(0)
+  /// Position dans Discord : plus elle est haute, plus le rôle est haut. Le grade d'un membre est
+  /// son rôle le plus haut.
+  position     Int
+  /// Faux quand le rôle a disparu du serveur ; gardé pour les droits et l'historique.
+  active       Boolean          @default(true)
+  /// Rôle du domaine, choisi dans le Conseil des Accès : lui seul peut recevoir des droits par
+  /// page. Le rôle « Employé » exigé pour se connecter est réglé dans la configuration du site.
+  inDomain     Boolean          @default(false)
+  permissions  PagePermission[]
+  members      MemberRole[]
+  updatedAt    DateTime         @updatedAt
+}
+
+/// Droit d'un rôle sur une page du site (Conseil des Accès).
+model PagePermission {
+  roleId  String
+  role    DiscordRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  /// Identifiant de la page (overview, sales, machines…).
+  page    String
+  allowed Boolean
+
+  @@id([roleId, page])
+}
+
+/// Personne qui utilise le site : membre Discord, ou personne extérieure avec un accès par code.
+model Member {
+  /// Identifiant Discord, ou identifiant généré pour un accès par code.
+  id            String         @id
+  username      String
+  /// Nom choisi dans « Mon Registre ».
+  displayName   String?
+  /// Image Discord (hash), vide si aucune.
+  discordAvatar String         @default("")
+  /// Photo choisie dans « Mon Registre », stockée en base avec son type MIME.
+  avatar        Bytes?
+  avatarType    String?
+  /// Présent sur le serveur Discord lors de la dernière synchronisation du bot.
+  inGuild       Boolean        @default(true)
+  roles         MemberRole[]
+  accessAccount AccessAccount?
+  block         AccessBlock?
+  sessions      Session[]
+  createdAt     DateTime       @default(now())
+  lastLoginAt   DateTime       @default(now())
+  /// Dernière synchronisation des rôles par le bot.
+  checkedAt     DateTime?
+}
+
+/// Rôles Discord actuels d'un membre.
+model MemberRole {
+  memberId String
+  member   Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  roleId   String
+  role     DiscordRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, roleId])
+  @@index([roleId])
+}
+
+/// Accès individuel par code (pages choisies, date de fin facultative).
+model AccessAccount {
+  memberId  String    @id
+  member    Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  loginName String    @unique
+  codeHash  String
+  pages     String[]
+  expiresAt DateTime?
+  /// Identifiant de qui a créé ou modifié l'accès.
+  createdBy String
+  updatedAt DateTime  @updatedAt
+}
+
+/// Compte bloqué par l'administration : aucune connexion possible tant que la ligne existe.
+model AccessBlock {
+  memberId  String   @id
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  blockedAt DateTime @default(now())
+  blockedBy String
+}
+
+/// Session de connexion (30 jours, renouvelée à l'usage). Seule l'empreinte du jeton est gardée.
+model Session {
+  tokenHash String   @id
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([memberId])
+  @@index([expiresAt])
+}
+
+/// État OAuth Discord en cours (empreinte), valable quelques minutes.
+model OAuthState {
+  hash      String   @id
+  expiresAt DateTime
+}
+
+/// Réglage du site (ordre du menu, salons et rôles du bot…).
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Clé d'idempotence d'une action : la même action envoyée deux fois n'est appliquée qu'une fois.
+model IdempotencyKey {
+  memberId    String
+  key         String
+  /// Empreinte du contenu : la même clé avec un autre contenu est refusée.
+  fingerprint String
+  createdAt   DateTime @default(now())
+
+  @@id([memberId, key])
+  @@index([createdAt])
+}
+
+/// Journal permanent : chaque action, impossible à modifier ou supprimer (déclencheurs SQL dans
+/// la migration).
+model AuditEntry {
+  id      BigInt   @id @default(autoincrement())
+  at      DateTime @default(now())
+  actorId String?
+  kind    String
+  /// Page concernée et résultat, en colonnes pour les filtres du journal.
+  page    String?
+  result  String?
+  detail  Json
+
+  @@index([actorId, id(sort: Desc)])
+  @@index([kind, id(sort: Desc)])
+  @@index([at, id(sort: Desc)])
+  @@index([page, id(sort: Desc)])
+  @@index([result, id(sort: Desc)])
+}

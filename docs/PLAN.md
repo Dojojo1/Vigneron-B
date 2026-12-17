@@ -1,23 +1,27 @@
 # Plan de migration — L’Héritage en Next.js
 
-Dernière mise à jour : 2026-12-16. Statut : **à valider par le propriétaire**.
+Dernière mise à jour : 2026-12-17. Statut : **validé par le propriétaire** (2026-12-17).
 
 ## But
 
-Refaire le site de gestion L’Héritage avec la même technologie que Carter Family (Next.js, React,
-PostgreSQL), en le rendant **plus réactif**, **sans perdre une donnée ni une règle** et **sans couper le
-site actuel** pendant la construction.
+Refaire le site de gestion L’Héritage **et son bot Discord** avec la même technologie que Carter
+Family (Next.js, React, discord.js, PostgreSQL), en les rendant **plus réactifs**, **sans perdre une
+donnée ni une règle** et **sans couper le site ni le bot actuels** pendant la construction.
 
-Le site actuel (`Vigneron-B-propre`, Python FastAPI + SQLite, interface sur GitHub Pages) reste la
-référence et reste en service jusqu’à la bascule. Le bot Python (`bot_blanchiment`) n’est pas modifié.
+Le site actuel (`Vigneron-B-propre`, Python FastAPI + SQLite, interface sur GitHub Pages) et le bot
+Python (`bot_blanchiment`) restent la référence et restent en service, sans modification, jusqu’à la
+bascule commune du nouveau site et du nouveau bot (ADR 0005).
 
 ## Règles du chantier
 
-1. Le site actuel et sa base ne sont jamais modifiés par ce projet ; on les lit seulement.
-2. Chaque page est refaite, comparée à l’actuelle, puis cochée ci-dessous. Pas de page suivante avant.
-3. Le bot Python continue de fonctionner sans changement : même signatures, mêmes messages (ADR 0002).
+1. Le site actuel, le bot actuel et leurs bases ne sont jamais modifiés par ce projet ; on les lit
+   seulement.
+2. Chaque page et chaque panneau du bot est refait, comparé à l’actuel, puis coché ci-dessous.
+3. Toutes les règles métier vivent dans le serveur du site ; le bot n’est qu’une interface Discord et
+   passe par l’API du site (ADR 0005).
 4. Les données sont transférées par un script, testé d’abord sur une copie de la base (phase 6).
-5. Un seul gros chantier à la fois : la réécriture du bot en JavaScript est hors de ce plan.
+5. Aucun envoi sur le vrai serveur Discord pendant la construction : transports simulés, puis
+   application Discord de test sur un serveur de test.
 
 ## Inventaire du site actuel
 
@@ -52,17 +56,27 @@ référence et reste en service jusqu’à la bascule. Le bot Python (`bot_blanc
 | Équipe                          | Membres et photos                                                                                                                                                           |    ☐    |
 | Conseil des Accès               | Droits, accès individuels, historique de l’entreprise, état de la liaison avec le bot                                                                                       |    ☐    |
 
-### Liaison avec le bot Python
+### Nouveau bot Discord (remplace `bot_blanchiment`, ADR 0005)
 
-| Échange                          | Rôle                                                                                      | Refait |
-| -------------------------------- | ----------------------------------------------------------------------------------------- | :----: |
-| Signature HMAC                   | Même format que le site actuel ; **compatibilité prouvée par test** (`signature.test.ts`) |   ☑    |
-| `POST /internal/bot/events`      | Bot prêt, changement de rôles, de membre, départ, actions                                 |   ☐    |
-| `GET /internal/bot/commands`     | Le bot vient chercher les demandes du site (machines-v1, business-v1)                     |   ☐    |
-| `POST /internal/bot/ack`         | Le bot confirme le résultat d’une demande                                                 |   ☐    |
-| `POST /internal/bot/resolve`     | Résolution administrative d’une demande bloquée                                           |   ☐    |
-| `GET /internal/bot/coffre-alert` | Le bot demande s’il faut alerter sur un écart du coffre                                   |   ☐    |
-| Anti-rejeu                       | Chaque requête du bot n’est acceptée qu’une fois (nonce, 120 s)                           |   ☐    |
+Le bot actuel est la référence (copie de lecture dans la sauvegarde du PC Linux). Seul le serveur
+Vigneron est servi ; les salons et rôles se règlent sur le site. Plus d’écriture Google Sheets, plus
+de `/setup` ni de `bot_setup`.
+
+| Fonction du bot actuel                                                                                     | Refaite |
+| ---------------------------------------------------------------------------------------------------------- | :-----: |
+| Liaison bot → site : API `/api/bot/*`, clé de service, contrats Zod partagés                               |    ☐    |
+| Demandes site → bot (messages, panneaux à rafraîchir), confirmées par le bot                               |    ☐    |
+| Synchronisation des rôles et des membres ; accès coupé au départ ou au changement de rôle                  |    ☐    |
+| **Panneau Sales** : nouveau dossier (montant, groupe, employé), terminer, modifier, annuler, statut, choix |    ☐    |
+| Sales : fils d’annonce, messages de statut restaurés au redémarrage, expiration, remise à zéro du lundi    |    ☐    |
+| Sales : avancement calculé à partir des machines récupérées                                                |    ☐    |
+| **Panneau Machines** : lancer, relancer, modifier l’heure, récupérée / annuler, remises à zéro             |    ☐    |
+| Machines : rappel à la fin du cycle, répété jusqu’à la récupération ; heures affichées tenues à jour       |    ☐    |
+| Machines : salon statistiques, salon journal, alerte si un message public est supprimé                     |    ☐    |
+| Machines : résolution administrative des anciennes machines bloquées                                       |    ☐    |
+| **Panneau Tombola** : prix, véhicules (recherche catalogue, type, prix, semaine), achats, paiements        |    ☐    |
+| Commandes d’installation des panneaux (`installer_sales`, `installer_machines`, `installer_tombola`)       |    ☐    |
+| Relais des journaux du coffre (publiés par vinbot) vers le site ; alerte sur écart confirmé                |    ☐    |
 
 ### Données (base actuelle → PostgreSQL)
 
@@ -95,19 +109,19 @@ Mesurés comme dans l’audit du 10 novembre 2026, sur chaque page avant de la c
 
 ## Phases
 
-| Phase | Contenu                                                                                                 | État    |
-| ----- | ------------------------------------------------------------------------------------------------------- | ------- |
-| 0     | Inventaire, plan, projet de base, compatibilité des signatures du bot                                   | ✅ fait |
-| 1     | Déménager le **site actuel** tel quel sur le VPS (adresse fixe, fin de ngrok, sauvegardes)              | à faire |
-| 2     | Fondations : base PostgreSQL, connexion Discord, grades, droits, sessions, accès par code, mise en page | à faire |
-| 3     | Liaison avec le bot Python (tous les échanges ci-dessus) et temps réel                                  | à faire |
-| 4     | Pages une par une : Machines, Dossiers, Tombola, puis Tableau de bord, Historique, Stats, Classements…  | à faire |
-| 5     | Journal permanent, Logs, Conseil des Accès, Équipe, Profil                                              | à faire |
-| 6     | Script de transfert des données, essais sur une copie, comparaison des totaux avec le site actuel       | à faire |
-| 7     | Mise en ligne sur le VPS à côté de l’ancien, bascule, ancien site gardé prêt pendant quelques semaines  | à faire |
+| Phase | Contenu                                                                                              | État     |
+| ----- | ---------------------------------------------------------------------------------------------------- | -------- |
+| 0     | Inventaire, plan, projet de base                                                                     | ✅ fait  |
+| 1     | Déménager le **site et le bot actuels** tels quels sur le VPS (disque du PC Linux défaillant)        | à faire  |
+| 2     | Fondations : base PostgreSQL, contrats partagés, squelette du bot, connexion Discord, grades, droits | en cours |
+| 3     | Liaison bot ↔ site (API, demandes, synchronisation des rôles) et temps réel                          | à faire  |
+| 4     | Machines, Dossiers, Tombola : page du site **et** panneau du bot ensemble, avec rappels et tâches    | à faire  |
+| 5     | Tableau de bord, Historique, Stats, Classements, Journal, Logs et relais du coffre, Conseil, Équipe  | à faire  |
+| 6     | Script de transfert des données, essais sur une copie, comparaison des totaux avec le site actuel    | à faire  |
+| 7     | Mise en ligne sur le VPS, bascule commune site + bot, ancien couple gardé prêt quelques semaines     | à faire  |
 
-La phase 1 concerne le site actuel, pas ce projet. Elle est recommandée en premier : elle règle la
-dépendance à ngrok et donne un point de départ stable.
+La phase 1 concerne le site et le bot actuels, pas ce projet. Elle est urgente : le disque du PC Linux
+lâche (16/12/2026). Une sauvegarde complète existe sur le PC Windows du propriétaire.
 
 ## Questions ouvertes
 

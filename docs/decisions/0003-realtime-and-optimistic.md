@@ -1,6 +1,6 @@
 # 0003 — Temps réel et affichage optimiste
 
-Statut : proposée (2026-12-16).
+Statut : acceptée (2026-12-17).
 
 ## Contexte
 
