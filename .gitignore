@@ -22,3 +22,6 @@ Thumbs.db
 # Fichiers automatiques de Python
 __pycache__/
 *.pyc
+
+# Clone local du dépôt privé des sauvegardes (données réelles) : jamais dans ce dépôt public.
+heritage-save/

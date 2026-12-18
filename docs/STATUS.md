@@ -48,6 +48,9 @@ Fait le 2026-12-18 :
   repris sur la base en ligne le 2026-12-18 (69 salons, 45 fils, 321 lots avec avis) ; nouveau bot
   lancé dans Coolify le même jour, il contacte bien le site.
 
+- **Sauvegarde quotidienne** vers le dépôt privé `heritage-save` (ADR 0007), à activer dans Coolify
+  avec `BACKUP_GITHUB_REPO` et `BACKUP_GITHUB_TOKEN`. Restauration essayée sur une base neuve.
+
 Pas encore essayé avec un vrai serveur Discord : il faudra une application Discord de test.
 
 ## Dernières vérifications (2026-12-18)

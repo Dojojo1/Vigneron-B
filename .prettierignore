@@ -10,3 +10,4 @@ next-env.d.ts
 .impeccable/
 # Feuilles du site actuel copiées telles quelles (voir src/styles/heritage/SOURCE.md).
 apps/website/src/styles/heritage/
+heritage-save/

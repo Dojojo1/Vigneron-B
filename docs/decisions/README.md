@@ -10,3 +10,4 @@ Une fiche courte par choix structurant, écrite avant de l'appliquer.
 | [0004](0004-one-table-per-record.md)     | Une table par type de donnée, plus de bloc JSON | acceptée           |
 | [0005](0005-bot-in-typescript.md)        | Réécrire le bot en TypeScript dans ce projet    | acceptée           |
 | [0006](0006-bot-panels-on-site-rules.md) | Panneaux du bot branchés sur les règles du site | acceptée           |
+| [0007](0007-backup-to-github.md)         | Sauvegarde quotidienne vers un dépôt privé      | acceptée           |

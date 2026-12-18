@@ -2,6 +2,8 @@
 
 import type { Transaction } from '@heritage/database';
 
+import { runBackup } from '@/server/backup-run';
+import { readBackupConfig } from '@/server/backup-github';
 import {
   createAccessAccount,
   deleteAccessAccount,
@@ -78,4 +80,16 @@ export async function setCouncilSiteAccess(id: string, blocked: boolean) {
   return asOwner((tx, actor, owner) =>
     setSiteAccess(tx, actor, accountId(id), blocked === true, owner),
   );
+}
+
+/** « Sauvegarder maintenant » : propriétaire seulement (ADR 0007). */
+export async function backupCouncilNow(): Promise<CouncilResult> {
+  const { access } = await requireMember('council');
+  if (!access.allowed || access.kind !== 'owner') {
+    return { ok: false, error: 'Cet accès est réservé à l’administrateur suprême.' };
+  }
+  const config = readBackupConfig(process.env);
+  if (!config) return { ok: false, error: 'Sauvegarde non configurée dans Coolify.' };
+  const error = await runBackup(requireDatabase(), config);
+  return error ? { ok: false, error: `Sauvegarde échouée : ${error}.` } : { ok: true };
 }

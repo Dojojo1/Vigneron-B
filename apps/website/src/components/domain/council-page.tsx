@@ -25,6 +25,7 @@ export interface CouncilActions {
   rotateCode(id: string): Promise<CouncilResult>;
   deleteAccount(id: string): Promise<CouncilResult>;
   setSiteAccess(id: string, blocked: boolean): Promise<CouncilResult>;
+  backupNow(): Promise<CouncilResult>;
 }
 
 const PAGE_ICONS: Record<string, IconName> = {
@@ -760,6 +761,62 @@ function IndividualAccess({ data, actions }: { data: CouncilData; actions: Counc
   );
 }
 
+/** Sauvegarde quotidienne des données vers un dépôt GitHub privé (ADR 0007). */
+function BackupPanel({ data, actions }: { data: CouncilData; actions: CouncilActions }) {
+  const { toast } = useShell();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const { backup } = data;
+  return (
+    <section className="panel council-panel" id="backup">
+      <h2>Sauvegarde des données</h2>
+      <p className="form-note">
+        Chaque jour vers 7 h, toutes les données du domaine (dossiers, machines, tombola, journal,
+        accès) sont copiées dans un dépôt GitHub privé, hors du serveur.
+      </p>
+      {backup.repo ? (
+        <p className="form-note">
+          Dépôt : <strong>{backup.repo}</strong>
+          <br />
+          Dernière sauvegarde réussie :{' '}
+          <strong>{backup.lastAt ? when(new Date(backup.lastAt)) : 'aucune pour l’instant'}</strong>
+          {backup.lastError && (!backup.lastAt || backup.lastError.at > backup.lastAt) ? (
+            <>
+              <br />
+              Dernier échec ({when(new Date(backup.lastError.at))}) : {backup.lastError.message}
+            </>
+          ) : null}
+        </p>
+      ) : (
+        <p className="form-note">
+          Sauvegarde désactivée : ajoute <code>BACKUP_GITHUB_REPO</code> et{' '}
+          <code>BACKUP_GITHUB_TOKEN</code> au site dans Coolify.
+        </p>
+      )}
+      <button
+        className="button glass"
+        type="button"
+        disabled={!backup.repo || busy}
+        aria-busy={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const result = await actions.backupNow();
+            toast(result.ok ? 'Sauvegarde envoyée sur GitHub.' : result.error);
+            router.refresh();
+          } catch {
+            toast('La sauvegarde a échoué. Réessaie dans un instant.');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? 'Sauvegarde en cours…' : 'Sauvegarder maintenant'}
+      </button>
+    </section>
+  );
+}
+
 /** Le Conseil des Accès (static/access-council.js). */
 export function CouncilPage({ data, actions }: { data: CouncilData; actions: CouncilActions }) {
   return (
@@ -771,6 +828,7 @@ export function CouncilPage({ data, actions }: { data: CouncilData; actions: Cou
         actions={actions}
       />
       <IndividualAccess data={data} actions={actions} />
+      <BackupPanel data={data} actions={actions} />
       <section className="panel council-panel">
         <h2>Journal permanent</h2>
         <p className="form-note">

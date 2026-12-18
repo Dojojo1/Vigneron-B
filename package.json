@@ -14,7 +14,9 @@
     "typecheck": "turbo run typecheck && tsc -p tsconfig.tools.json",
     "test": "vitest run",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:backup": "pnpm --filter @heritage/database build && tsx --env-file-if-exists=apps/website/.env apps/website/src/server/backup-cli.ts save",
+    "db:restore": "pnpm --filter @heritage/database build && tsx --env-file-if-exists=apps/website/.env apps/website/src/server/backup-cli.ts restore"
   },
   "devDependencies": {
     "@heritage/config-eslint": "workspace:*",
@@ -24,6 +26,7 @@
     "eslint": "10.16.0",
     "eslint-config-next": "16.5.0",
     "prettier": "3.10.2",
+    "tsx": "4.23.15",
     "turbo": "2.11.13",
     "typescript": "5.9.3",
     "vite": "8.0.0",

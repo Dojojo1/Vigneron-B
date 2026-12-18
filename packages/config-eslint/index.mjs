@@ -11,6 +11,7 @@ export default [
       '**/generated/**',
       '**/.tmp/**',
       '**/.impeccable/**',
+      'heritage-save/**',
       '**/.turbo/**',
       '**/next-env.d.ts',
     ],

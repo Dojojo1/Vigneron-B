@@ -2,6 +2,9 @@
 
 ## 2026-12-18
 
+- Sauvegarde quotidienne de toutes les données vers un dépôt GitHub privé (ADR 0007), bouton
+  « Sauvegarder maintenant » dans le Conseil des Accès, restauration `pnpm db:restore` essayée sur
+  une base neuve (toutes les tables identiques).
 - Nouveau bot branché sur le site (ADR 0006) : panneaux Sales, Machines et Tombola avec les mêmes
   boutons et les mêmes fiches que le bot actuel ; les anciens messages restent utilisables. Chaque
   clic passe par le site, qui vérifie les droits de la personne et applique les mêmes règles que

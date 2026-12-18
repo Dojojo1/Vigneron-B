@@ -50,6 +50,7 @@ import {
   saveCouncilAccess,
   setCouncilSiteAccess,
   updateCouncilAccount,
+  backupCouncilNow,
 } from '../council-actions';
 import { resetProfile, saveProfile } from '../profile-actions';
 import { findPage, isPageId, type PageId } from '@/server/pages';
@@ -185,6 +186,7 @@ async function content(
             rotateCode: rotateCouncilCode,
             deleteAccount: deleteCouncilAccount,
             setSiteAccess: setCouncilSiteAccess,
+            backupNow: backupCouncilNow,
           }}
         />
       );

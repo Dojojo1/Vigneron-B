@@ -61,3 +61,21 @@ Il reprend les salons et rôles du bot (réglage `botConfig`), les personnes et 
 dernière semaine archivée, le message du classement, le curseur du coffre, le salon et le fil
 d'annonce de chaque dossier, et les avis de chaque lot. Les fiches sont retrouvées par leur message
 Discord : le fichier peut être rejoué sans doublon. Le fichier est supprimé après usage.
+
+## Sauvegarde quotidienne (ADR 0007)
+
+1. Dépôt GitHub **privé** `heritage-save` (vide).
+2. Jeton GitHub « Fine-grained token » : accès au seul dépôt `heritage-save`, permission
+   **Contents : Read and write**, durée d'un an au plus.
+3. Variables du site dans Coolify : `BACKUP_GITHUB_REPO=Dojojo1/heritage-save` et
+   `BACKUP_GITHUB_TOKEN` (le jeton), puis redéployer. Le Conseil des Accès montre la dernière
+   sauvegarde ; « Sauvegarder maintenant » en envoie une tout de suite.
+
+Restaurer après la perte du serveur : nouvelle base PostgreSQL, site redéployé une fois (migrations
+appliquées), puis sur un PC qui a le code :
+
+`git clone <dépôt heritage-save>` puis
+`DATABASE_URL=<adresse de la nouvelle base> pnpm db:restore <dossier cloné>`
+
+La restauration refuse une base déjà utilisée. Essayée le 2026-12-18 sur une base neuve à partir de
+la copie locale des données : toutes les tables identiques.

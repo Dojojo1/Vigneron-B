@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Database, Transaction } from '@heritage/database';
 
 import { audit } from './audit';
+import { backupStatus } from './backup-run';
 import { DomainError } from './domain/rules';
 import { memberName } from './identity';
 import { PAGES } from './pages';
@@ -22,7 +23,7 @@ const COUNCIL_PAGE_IDS = new Set<string>(COUNCIL_PAGES.map((page) => page.id));
 export const LOGIN_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}$/;
 
 export async function councilData(db: Database, ownerId: string | null) {
-  const [roles, members] = await Promise.all([
+  const [roles, members, backup] = await Promise.all([
     db.discordRole.findMany({
       where: { active: true },
       orderBy: [{ position: 'desc' }, { id: 'asc' }],
@@ -41,8 +42,10 @@ export async function councilData(db: Database, ownerId: string | null) {
         roles: { select: { role: { select: { name: true, position: true } } } },
       },
     }),
+    backupStatus(db),
   ]);
   return {
+    backup,
     pages: COUNCIL_PAGES,
     roles: roles.map((role) => ({
       id: role.id,
