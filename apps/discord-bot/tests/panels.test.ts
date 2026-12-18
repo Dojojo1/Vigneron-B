@@ -1,6 +1,8 @@
 import type { SaleView, TombolaView } from '@heritage/contracts';
+import type { ModalSubmitInteraction } from 'discord.js';
 import { describe, expect, it, vi } from 'vitest';
 
+import { deferForm } from '../src/panels/context.js';
 import { currentMonday, isoWeekNumber, money, parseMoney } from '../src/panels/format.js';
 import { findEmployee, progressBar, saleMessage, saleStatus } from '../src/panels/sales.js';
 import { recordValues, tombolaMessage } from '../src/panels/tombola.js';
@@ -240,5 +242,33 @@ describe('machine reminders', () => {
     await renderer.remind(due);
     expect(send).toHaveBeenCalledOnce();
     expect(link).toHaveBeenCalledOnce();
+  });
+});
+
+describe('forms', () => {
+  const form = (ephemeral: boolean | null) => {
+    const calls: string[] = [];
+    const interaction = {
+      isFromMessage: () => ephemeral !== null,
+      message: ephemeral === null ? null : { flags: { has: () => ephemeral } },
+      deferUpdate: vi.fn(async () => void calls.push('update')),
+      deferReply: vi.fn(async () => void calls.push('reply')),
+    };
+    return { interaction: interaction as unknown as ModalSubmitInteraction, calls };
+  };
+
+  it('takes over the private menu that opened the form, so closing it clears the menu', async () => {
+    const fromMenu = form(true);
+    await deferForm(fromMenu.interaction);
+    expect(fromMenu.calls).toEqual(['update']);
+  });
+
+  it('never takes over a public card or a panel button', async () => {
+    const fromCard = form(false);
+    await deferForm(fromCard.interaction);
+    expect(fromCard.calls).toEqual(['reply']);
+    const fromCommand = form(null);
+    await deferForm(fromCommand.interaction);
+    expect(fromCommand.calls).toEqual(['reply']);
   });
 });

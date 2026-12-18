@@ -14,6 +14,7 @@ import {
 import {
   button,
   closeReply,
+  deferForm,
   modal,
   privately,
   row,
@@ -432,7 +433,7 @@ export async function handleSaleModal(ctx: PanelContext, interaction: ModalSubmi
       );
       return;
     }
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await deferForm(interaction);
     const result = await runAction(ctx, interaction, 'sales', 'add-sale', null, {
       employee: employee.label,
       giver: employee.gameId,
@@ -450,7 +451,7 @@ export async function handleSaleModal(ctx: PanelContext, interaction: ModalSubmi
       await privately(interaction, '❌ Cette personne a été supprimée. Rouvre le menu.');
       return;
     }
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await deferForm(interaction);
     const result = await runAction(ctx, interaction, 'sales', 'finish-sale', a ?? null, {
       receiver: receiver.label,
       returnedDate: field('returned'),

@@ -103,6 +103,19 @@ export async function privately(interaction: RepliableInteraction, content: stri
   }
 }
 
+/**
+ * Accuse réception d'un formulaire. S'il a été ouvert depuis un menu privé (choix de l'employé, du
+ * groupe…), ce menu devient la réponse : `closeReply` l'efface au lieu de le laisser affiché. Un
+ * formulaire ouvert depuis une fiche publique reçoit une réponse privée à part, sans toucher la fiche.
+ */
+export async function deferForm(interaction: ModalSubmitInteraction) {
+  if (interaction.isFromMessage() && interaction.message.flags.has(MessageFlags.Ephemeral)) {
+    await interaction.deferUpdate();
+  } else {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  }
+}
+
 /** Ferme la réponse privée d'attente (« le bot réfléchit… ») après un succès. */
 export async function closeReply(interaction: RepliableInteraction) {
   await interaction.deleteReply().catch(() => undefined);

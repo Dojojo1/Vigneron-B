@@ -4,6 +4,8 @@
 
 - Bot : les confirmations privées « ✅ » (machine lancée, heure corrigée, reset, choix ajouté ou
   retiré, rappels désactivés…) s'effacent seules après 20 secondes ; les erreurs restent affichées.
+- Bot : après « Ajouter du sale » ou « Terminé », le menu privé de choix (employé, groupe, joueur
+  qui récupère) est effacé au lieu de rester affiché.
 
 ## 2026-12-18
 
