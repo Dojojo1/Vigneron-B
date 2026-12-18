@@ -35,6 +35,9 @@ export const BACKUP_TABLES = [
   'coffreLog',
   'coffreExclusion',
   'coffreCheck',
+  'gameLog',
+  'employee',
+  'bonusAdjustment',
 ] as const;
 
 /**

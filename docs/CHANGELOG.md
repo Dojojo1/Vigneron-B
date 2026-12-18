@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Gestion des employés, étape 1 (ADR 0008) : le site reçoit les logs du jeu relayés par vinbot
+  (`/api/bot/game-logs` : ventes de vin, recrutements, grades, services, factures, transferts du
+  compte entreprise), les classe sans rien perdre ni doubler et tient la liste des employés à jour.
+  Tables `GameLog`, `Employee`, `BonusAdjustment`, incluses dans la sauvegarde quotidienne.
 - Bot : les confirmations privées « ✅ » (machine lancée, heure corrigée, reset, choix ajouté ou
   retiré, rappels désactivés…) s'effacent seules après 20 secondes ; les erreurs restent affichées.
 - Bot : après « Ajouter du sale » ou « Terminé », le menu privé de choix (employé, groupe, joueur

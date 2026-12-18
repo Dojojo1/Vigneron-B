@@ -11,3 +11,4 @@ Une fiche courte par choix structurant, écrite avant de l'appliquer.
 | [0005](0005-bot-in-typescript.md)        | Réécrire le bot en TypeScript dans ce projet    | acceptée           |
 | [0006](0006-bot-panels-on-site-rules.md) | Panneaux du bot branchés sur les règles du site | acceptée           |
 | [0007](0007-backup-to-github.md)         | Sauvegarde quotidienne vers un dépôt privé      | acceptée           |
+| [0008](0008-staff-from-game-logs.md)     | Gestion des employés depuis les logs du jeu     | acceptée           |

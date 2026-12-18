@@ -63,3 +63,4 @@ export const discordMembersSyncResponseSchema = z.object({
 export type DiscordMembersSyncResponse = z.infer<typeof discordMembersSyncResponseSchema>;
 
 export * from './bot.js';
+export * from './staff.js';

@@ -426,3 +426,73 @@ model BotRequest {
 
   @@index([doneAt, id])
 }
+
+/// Ligne de log du jeu relayée par vinbot (ventes de vin, recrutements, services, factures, compte
+/// entreprise). Le texte d'origine est gardé : le site relit et classe, vinbot ne fait que transmettre.
+model GameLog {
+  /// Message source et rang de la ligne (« 123…:0 »).
+  sourceId      String   @id
+  messageId     String
+  /// Salon d'origine : sales, recruitment, service, invoice, company.
+  channel       String
+  eventAt       DateTime
+  /// Lecture du site : wine-sale, hire, grade, fire, service-start, service-end, invoice, transfer, unknown.
+  kind          String
+  title         String
+  description   String
+  fields        Json
+  /// Auteur de l'action (vendeur, recruteur, employé en service, émetteur du virement).
+  actorGameId   String?
+  actorName     String?
+  actorDiscord  String?
+  /// Personne visée (recrue, client d'une facture).
+  targetGameId  String?
+  targetName    String?
+  targetDiscord String?
+  /// Montant en dollars (vente société, facture, virement).
+  amount        BigInt?
+  /// Bouteilles vendues.
+  quantity      Int?
+  /// Détails propres au type : argent de poche, raison, solde, destinataire, grade…
+  details       Json     @default("{}")
+  sourceUrl     String?
+  receivedAt    DateTime @default(now())
+
+  @@index([kind, eventAt])
+  @@index([actorGameId, eventAt])
+  @@index([eventAt(sort: Desc), sourceId(sort: Desc)])
+}
+
+/// Employé de l'entreprise, connu par son ID en jeu. Rempli par la liste du propriétaire et les logs.
+model Employee {
+  gameId        String    @id
+  /// Nom du personnage en jeu.
+  name          String
+  /// Compte Discord, lu dans les logs ou choisi une fois sur le site.
+  discordId     String?
+  /// Pseudo du compte (playerName des logs).
+  playerName    String?
+  /// Grade en jeu (dernière « Modification du grade »).
+  gameGrade     String?
+  recruitedById String?
+  hiredAt       DateTime?
+  leftAt        DateTime?
+  active        Boolean   @default(true)
+  note          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([discordId])
+}
+
+/// Correction manuelle de la prime d'un employé pour une semaine (lundi « 2026-12-14 »).
+model BonusAdjustment {
+  weekStart String
+  gameId    String
+  amount    BigInt
+  note      String?
+  updatedBy String
+  updatedAt DateTime @updatedAt
+
+  @@id([weekStart, gameId])
+}
