@@ -1,11 +1,53 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Fragment } from 'react';
+import type { ReactNode } from 'react';
 
-import { findPage, isPageId } from '@/server/pages';
-import { requireMember } from '@/server/session';
+import { Hero } from '@/components/domain/hero';
+import { HistoryPage } from '@/components/domain/history-page';
+import { JournalPage } from '@/components/domain/journal-page';
+import { LogsPage } from '@/components/domain/logs-page';
+import { MachinesPage } from '@/components/domain/machines-page';
+import { OverviewPage } from '@/components/domain/overview-page';
+import { ProfilePage } from '@/components/domain/profile-page';
+import { RankingsPage } from '@/components/domain/rankings-page';
+import { SalesPage } from '@/components/domain/sales-page';
+import { StatsPage } from '@/components/domain/stats-page';
+import { TeamPage } from '@/components/domain/team-page';
+import { TombolaPage } from '@/components/domain/tombola-page';
+import { listSiteMembers } from '@/server/auth-store';
+import { memberAvatarUrl } from '@/server/avatars';
+import { memberName } from '@/server/identity';
+import { readAccessRules } from '@/server/site-config';
+import { coffreLogs } from '@/server/domain/coffre-logs';
+import { queryJournal, readJournalFilters } from '@/server/journal';
+import { PAGES } from '@/server/pages';
+import {
+  botConnection,
+  historyEvents,
+  machinesPage,
+  overviewPage,
+  paginate,
+  rankingsPage,
+  readOffset,
+  salesPage,
+  statsPage,
+  tombolaPage,
+} from '@/server/domain/views';
+
+import {
+  exportHistoryCsv,
+  loadJournalEntry,
+  loadMachineSheets,
+  loadVehicleCatalog,
+  saveCompanyHistory,
+} from '../page-actions';
+import { resetProfile, saveProfile } from '../profile-actions';
+import { findPage, isPageId, type PageId } from '@/server/pages';
+import { requireDatabase, requireMember } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
+
+type SearchParams = Record<string, string | string[] | undefined>;
 
 export async function generateMetadata({
   params,
@@ -16,70 +58,145 @@ export async function generateMetadata({
   return { title: `${page?.label ?? 'Le domaine'} — L’Héritage` };
 }
 
-/**
- * Une page du domaine : bandeau du haut (static/index.html, `.hero`) puis contenu. Les contenus
- * arrivent page par page (phases 4 et 5) ; d'ici là, un encart l'annonce.
- */
-export default async function DomainPage({ params }: { params: Promise<{ page: string }> }) {
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+async function content(
+  id: PageId,
+  search: SearchParams,
+  session: Awaited<ReturnType<typeof requireMember>>,
+) {
+  const db = requireDatabase();
+  switch (id) {
+    case 'overview': {
+      const data = await overviewPage(db);
+      return <OverviewPage metrics={data.metrics} batch={data.batch} />;
+    }
+    case 'sales': {
+      const data = await salesPage(db, {
+        scope: one(search.scope) || 'current',
+        query: one(search.q) ?? '',
+        offset: readOffset(one(search.offset)),
+      });
+      return <SalesPage data={data} now={Date.now()} />;
+    }
+    case 'machines': {
+      const data = await machinesPage(db, {
+        status: one(search.status) || 'all',
+        query: one(search.q) ?? '',
+        offset: readOffset(one(search.offset)),
+      });
+      return <MachinesPage data={data} loadSheets={loadMachineSheets} />;
+    }
+    case 'tombola':
+      return (
+        <TombolaPage
+          data={await tombolaPage(db, one(search.week))}
+          loadCatalog={loadVehicleCatalog}
+        />
+      );
+    case 'history':
+      return (
+        <HistoryPage
+          data={await historyEvents(db, { offset: readOffset(one(search.offset)) })}
+          exportCsv={exportHistoryCsv}
+        />
+      );
+    case 'stats':
+      return <StatsPage data={await statsPage(db)} saveHistory={saveCompanyHistory} />;
+    case 'rankings':
+      return <RankingsPage data={await rankingsPage(db)} selected={one(search.report)} />;
+    case 'team': {
+      const members = (await listSiteMembers(db, readAccessRules())).map(({ member }) => ({
+        id: member.id,
+        displayName: memberName(member),
+        discordName: member.username,
+        avatarUrl: memberAvatarUrl(member),
+      }));
+      const page = paginate(members, readOffset(one(search.offset)), 50);
+      return <TeamPage members={page.rows} pagination={page.pagination} />;
+    }
+    case 'profile': {
+      const { member, access } = session;
+      return (
+        <ProfilePage
+          profile={{
+            id: member.id,
+            displayName: memberName(member),
+            accountName: member.loginName ?? member.username,
+            roleLabel:
+              access.kind === 'owner' ? 'Administrateur Suprême' : (access.role?.name ?? 'Employé'),
+            avatarUrl: memberAvatarUrl(member),
+            code: member.loginName !== null,
+            createdAt: member.createdAt.getTime(),
+            lastLoginAt: member.lastLoginAt.getTime(),
+          }}
+          save={saveProfile}
+          reset={resetProfile}
+        />
+      );
+    }
+    case 'journal': {
+      const filters = readJournalFilters(
+        Object.fromEntries(Object.entries(search).map(([key, value]) => [key, one(value)])),
+      );
+      const data = await queryJournal(db, filters);
+      return (
+        <JournalPage
+          data={{
+            ...data,
+            filters: {
+              q: filters.q,
+              actor: filters.actor,
+              page: filters.page,
+              result: filters.result,
+              from: filters.from,
+              to: filters.to,
+              limit: filters.limit,
+            },
+            pages: PAGES.filter((page) => page.id !== 'profile').map(({ id, label }) => ({
+              id,
+              label,
+            })),
+          }}
+          loadEntry={loadJournalEntry}
+        />
+      );
+    }
+    case 'logs':
+      return <LogsPage data={await coffreLogs(db, readOffset(one(search.offset)))} />;
+    default:
+      return (
+        <section className="panel">
+          <p className="empty">Cette page arrive bientôt dans la nouvelle version du site.</p>
+        </section>
+      );
+  }
+}
+
+/** Une page du domaine : bandeau du haut (static/index.html, `.hero`) puis contenu. */
+export default async function DomainPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ page: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
   const id = (await params).page;
   if (!isPageId(id)) notFound();
-  await requireMember(id);
+  const session = await requireMember(id);
   const page = findPage(id)!;
-
+  const [body, bot] = await Promise.all([
+    content(id, await searchParams, session) as Promise<ReactNode>,
+    botConnection(requireDatabase()),
+  ]);
   return (
     <>
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow">
-            DOMAINE
-            <br />
-            ALLIANCES
-            <br />
-            RÉCUPÉRATION
-            <br />
-            INFLUENCE
-          </p>
-          <h1 id="page-title">
-            {id === 'overview' ? (
-              <>
-                L’HÉRITAGE<span className="domain-subtitle">— LE DOMAINE —</span>
-              </>
-            ) : page.title.length > 1 ? (
-              <>
-                {page.title.map((line, index) => (
-                  <Fragment key={line}>
-                    {index > 0 ? <br /> : null}
-                    {line}
-                  </Fragment>
-                ))}
-                <span>.</span>
-              </>
-            ) : (
-              page.title[0]
-            )}
-          </h1>
-          <p className="hero-subtitle" id="page-subtitle">
-            {page.subtitle}
-          </p>
-        </div>
-        <span className="hero-caption">
-          03 — Après minuit <span>—</span>
-        </span>
-      </section>
+      <Hero page={page} bot={bot} />
       <div id="page-announcement" className="visually-hidden" role="status" aria-live="polite">
         Page ouverte : {page.label}
       </div>
       <section id="content" className="content">
-        <div className="night-section-heading">
-          <h2>{page.label}</h2>
-        </div>
-        <section className="panel">
-          <p className="empty">
-            Cette page arrive bientôt dans la nouvelle version du site.
-            <br />
-            Le site actuel reste celui utilisé par le domaine.
-          </p>
-        </section>
+        {body}
       </section>
     </>
   );

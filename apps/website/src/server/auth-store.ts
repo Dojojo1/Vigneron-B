@@ -24,6 +24,7 @@ const MEMBER_SELECT = {
   displayName: true,
   discordAvatar: true,
   avatarType: true,
+  avatarHash: true,
   inGuild: true,
   createdAt: true,
   lastLoginAt: true,
@@ -74,6 +75,8 @@ export interface SignedInMember {
   displayName: string | null;
   discordAvatar: string;
   hasCustomAvatar: boolean;
+  /** Empreinte de la photo choisie, `null` sans photo. */
+  avatarHash: string | null;
   loginName: string | null;
   createdAt: Date;
   lastLoginAt: Date;
@@ -86,6 +89,7 @@ function publicMember(member: LoadedMember): SignedInMember {
     displayName: member.displayName,
     discordAvatar: member.discordAvatar,
     hasCustomAvatar: member.avatarType !== null,
+    avatarHash: member.avatarType !== null ? member.avatarHash : null,
     loginName: member.accessAccount?.loginName ?? null,
     createdAt: member.createdAt,
     lastLoginAt: member.lastLoginAt,
@@ -352,4 +356,18 @@ export async function endSession(prisma: Database, token: string | undefined) {
       detail: { before: { connected: true }, after: { connected: false } },
     });
   });
+}
+
+/** Membres qui peuvent ouvrir le site aujourd'hui (page « Équipe »), dans l'ordre d'arrivée. */
+export async function listSiteMembers(prisma: Database, rules: AccessRules, now = new Date()) {
+  const members = await prisma.member.findMany({
+    select: MEMBER_SELECT,
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+  return members
+    .map((member) => ({
+      member: publicMember(member),
+      access: decideAccess(accessInput(member), rules, PAGES, now),
+    }))
+    .filter((entry) => entry.access.allowed);
 }

@@ -18,7 +18,15 @@
   animations coupées si l'appareil demande moins de mouvement, horloge qui ne tremble plus,
   recherche des pages, panneaux fermés par Échap ou un clic à côté, une adresse par page
   (`/app/sales`…) pour les favoris et le retour arrière.
-- Les pages du domaine affichent pour l'instant « Cette page arrive bientôt ».
+- Pages du domaine sur le nouveau site, avec le même HTML que le site actuel : Tableau de bord,
+  Blanchiments, Machines, Tombola, Historique (export CSV), Statistiques (reprise du total de
+  l'entreprise par le propriétaire), Classements, Journal permanent, Logs du coffre, Équipe et
+  Mon Registre (photo recadrée à 512 px et gardée en base, nom libre pour les accès par code).
+- Règles métier reprises du site et du bot actuels : progression automatique des dossiers par les
+  lots récupérés, parts 15/80/5, lots de 5 machines, tombola jusqu'à 50 véhicules.
+- Chaque opération est enregistrée une seule fois (clé d'envoi), écrite au journal, transmise au bot
+  pour Discord, puis les pages ouvertes se mettent à jour toutes seules.
+- Le Conseil des Accès reste à faire.
 
 ## 2026-12-17
 

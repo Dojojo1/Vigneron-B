@@ -29,5 +29,5 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Pages seulement : ni l'API du bot, ni la connexion (qui pose son propre cookie), ni les
   // fichiers statiques.
-  matcher: ['/((?!api/|auth/|_next/|favicon.ico|icon.svg|entry-glass.svg).*)'],
+  matcher: ['/((?!api/|auth/|_next/|favicon.ico|icon.svg|entry-glass.svg|assets/).*)'],
 };

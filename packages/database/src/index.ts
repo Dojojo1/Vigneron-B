@@ -9,7 +9,16 @@ export type {
   Member,
   PagePermission,
   Session,
+  Sale,
+  Machine,
+  TombolaRecord,
+  TombolaVehicle,
+  DomainEvent,
+  CompanyHistory,
+  CoffreLog,
+  BotRequest,
 } from './generated/prisma/client.js';
+export { SaleStatus, SaleManualStatus } from './generated/prisma/enums.js';
 export { Prisma } from './generated/prisma/client.js';
 
 /** Client Prisma du site : à passer aux fonctions serveur qui lisent ou écrivent la base. */

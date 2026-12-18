@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'),
   poweredByHeader: false,
+  // Photo de profil jusqu'à 10 Mo (comme le site actuel), envoyée par une action serveur.
+  experimental: { serverActions: { bodySizeLimit: '11mb' } },
 };
 
 export default nextConfig;

@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { signOut } from '@/app/auth-actions';
+import { saveNavigationOrder } from '@/app/app/shell-actions';
 
 import { useNow } from './browser-state';
 import { Icon, type IconName } from './heritage-icons';
+import { LiveUpdates } from './live-updates';
+import { ShellContext, type ShellTools, type ShellViewer } from './shell-context';
 
 export interface ShellPage {
   id: string;
@@ -15,10 +18,8 @@ export interface ShellPage {
   icon: IconName;
 }
 
-export interface ShellMember {
-  name: string;
+export interface ShellMember extends ShellViewer {
   roleLabel: string;
-  avatarUrl: string | null;
   /** Texte sous le menu du profil : Discord ou accès individuel. */
   providerNote: string;
 }
@@ -49,10 +50,13 @@ type Panel = 'search' | 'notifications' | 'profile' | null;
 export function DomainShell({
   member,
   pages,
+  reminders,
   children,
 }: {
   member: ShellMember;
   pages: readonly ShellPage[];
+  /** Lot en cours (rappel quand il est à récupérer) ; `null` sans accès aux machines. */
+  reminders: { id: string; finishAt: number } | false | null;
   children: ReactNode;
 }) {
   const path = usePathname();
@@ -68,6 +72,58 @@ export function DomainShell({
   const now = useNow();
   const controls = useRef<HTMLDivElement>(null);
   const refused = params.get('refus') === '1';
+  const [message, setMessage] = useState<{ text: string; key: number } | null>(null);
+  const [navigationEdit, setNavigationEdit] = useState(false);
+  const [order, setOrder] = useState<readonly ShellPage[] | null>(null);
+  const [dragged, setDragged] = useState<string | null>(null);
+  const shown = order ?? pages;
+
+  const toast = useCallback((text: string) => setMessage({ text, key: Date.now() }), []);
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), 4200);
+    return () => clearTimeout(timer);
+  }, [message]);
+  const tools = useMemo<ShellTools>(
+    () => ({ viewer: member, toast, navigationEdit, setNavigationEdit }),
+    [member, toast, navigationEdit],
+  );
+
+  // Ordre du menu (propriétaire) : enregistré tout de suite, visible par tout le domaine.
+  const move = async (next: ShellPage[]) => {
+    setOrder(next);
+    const known = new Set(next.map((page) => page.id));
+    const result = await saveNavigationOrder([
+      ...next.map((page) => page.id),
+      ...ALL_PAGES.filter((id) => !known.has(id)),
+    ]);
+    toast(result.ok ? 'Ordre du menu enregistré.' : (result.error ?? 'Enregistrement impossible.'));
+    if (result.ok) router.refresh();
+    else setOrder(null);
+  };
+  const shift = (index: number, offset: number) => {
+    const target = index + offset;
+    if (target < 0 || target >= shown.length) return;
+    const next = [...shown];
+    [next[index], next[target]] = [next[target]!, next[index]!];
+    void move(next);
+  };
+  const drop = (id: string) => {
+    const from = shown.findIndex((page) => page.id === dragged);
+    const to = shown.findIndex((page) => page.id === id);
+    setDragged(null);
+    if (from < 0 || to < 0 || from === to) return;
+    const next = [...shown];
+    next.splice(to, 0, next.splice(from, 1)[0]!);
+    void move(next);
+  };
+  // Le serveur renvoie le nouvel ordre : l'ordre provisoire n'est plus utile.
+  const [shownPages, setShownPages] = useState(pages);
+  if (shownPages !== pages) {
+    setShownPages(pages);
+    setOrder(null);
+  }
+  const ready = reminders && reminders.finishAt <= (now ?? 0) ? reminders : null;
 
   // Un changement de page referme le menu mobile et les panneaux.
   if (shownPath !== path) {
@@ -125,7 +181,8 @@ export function DomainShell({
   };
 
   return (
-    <>
+    <ShellContext.Provider value={tools}>
+      <LiveUpdates />
       <aside className={menuOpen ? 'sidebar open' : 'sidebar'} id="sidebar">
         <Link className="brand midnight-brand" href="/app" aria-label="L’Héritage, accueil">
           <span className="midnight-monogram" aria-hidden="true">
@@ -145,18 +202,68 @@ export function DomainShell({
             }
           }}
         >
-          {pages.map((page) => (
-            <Link
-              key={page.id}
-              href={`/app/${page.id}`}
-              data-page={page.id}
-              className={page.id === active ? 'active' : undefined}
-              aria-current={page.id === active ? 'page' : undefined}
-            >
-              <Icon name={page.icon} />
-              <span>{page.label}</span>
-            </Link>
-          ))}
+          {navigationEdit && member.supreme ? (
+            <p className="navigation-edit-hint">
+              Déplace les rubriques, puis termine dans le Conseil des Accès.
+            </p>
+          ) : null}
+          {shown.map((page, index) => {
+            const link = (
+              <Link
+                key={page.id}
+                href={`/app/${page.id}`}
+                data-page={page.id}
+                className={page.id === active ? 'active' : undefined}
+                aria-current={page.id === active ? 'page' : undefined}
+                draggable={false}
+              >
+                <Icon name={page.icon} />
+                <span>{page.label}</span>
+              </Link>
+            );
+            if (!navigationEdit || !member.supreme) return link;
+            return (
+              <div
+                key={page.id}
+                className="navigation-edit-item"
+                data-navigation-item={page.id}
+                draggable
+                onDragStart={(event) => {
+                  setDragged(page.id);
+                  event.dataTransfer.effectAllowed = 'move';
+                  event.dataTransfer.setData('text/plain', page.id);
+                }}
+                onDragOver={(event) => {
+                  if (dragged) event.preventDefault();
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  drop(page.id);
+                }}
+                onDragEnd={() => setDragged(null)}
+              >
+                {link}
+                <span className="navigation-edit-actions">
+                  <button
+                    type="button"
+                    aria-label={`Monter ${page.label}`}
+                    disabled={!index}
+                    onClick={() => shift(index, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Descendre ${page.label}`}
+                    disabled={index === shown.length - 1}
+                    onClick={() => shift(index, 1)}
+                  >
+                    ↓
+                  </button>
+                </span>
+              </div>
+            );
+          })}
         </nav>
       </aside>
       <div
@@ -229,7 +336,7 @@ export function DomainShell({
                   aria-expanded={panel === 'notifications'}
                   onClick={() => setPanel(panel === 'notifications' ? null : 'notifications')}
                 >
-                  ♧<span id="notification-count" />
+                  ♧<span id="notification-count">{ready ? '1' : ''}</span>
                 </button>
                 <section
                   id="notifications-panel"
@@ -237,7 +344,20 @@ export function DomainShell({
                   aria-label="Notifications"
                   hidden={panel !== 'notifications'}
                 >
-                  <p>Aucun rappel accessible.</p>
+                  {reminders === null ? (
+                    <p>Aucun rappel accessible.</p>
+                  ) : (
+                    <>
+                      <h3>Rappels des machines</h3>
+                      {ready ? (
+                        <Link className="notification-item" href="/app/machines">
+                          Lot #{ready.id} à récupérer
+                        </Link>
+                      ) : (
+                        <p>Aucun lot à récupérer pour le moment.</p>
+                      )}
+                    </>
+                  )}
                 </section>
               </div>
               <div className="account-wrap">
@@ -308,12 +428,27 @@ export function DomainShell({
           <span>Espace privé · données partagées</span>
         </footer>
       </main>
-      <div id="toast" role="status" className={refused ? 'show' : undefined}>
-        {refused ? 'Ton rôle prioritaire ne permet pas cet accès.' : null}
+      <div id="toast" role="status" className={refused || message ? 'show' : undefined}>
+        {message?.text ?? (refused ? 'Ton rôle prioritaire ne permet pas cet accès.' : null)}
       </div>
-    </>
+    </ShellContext.Provider>
   );
 }
+
+const ALL_PAGES = [
+  'overview',
+  'sales',
+  'machines',
+  'tombola',
+  'history',
+  'stats',
+  'rankings',
+  'journal',
+  'logs',
+  'team',
+  'profile',
+  'council',
+];
 
 function initials(name: string) {
   return (

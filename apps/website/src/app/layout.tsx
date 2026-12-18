@@ -49,7 +49,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: BEFORE_PAINT }} />
+        {/* Le navigateur masque le nonce posé par Next : écart attendu à l’hydratation. */}
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: BEFORE_PAINT }} />
       </head>
       <body className={bodyClassFor(path) || undefined} suppressHydrationWarning>
         {children}

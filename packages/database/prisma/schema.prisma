@@ -12,21 +12,21 @@ datasource db {
 /// Rôle du serveur Discord Vigneron, copié par le bot.
 model DiscordRole {
   /// Identifiant Discord du rôle.
-  id           String           @id
-  name         String
+  id          String           @id
+  name        String
   /// Couleur RVB du rôle (0 = sans couleur).
-  color        Int              @default(0)
+  color       Int              @default(0)
   /// Position dans Discord : plus elle est haute, plus le rôle est haut. Le grade d'un membre est
   /// son rôle le plus haut.
-  position     Int
+  position    Int
   /// Faux quand le rôle a disparu du serveur ; gardé pour les droits et l'historique.
-  active       Boolean          @default(true)
+  active      Boolean          @default(true)
   /// Rôle du domaine, choisi dans le Conseil des Accès : lui seul peut recevoir des droits par
   /// page. Le rôle « Employé » exigé pour se connecter est réglé dans la configuration du site.
-  inDomain     Boolean          @default(false)
-  permissions  PagePermission[]
-  members      MemberRole[]
-  updatedAt    DateTime         @updatedAt
+  inDomain    Boolean          @default(false)
+  permissions PagePermission[]
+  members     MemberRole[]
+  updatedAt   DateTime         @updatedAt
 }
 
 /// Droit d'un rôle sur une page du site (Conseil des Accès).
@@ -52,6 +52,8 @@ model Member {
   /// Photo choisie dans « Mon Registre », stockée en base avec son type MIME.
   avatar        Bytes?
   avatarType    String?
+  /// Empreinte courte de la photo : change avec elle (adresse de cache du navigateur).
+  avatarHash    String?
   /// Présent sur le serveur Discord lors de la dernière synchronisation du bot.
   inGuild       Boolean        @default(true)
   roles         MemberRole[]
@@ -150,4 +152,272 @@ model AuditEntry {
   @@index([at, id(sort: Desc)])
   @@index([page, id(sort: Desc)])
   @@index([result, id(sort: Desc)])
+}
+
+// ---------------------------------------------------------------------------------------------
+// Domaine (phases 4 et 5) : une table par type de donnée (ADR 0004). Montants en dollars entiers
+// (BigInt : les totaux dépassent la limite d'un entier 32 bits).
+// ---------------------------------------------------------------------------------------------
+
+enum SaleStatus {
+  active
+  finished
+  cancelled
+}
+
+enum SaleManualStatus {
+  waiting
+  progress
+}
+
+/// Dossier de blanchiment (« sale »).
+model Sale {
+  /// Numéro du dossier (042, 043…), affiché sur trois chiffres.
+  id                Int              @id
+  group             String
+  /// ID en jeu du joueur qui donne le sale.
+  giver             String
+  amount            BigInt
+  /// Jour où le sale a été reçu (heure de Bruxelles), vide pour d'anciennes fiches.
+  receivedOn        DateTime?        @db.Date
+  /// Employé qui a créé le dossier, et son identifiant (Discord ou code d'accès).
+  employee          String
+  employeeId        String?
+  createdAt         DateTime
+  status            SaleStatus       @default(active)
+  manualStatus      SaleManualStatus @default(waiting)
+  /// Montant blanchi, calculé à partir des lots de machines récupérés (file FIFO).
+  treated           BigInt           @default(0)
+  /// Correction manuelle : crédit retiré une seule fois de la file des machines.
+  progressDeduction BigInt           @default(0)
+  /// Restitution confirmée (bouton « Terminer »).
+  receiver          String?
+  receiverId        String?
+  returnedOn        DateTime?        @db.Date
+  /// Archive de semaine (« Reset semaine ») qui contient ce dossier.
+  archive           String?
+  /// Total de l'entreprise : déclaration qui comprenait déjà ce dossier, et son montant d'alors
+  /// (0 s'il était annulé, vide si inconnu).
+  openingRef        String?
+  openingAmount     BigInt?
+  /// Fiche Discord du bot et son fil d'annonce.
+  discordMessageId  String?          @unique
+  threadId          String?
+  /// Annonce « en attente de récupération » déjà envoyée pour ce dossier.
+  completeNotified  Boolean          @default(false)
+  updatedAt         DateTime         @updatedAt
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([archive])
+}
+
+/// Semaine de dossiers archivée (« Reset semaine », manuel ou du lundi).
+model SalesArchive {
+  name     String    @id
+  year     Int?
+  week     Int?
+  sequence Int       @default(1)
+  closedAt DateTime?
+  /// manual, auto ou legacy (ancienne marque sans date).
+  mode     String
+}
+
+/// Lot de 5 machines : un lancement, un compteur de 4 h 45, une récupération groupée.
+model Machine {
+  /// Numéro du lot (024, 025…).
+  id               Int       @id
+  amount           BigInt
+  launchedBy       String
+  actorId          String?
+  startedAt        DateTime
+  recovered        Boolean   @default(false)
+  recoveredBy      String?
+  recoveredAt      DateTime?
+  cancelled        Boolean   @default(false)
+  machineCount     Int       @default(5)
+  unitAmount       BigInt    @default(200000)
+  /// Nom d'un ancien lot repris du site actuel.
+  lotLabel         String?
+  lotYear          String?
+  /// Ancien lot jamais confirmé par le bot : affiché, jamais suivi ni compté.
+  historical       Boolean   @default(false)
+  /// Rappels de fin de cycle envoyés par le bot.
+  remindersSent    Int       @default(0)
+  lastReminderAt   DateTime?
+  discordMessageId String?   @unique
+  updatedAt        DateTime  @updatedAt
+
+  @@index([startedAt])
+}
+
+/// Fiche de tombola d'une semaine (un message Discord, 50 véhicules au plus).
+model TombolaRecord {
+  id               String           @id @default(uuid())
+  /// Lundi de la semaine.
+  week             DateTime         @db.Date
+  createdAt        DateTime         @default(now())
+  discordMessageId String?          @unique
+  vehicles         TombolaVehicle[]
+
+  @@index([week])
+}
+
+model TombolaVehicle {
+  recordId String
+  record   TombolaRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  /// Place dans la fiche (0, 1, 2…).
+  position Int
+  name     String
+  /// voiture ou moto.
+  type     String
+  price    BigInt?
+  bought   Boolean       @default(false)
+  paid     Boolean       @default(false)
+
+  @@id([recordId, position])
+}
+
+/// Catalogue des véhicules proposés dans la tombola.
+model CatalogVehicle {
+  /// voitures ou motos.
+  kind String
+  name String
+
+  @@id([kind, name])
+}
+
+/// Mouvement du domaine (page Historique), écrit à chaque opération métier.
+model DomainEvent {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  /// Page de l'opération (sales, machines, tombola).
+  page      String
+  /// Opération (add-sale, recover…) et fiche concernée ; vides pour un ancien mouvement.
+  action    String?
+  target    String?
+  /// Titre et détail d'origine (anciens mouvements repris tels quels).
+  title     String
+  detail    String
+  author    String
+
+  @@index([createdAt])
+  @@index([page, createdAt])
+}
+
+/// Total de l'entreprise déclaré par le propriétaire depuis la reprise : jamais modifié ni
+/// supprimé (déclencheurs SQL). La dernière déclaration fait foi.
+model CompanyHistory {
+  id           String   @id
+  gross        BigInt
+  company      BigInt
+  group        BigInt
+  operations   BigInt
+  /// Date de reprise du total.
+  asOf         DateTime @db.Date
+  recordedAt   DateTime @default(now())
+  recordedBy   String
+  operationKey String
+
+  @@unique([recordedBy, operationKey])
+  @@index([recordedAt])
+}
+
+/// Anciennes semaines de dossiers importées de Google Sheets (lecture seule).
+model ArchiveSheet {
+  sheetId Int          @id
+  /// Nom de la feuille (s45…).
+  name    String
+  rows    ArchiveRow[]
+}
+
+model ArchiveRow {
+  sheetId      Int
+  sheet        ArchiveSheet @relation(fields: [sheetId], references: [sheetId], onDelete: Cascade)
+  row          Int
+  amount       BigInt?
+  amountText   String       @default("")
+  receivedDate String       @default("")
+  returnedDate String       @default("")
+  group        String       @default("")
+  employee     String       @default("")
+  giver        String       @default("")
+  receiver     String       @default("")
+  status       String       @default("")
+
+  @@id([sheetId, row])
+}
+
+/// Anciens lancements de machines conservés dans les tableaux Google Sheets du bot (lecture seule).
+model MachineSheetRow {
+  sheet      String
+  row        Int
+  date       String @default("")
+  time       String @default("")
+  launchedBy String
+  amount     BigInt
+
+  @@id([sheet, row])
+}
+
+/// Anciens compteurs de lancements par semaine (classements d'avant le suivi par lot).
+model MachineWeekCount {
+  /// Lundi de la semaine.
+  weekStart DateTime @db.Date
+  /// Identifiant Discord, ou nom pour un ancien compteur.
+  memberKey String
+  name      String
+  count     Int
+
+  @@id([weekStart, memberKey])
+}
+
+/// Mouvement du coffre relayé par le bot (journaux publiés par vinbot).
+model CoffreLog {
+  /// Message source et rang de la ligne (« 123…:0 »).
+  sourceId      String   @id
+  messageId     String
+  eventAt       DateTime
+  /// depot ou retrait.
+  action        String
+  /// money ou saleMoney.
+  itemId        String
+  amount        BigInt
+  playerName    String
+  playerDiscord String?
+  sourceUrl     String
+  receivedAt    DateTime @default(now())
+
+  @@index([eventAt(sort: Desc), sourceId(sort: Desc)])
+  @@index([messageId])
+}
+
+/// Log du coffre consultable mais exclu du contrôle des dossiers.
+model CoffreExclusion {
+  messageId     String @id
+  reason        String
+  relatedSaleId Int?
+}
+
+/// Dossier suivi par le contrôle du coffre, avec sa progression au départ du contrôle.
+model CoffreCheck {
+  saleId          Int      @id
+  startedAt       DateTime
+  baselineTreated BigInt
+  baselineAmount  BigInt
+}
+
+/// Demande du site au bot (message à poster, fiche à mettre à jour…), confirmée par le bot.
+model BotRequest {
+  id        BigInt    @id @default(autoincrement())
+  createdAt DateTime  @default(now())
+  kind      String
+  payload   Json
+  /// Réservée par le bot ; relâchée si elle n'est pas confirmée à temps.
+  claimedAt DateTime?
+  attempts  Int       @default(0)
+  doneAt    DateTime?
+  error     String?
+
+  @@index([doneAt, id])
 }
