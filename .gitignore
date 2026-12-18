@@ -18,3 +18,7 @@ data/
 .DS_Store
 Thumbs.db
 
+
+# Fichiers automatiques de Python
+__pycache__/
+*.pyc
