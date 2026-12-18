@@ -299,12 +299,15 @@ export async function linkMessage(prisma: Database, link: BotLinkRequest, now = 
 
 /** Lots dont le cycle est fini : premier avis, puis un rappel toutes les 15 minutes. */
 export async function dueReminders(prisma: Database, now = Date.now()): Promise<DueReminder[]> {
-  const machines = await prisma.machine.findMany({
-    where: { recovered: false, cancelled: false, historical: false, remindersMuted: false },
+  // Seul le lot en cours (le plus récent de tous) est rappelé : un ancien lot dont on annule la
+  // récupération ne se remet pas à sonner.
+  const latest = await prisma.machine.findMany({
+    where: { historical: false },
+    orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
+    take: 1,
   });
-  // Seul le lot en cours est rappelé : un ancien lot oublié ne sonne pas indéfiniment.
-  const current = currentBatch(machines);
-  if (!current || machineFinish(current) > now) return [];
+  const current = currentBatch(latest);
+  if (!current || current.remindersMuted || machineFinish(current) > now) return [];
   const first = current.remindersSent === 0;
   if (
     !first &&

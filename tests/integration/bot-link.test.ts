@@ -172,6 +172,28 @@ describe.skipIf(!url)('Bot link against PostgreSQL', () => {
     expect(await service.dueReminders(prisma, now + 30 * 60_000)).toEqual([]);
   });
 
+  it('never reminds an older lot whose recovery was undone', async () => {
+    const now = Date.now();
+    await prisma.machine.createMany({
+      data: [
+        {
+          id: 41,
+          amount: 1_000_000n,
+          launchedBy: 'Lily',
+          startedAt: new Date(now - 10 * 3_600_000),
+        },
+        {
+          id: 42,
+          amount: 1_000_000n,
+          launchedBy: 'Lily',
+          startedAt: new Date(now - 5 * 3_600_000),
+          recovered: true,
+        },
+      ],
+    });
+    expect(await service.dueReminders(prisma, now)).toEqual([]);
+  });
+
   it('archives the finished week on Monday, never on the first pass', async () => {
     await prisma.sale.create({
       data: {
