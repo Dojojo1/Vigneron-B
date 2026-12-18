@@ -397,24 +397,29 @@ export async function handleMachinesPanel(ctx: PanelContext, interaction: Button
       if (result.ok && interaction.customId === 'machines:confirm_reset_week') {
         await ctx.newRanking().catch(() => undefined);
       }
-      await interaction.editReply({
-        content: result.ok
-          ? interaction.customId === 'machines:confirm_reset_week'
+      if (result.ok)
+        await temporary(
+          interaction,
+          interaction.customId === 'machines:confirm_reset_week'
             ? '✅ Reset effectué. Un nouveau classement de la semaine est publié.'
-            : '✅ Compteur hebdomadaire Machines remis à **0**.'
-          : `❌ Impossible d'effectuer le reset : \`${result.error}\``,
-        components: [],
-      });
+            : '✅ Compteur hebdomadaire Machines remis à **0**.',
+        );
+      else
+        await interaction.editReply({
+          content: `❌ Impossible d'effectuer le reset : \`${result.error}\``,
+          components: [],
+        });
       return;
     }
     case 'machines:reset_reminders': {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const result = await runAction(ctx, interaction, 'machines', 'mute-reminders', null);
-      await interaction.editReply(
-        result.ok
-          ? "🧹 **Rappels désactivés.**\n✅ L'historique des machines (dont les récupérations) est conservé pour le suivi des sales. Les opérations n'ont pas été modifiées."
-          : `❌ ${result.error}`,
-      );
+      if (result.ok)
+        await temporary(
+          interaction,
+          "🧹 **Rappels désactivés.**\n✅ L'historique des machines (dont les récupérations) est conservé pour le suivi des sales. Les opérations n'ont pas été modifiées.",
+        );
+      else await interaction.editReply(`❌ ${result.error}`);
       return;
     }
     case 'machines:test_reminder': {

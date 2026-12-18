@@ -108,14 +108,20 @@ export async function closeReply(interaction: RepliableInteraction) {
   await interaction.deleteReply().catch(() => undefined);
 }
 
-/** Confirmation privée effacée après trente secondes, comme le bot actuel. */
+/** Délai avant d'effacer une confirmation privée. */
+export const CONFIRMATION_TTL_MS = 20_000;
+
+/** Confirmation privée effacée après vingt secondes. */
 export async function temporary(
   interaction: RepliableInteraction,
   content: string,
   components: ActionRowBuilder<ButtonBuilder>[] = [],
 ) {
   await interaction.editReply({ content, embeds: [], components });
-  setTimeout(() => void interaction.deleteReply().catch(() => undefined), 30_000).unref();
+  setTimeout(
+    () => void interaction.deleteReply().catch(() => undefined),
+    CONFIRMATION_TTL_MS,
+  ).unref();
 }
 
 /** Formulaire Discord : champs texte avec leur titre. */

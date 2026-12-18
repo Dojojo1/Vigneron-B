@@ -7,7 +7,7 @@ import {
   type StringSelectMenuInteraction,
 } from 'discord.js';
 
-import { modal, privately, runAction, type PanelContext } from './context.js';
+import { modal, privately, runAction, temporary, type PanelContext } from './context.js';
 import { startAddSale } from './sales.js';
 
 /**
@@ -23,11 +23,12 @@ export async function handleSalesPanel(ctx: PanelContext, interaction: ButtonInt
     case 'panel:reset_week': {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const result = await runAction(ctx, interaction, 'sales', 'confirm-sales-reset', null);
-      await interaction.editReply(
-        result.ok
-          ? `✅ Reset effectué : les dossiers de la semaine sont archivés dans **${result.record ?? 'l’archive'}**.`
-          : `❌ Impossible de reset la semaine : \`${result.error}\``,
-      );
+      if (result.ok)
+        await temporary(
+          interaction,
+          `✅ Reset effectué : les dossiers de la semaine sont archivés dans **${result.record ?? 'l’archive'}**.`,
+        );
+      else await interaction.editReply(`❌ Impossible de reset la semaine : \`${result.error}\``);
       return;
     }
     case 'panel:add_employee':
@@ -104,11 +105,12 @@ export async function handleChoiceModal(ctx: PanelContext, interaction: ModalSub
     name,
     ...(kind === 'employee' ? { gameId } : {}),
   });
-  await interaction.editReply(
-    result.ok
-      ? `✅ **${name}** ajouté${kind === 'employee' ? 'e' : ''}. Disponible dans les prochains menus.`
-      : `❌ ${result.error}`,
-  );
+  if (result.ok)
+    await temporary(
+      interaction,
+      `✅ **${name}** ajouté${kind === 'employee' ? 'e' : ''}. Disponible dans les prochains menus.`,
+    );
+  else await interaction.editReply(`❌ ${result.error}`);
 }
 
 export async function handleChoiceRemove(
@@ -127,12 +129,14 @@ export async function handleChoiceRemove(
   }
   await interaction.deferUpdate();
   const result = await runAction(ctx, interaction, 'sales', 'remove-choice', null, { kind, name });
-  await interaction.editReply({
-    content: result.ok
-      ? result.duplicate
-        ? 'ℹ️ Cet élément a déjà été supprimé.'
-        : `✅ **${name}** supprimé des choix. Les anciennes fiches sont conservées.`
-      : `❌ ${result.error}`,
-    components: [],
-  });
+  if (!result.ok) {
+    await interaction.editReply({ content: `❌ ${result.error}`, components: [] });
+    return;
+  }
+  await temporary(
+    interaction,
+    result.duplicate
+      ? 'ℹ️ Cet élément a déjà été supprimé.'
+      : `✅ **${name}** supprimé des choix. Les anciennes fiches sont conservées.`,
+  );
 }

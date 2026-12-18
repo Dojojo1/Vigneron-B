@@ -1,5 +1,10 @@
 # Historique
 
+## 2026-12-19
+
+- Bot : les confirmations privées « ✅ » (machine lancée, heure corrigée, reset, choix ajouté ou
+  retiré, rappels désactivés…) s'effacent seules après 20 secondes ; les erreurs restent affichées.
+
 ## 2026-12-18
 
 - Effets de verre repris du site actuel qui manquaient : gouttes qui glissent sur les cartes du
