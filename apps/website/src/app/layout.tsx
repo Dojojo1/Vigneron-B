@@ -18,6 +18,7 @@ import '@/styles/heritage/heritage-glass-hover.css';
 import '@/styles/heritage/heritage-site-glass.css';
 import '@/styles/heritage/heritage-button-motion.css';
 import '@/styles/heritage/light-mode.css';
+import '@/styles/heritage-motion.css';
 import '@/styles/site.css';
 
 import type { Metadata, Viewport } from 'next';
@@ -27,6 +28,7 @@ import type { ReactNode } from 'react';
 import { BodyState } from '@/components/body-state';
 import { bodyClassFor } from '@/components/body-class';
 import { ButtonMotion } from '@/components/button-motion';
+import { GlassMotion } from '@/components/glass-motion';
 
 export const metadata: Metadata = {
   title: 'L’Héritage — Le domaine',
@@ -41,7 +43,7 @@ export const viewport: Viewport = { themeColor: '#12110f' };
  * Avant le premier affichage, comme static/light-mode.js : mode léger choisi sur cet appareil,
  * animations complètes, et accueil caché le temps que son entrée animée démarre.
  */
-const BEFORE_PAINT = `(()=>{const r=document.documentElement;try{r.classList.toggle('heritage-light-mode',localStorage.getItem('heritage-light-mode')==='1')}catch{}r.classList.add('heritage-full-motion');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)r.classList.add('heritage-entry-pending')})()`;
+const BEFORE_PAINT = `(()=>{const r=document.documentElement;try{r.classList.toggle('heritage-light-mode',localStorage.getItem('heritage-light-mode')==='1')}catch{}r.classList.add('heritage-full-motion');r.classList.add('heritage-entry-pending')})()`;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Posé par proxy.ts : les classes de <body> sont justes dès le premier affichage.
@@ -56,6 +58,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {children}
         <BodyState />
         <ButtonMotion />
+        <GlassMotion />
         {/* Filtre de réfraction de l'eau (static/heritage-glass-hover.js). */}
         <svg aria-hidden="true" className="heritage-water-filter">
           <filter id="heritage-water-refraction" x="-20%" y="-20%" width="140%" height="140%">

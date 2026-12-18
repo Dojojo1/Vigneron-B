@@ -59,6 +59,19 @@ export function OverviewPage({
   ];
   return (
     <>
+      <div className="light-mode-row">
+        <label className="light-mode-control" htmlFor="light-mode-toggle">
+          <span>
+            Mode léger<small>Réduit les effets visuels sur cet appareil</small>
+          </span>
+          <input
+            id="light-mode-toggle"
+            type="checkbox"
+            checked={light}
+            onChange={(event) => setLightMode(event.target.checked)}
+          />
+        </label>
+      </div>
       <div className="night-section-heading">
         <h2>Dossiers suivis</h2>
       </div>
@@ -84,19 +97,6 @@ export function OverviewPage({
           </div>
         </section>
         <span className="corner-hit" aria-hidden="true" />
-      </div>
-      <div className="light-mode-row">
-        <label className="light-mode-control" htmlFor="light-mode-toggle">
-          <span>
-            Mode léger<small>Réduit les effets visuels sur cet appareil</small>
-          </span>
-          <input
-            id="light-mode-toggle"
-            type="checkbox"
-            checked={light}
-            onChange={(event) => setLightMode(event.target.checked)}
-          />
-        </label>
       </div>
       <section className="night-machines">
         <div className="night-section-heading">

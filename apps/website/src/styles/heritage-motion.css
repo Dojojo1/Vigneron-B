@@ -1,0 +1,42 @@
+/*
+ * Compléments de mouvement du nouveau site (les feuilles du site actuel restent intactes dans
+ * styles/heritage/) : le reflet d'eau des cartes du tableau de bord s'étend aux cartes des autres
+ * pages, avec les mêmes durées et la même lumière.
+ */
+@media (hover: hover) and (pointer: fine) {
+  html body .stats-top > article.panel,
+  html body .team-grid > .panel.member,
+  html body .tombola-week-card {
+    transition:
+      backdrop-filter 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.8s ease,
+      border-color 0.8s ease;
+  }
+  html body .stats-top > article.panel.water-hover,
+  html body .team-grid > .panel.member.water-hover,
+  html body .tombola-week-card.water-hover {
+    border-color: #e8c493b8;
+    backdrop-filter: blur(17px) saturate(1.3) brightness(1.04);
+    -webkit-backdrop-filter: blur(17px) saturate(1.3) brightness(1.04);
+    box-shadow:
+      inset 0 1px #fff1d682,
+      inset 2px 0 8px #e5f7fb35,
+      inset -2px 0 9px #ffe0af34,
+      0 16px 27px #0008;
+  }
+  html body .stats-top > article.panel > :not(.heritage-water-layer),
+  html body .team-grid > .panel.member > :not(.heritage-water-layer),
+  html body .tombola-week-card > :not(.heritage-water-layer) {
+    position: relative;
+    z-index: 2;
+  }
+  html body .team-grid > .panel.member,
+  html body .tombola-week-card {
+    position: relative;
+    overflow: hidden;
+  }
+  /* Grande fiche pleine de texte : reflet plus discret pour garder les prix lisibles. */
+  html body .tombola-week-card.water-hover > .heritage-water-layer {
+    opacity: 0.32;
+  }
+}

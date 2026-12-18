@@ -15,7 +15,6 @@ gsap.registerPlugin(useGSAP);
 const DROPS = [13, 87, 18, 82];
 
 const lightMode = () => document.documentElement.classList.contains('heritage-light-mode');
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Accueil du site actuel (static/index.html, #entry-screen), avec ses animations :
@@ -40,8 +39,7 @@ export function EntryScreen({
       const html = document.documentElement;
       const pending = html.classList.contains('heritage-entry-pending');
       html.classList.remove('heritage-entry-pending');
-      // Mouvement réduit demandé par l'appareil : ni entrée animée ni gouttes (amélioration).
-      if (reducedMotion()) return;
+      // Comme le site actuel, les effets restent visibles ; le mode léger les coupe.
       gsap.ticker.fps(60);
       if (pending) {
         gsap.fromTo(

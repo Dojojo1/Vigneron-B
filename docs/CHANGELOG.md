@@ -2,6 +2,12 @@
 
 ## 2026-12-18
 
+- Effets de verre repris du site actuel qui manquaient : gouttes qui glissent sur les cartes du
+  tableau de bord et du lot de machines, reflet d'eau au survol des cartes et des dossiers. Les
+  gouttes de l'accueil restent visibles même si l'appareil demande moins de mouvement (comme le site
+  actuel) ; seul le mode léger les coupe.
+- Ajouts : même reflet sur les cartes de Statistiques, Équipe et Tombola ; arrivée en fondu des blocs
+  à chaque changement de page ; « Mode léger » placé en haut du tableau de bord.
 - Sauvegarde quotidienne de toutes les données vers un dépôt GitHub privé (ADR 0007), bouton
   « Sauvegarder maintenant » dans le Conseil des Accès, restauration `pnpm db:restore` essayée sur
   une base neuve (toutes les tables identiques).
