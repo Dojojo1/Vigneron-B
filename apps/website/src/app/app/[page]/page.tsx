@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { CouncilPage } from '@/components/domain/council-page';
 import { Hero } from '@/components/domain/hero';
+import { councilData } from '@/server/council';
 import { HistoryPage } from '@/components/domain/history-page';
 import { JournalPage } from '@/components/domain/journal-page';
 import { LogsPage } from '@/components/domain/logs-page';
@@ -41,6 +43,14 @@ import {
   loadVehicleCatalog,
   saveCompanyHistory,
 } from '../page-actions';
+import {
+  createCouncilAccount,
+  deleteCouncilAccount,
+  rotateCouncilCode,
+  saveCouncilAccess,
+  setCouncilSiteAccess,
+  updateCouncilAccount,
+} from '../council-actions';
 import { resetProfile, saveProfile } from '../profile-actions';
 import { findPage, isPageId, type PageId } from '@/server/pages';
 import { requireDatabase, requireMember } from '@/server/session';
@@ -164,6 +174,20 @@ async function content(
     }
     case 'logs':
       return <LogsPage data={await coffreLogs(db, readOffset(one(search.offset)))} />;
+    case 'council':
+      return (
+        <CouncilPage
+          data={await councilData(db, readAccessRules().ownerId)}
+          actions={{
+            saveAccess: saveCouncilAccess,
+            createAccount: createCouncilAccount,
+            updateAccount: updateCouncilAccount,
+            rotateCode: rotateCouncilCode,
+            deleteAccount: deleteCouncilAccount,
+            setSiteAccess: setCouncilSiteAccess,
+          }}
+        />
+      );
     default:
       return (
         <section className="panel">

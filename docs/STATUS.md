@@ -34,7 +34,7 @@ Fait le 2026-12-18 :
   (menu, barre du haut, bandeau), avec ses animations. Les styles et images sont copiés tels quels
   dans `apps/website/src/styles/heritage/`. Captures comparées avec le site actuel (ordinateur et
   téléphone) : identiques. Chaque page a son adresse (`/app/overview`, `/app/sales`…).
-- **Pages du domaine** : toutes sauf le Conseil des Accès (voir CHANGELOG). Données métier en base
+- **Pages du domaine** : toutes, Conseil des Accès compris (voir CHANGELOG). Données métier en base
   (dossiers, lots, tombola, historique, total de l'entreprise, logs du coffre, demandes au bot).
   Mises à jour en direct par SSE.
 
@@ -48,7 +48,8 @@ Pas encore essayé avec un vrai serveur Discord : il faudra une application Disc
   leurs propres tests automatiques (à ajouter).
 - Essai des pages du domaine en local avec de fausses données, dans un vrai navigateur : les 11
   pages s'ouvrent sans erreur ; un clic « Paiement en attente » sur la tombola est bien enregistré
-  (base, journal, demande au bot) et la page se met à jour seule.
+  (base, journal, demande au bot) et la page se met à jour seule. Conseil des Accès essayé en
+  propriétaire : rôle retenu, droit enregistré, compte par code créé puis révoqué, sans erreur.
 - Essai réel en local avec de fausses valeurs Discord (aucun appel à Discord), dans un vrai
   navigateur : captures de l'accueil et de l'espace connecté comparées à celles du site actuel ;
   menu du profil, recherche, Échap, page refusée (message du site actuel), page inconnue (404),
@@ -56,8 +57,8 @@ Pas encore essayé avec un vrai serveur Discord : il faudra une application Disc
 
 ## Prochaine étape
 
-Le Conseil des Accès (rôles du domaine, droits par page, accès par code, blocages, ordre du menu),
-puis les tests des règles métier, puis le lien avec le bot.
+Tests automatiques des règles métier, puis le lien avec le bot (phase 3) : présence du bot, demandes
+à traiter, opérations depuis Discord, relais des logs du coffre.
 
 ## Questions pour le propriétaire
 

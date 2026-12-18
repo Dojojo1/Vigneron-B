@@ -26,7 +26,9 @@
   lots récupérés, parts 15/80/5, lots de 5 machines, tombola jusqu'à 50 véhicules.
 - Chaque opération est enregistrée une seule fois (clé d'envoi), écrite au journal, transmise au bot
   pour Discord, puis les pages ouvertes se mettent à jour toutes seules.
-- Le Conseil des Accès reste à faire.
+- Conseil des Accès : rôles du domaine, droits par page, ordre du menu, accès par pseudo et code
+  (code montré une seule fois, nouveau code, suppression), révocation et réactivation ; chaque
+  changement va au journal permanent avec ses valeurs avant/après.
 
 ## 2026-12-17
 
