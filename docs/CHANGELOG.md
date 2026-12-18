@@ -15,6 +15,10 @@
 - Script de reprise des réglages et liens du bot actuel (`scripts/import-old-bot.mjs`), essayé sur
   la copie locale : 69 dossiers reliés à leur salon, 45 fils d'annonce, 339 lots reliés.
 - Réglages et liens du bot actuel appliqués à la base en ligne ; nouveau bot lancé dans Coolify.
+- Trois lots du 16/12 que l'ancien bot n'avait pas pu transmettre au site (PC Linux en panne)
+  repris dans la base en ligne : lot-s51-10 marqué récupéré, lots s51-11 et s51-12 ajoutés.
+- Bot : un rappel de machine n'est plus envoyé deux fois quand le passage suivant le redemande avant
+  que le premier soit enregistré.
 
 - Script de transfert du site actuel (`scripts/import-old-site.mjs`) : lit la sauvegarde en lecture
   seule et produit un fichier SQL à appliquer une fois. Essayé sur une base vide séparée : mêmes

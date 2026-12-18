@@ -241,7 +241,17 @@ export function createRenderer(ctx: Omit<PanelContext, 'refresh' | 'newRanking'>
   }
 
   /** Lot dont le cycle est fini : avis, puis rappel toutes les 15 minutes jusqu'à la récupération. */
+  /**
+   * Rappels déjà partis : le site ne les voit qu'une fois le message relié, et le passage suivant
+   * (3 secondes plus tard) peut les redemander entre-temps.
+   */
+  const reminded = new Map<number, number>();
+  const REMINDER_GUARD_MS = 5 * 60_000;
+
   async function remind(due: DueReminder) {
+    const last = reminded.get(due.machineId);
+    if (last !== undefined && Date.now() - last < REMINDER_GUARD_MS) return;
+    reminded.set(due.machineId, Date.now());
     return exclusive(`machines:${due.machineId}`, async () => {
       const target = await channel(ctx.settings.config.machineReminderChannelId);
       if (!target) return ctx.warn('Machine reminder channel is not configured.');

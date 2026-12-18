@@ -5,6 +5,7 @@ import { currentMonday, isoWeekNumber, money, parseMoney } from '../src/panels/f
 import { findEmployee, progressBar, saleMessage, saleStatus } from '../src/panels/sales.js';
 import { recordValues, tombolaMessage } from '../src/panels/tombola.js';
 import { parseCoffreMessage } from '../src/services/coffre-relay.js';
+import { createRenderer } from '../src/panels/renderer.js';
 import { createPoller } from '../src/services/poller.js';
 import type { ApiClient } from '../src/services/api-client.js';
 
@@ -206,5 +207,38 @@ describe('poller', () => {
       failed: [{ id: '2', error: 'Error: message introuvable' }],
     });
     expect(onError).toHaveBeenCalledOnce();
+  });
+});
+
+describe('machine reminders', () => {
+  it('sends a due reminder once even if the next pass asks again', async () => {
+    const send = vi.fn(async () => ({ id: '900000000000000800' }));
+    const link = vi.fn(async () => ({ ok: true }));
+    const channel = { isSendable: () => true, send };
+    const ctx = {
+      client: {
+        channels: { fetch: async () => channel },
+        guilds: {
+          fetch: async () => ({ roles: { fetch: async () => ({ find: () => undefined }) } }),
+        },
+      },
+      api: { link },
+      guildId: '900000000000000001',
+      settings: {
+        config: {
+          machineReminderChannelId: '900000000000000002',
+          machineReminderRoleName: 'Employés',
+        },
+        choices: { employees: [], groups: [] },
+      },
+      wake: () => {},
+      warn: () => {},
+    } as unknown as Parameters<typeof createRenderer>[0];
+    const renderer = createRenderer(ctx);
+    const due = { machineId: 343, amount: 1_000_000, first: true };
+    await Promise.all([renderer.remind(due), renderer.remind(due)]);
+    await renderer.remind(due);
+    expect(send).toHaveBeenCalledOnce();
+    expect(link).toHaveBeenCalledOnce();
   });
 });
