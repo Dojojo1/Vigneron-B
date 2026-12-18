@@ -40,7 +40,7 @@ const text = (value: string | undefined, max = 100) => (value ?? '').trim().slic
 
 export function readJournalFilters(search: Record<string, string | undefined>): JournalFilters {
   const limit = Number(search.limit);
-  const before = /^\d{1,18}$/.test(search.before ?? '') ? BigInt(search.before!) : null;
+  const before = /^-?\d{1,18}$/.test(search.before ?? '') ? BigInt(search.before!) : null;
   const page = text(search.page);
   const result = text(search.result);
   return {
@@ -164,7 +164,7 @@ export type JournalEntry = Awaited<ReturnType<typeof queryJournal>>['entries'][n
 
 /** Détail complet d'un événement du journal (ouvert à la demande). */
 export async function journalEntry(db: Database, id: string) {
-  if (!/^\d{1,18}$/.test(id)) return null;
+  if (!/^-?\d{1,18}$/.test(id)) return null;
   const row = await db.auditEntry.findFirst({
     where: { id: BigInt(id), kind: { in: [...JOURNAL_KINDS] } },
     select: { id: true, kind: true, actorId: true, detail: true },

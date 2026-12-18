@@ -2,6 +2,11 @@
 
 ## 2026-12-18
 
+- Script de transfert du site actuel (`scripts/import-old-site.mjs`) : lit la sauvegarde en lecture
+  seule et produit un fichier SQL à appliquer une fois. Essayé sur une base vide séparée : mêmes
+  nombres que le site actuel (70 dossiers, 341 lots, 21 fiches de tombola, 294 logs du coffre,
+  4 205 lignes du journal), toutes les pages s'ouvrent sans erreur. Le journal accepte les numéros
+  négatifs des anciennes lignes.
 - Connexion Discord sur le nouveau site (mêmes adresses `/auth/start` et `/auth/callback` que le
   site actuel), rôle Employé obligatoire sauf pour l'Administrateur Suprême.
 - Sessions de 30 jours en base (empreinte du jeton seulement), prolongées à l'usage ; déconnexion.

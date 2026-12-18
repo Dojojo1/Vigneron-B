@@ -38,6 +38,9 @@ Fait le 2026-12-18 :
   (dossiers, lots, tombola, historique, total de l'entreprise, logs du coffre, demandes au bot).
   Mises à jour en direct par SSE.
 
+- **Transfert des données** : script prêt (`scripts/import-old-site.mjs`, voir DEPLOYMENT.md),
+  essayé sur une base vide séparée ; pas encore appliqué à la base en ligne.
+
 Pas encore essayé avec un vrai serveur Discord : il faudra une application Discord de test.
 
 ## Dernières vérifications (2026-12-18)

@@ -22,3 +22,20 @@ Les valeurs se saisissent uniquement dans Coolify, jamais dans le dépôt (il es
 
 Dans le portail Discord, l'application doit déclarer l'adresse de retour
 `https://heritage.dojojo.be/auth/callback`.
+
+## Transfert des données du site actuel
+
+Une seule fois, sur la base en ligne déjà migrée (le site doit avoir démarré au moins une fois).
+
+1. Sur le PC, depuis la sauvegarde (lecture seule) :
+   `node scripts/import-old-site.mjs <heritage-test.sqlite3> <dossier avatars> <dossier data du bot> <transfert.sql>`.
+   Le fichier produit contient des données réelles : il reste hors du dépôt et est supprimé après usage.
+2. Le fichier est appliqué à `heritage-db` avec `psql` (une seule transaction : tout passe ou rien).
+3. Chacun se reconnecte : les anciennes sessions ne sont pas reprises.
+
+Repris : rôles et droits, membres (avec avatars), accès par code (mêmes codes), dossiers (nouveaux
+numéros 1, 2, 3… dans l'ordre de création), archives de semaine, lots de machines, compteurs
+hebdomadaires du bot, tombola, catalogue, historique, total de l'entreprise, feuilles Google Sheets
+importées, logs et contrôles du coffre, cohorte de progression du bot, ordre du menu, journal
+permanent (numéros négatifs pour rester avant les nouvelles lignes, sans le bruit technique).
+Les fiches de tombola supprimées et les anciennes sessions ne sont pas reprises.
