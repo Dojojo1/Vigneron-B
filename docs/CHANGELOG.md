@@ -12,6 +12,8 @@
   relais des journaux du coffre.
 - Personnes et groupes des menus partagés par le site et le bot, modifiables depuis Discord.
 - Base : salon de chaque dossier, rappels coupés et avis des machines.
+- Script de reprise des réglages et liens du bot actuel (`scripts/import-old-bot.mjs`), essayé sur
+  la copie locale : 69 dossiers reliés à leur salon, 45 fils d'annonce, 339 lots reliés.
 
 - Script de transfert du site actuel (`scripts/import-old-site.mjs`) : lit la sauvegarde en lecture
   seule et produit un fichier SQL à appliquer une fois. Essayé sur une base vide séparée : mêmes

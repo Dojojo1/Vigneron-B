@@ -49,3 +49,15 @@ hebdomadaires du bot, tombola, catalogue, historique, total de l'entreprise, feu
 importées, logs et contrôles du coffre, cohorte de progression du bot, ordre du menu, journal
 permanent (numéros négatifs pour rester avant les nouvelles lignes, sans le bruit technique).
 Les fiches de tombola supprimées et les anciennes sessions ne sont pas reprises.
+
+## Réglages et liens du bot actuel
+
+Une seule fois, après le transfert du site et avant de lancer le nouveau bot. Le script lit la
+sauvegarde en lecture seule et produit un fichier SQL (identifiants réels : jamais dans le dépôt) :
+
+`node scripts/import-old-bot.mjs <heritage-test.sqlite3> <dossier bot_blanchiment> <liens.sql>`
+
+Il reprend les salons et rôles du bot (réglage `botConfig`), les personnes et groupes des menus, la
+dernière semaine archivée, le message du classement, le curseur du coffre, le salon et le fil
+d'annonce de chaque dossier, et les avis de chaque lot. Les fiches sont retrouvées par leur message
+Discord : le fichier peut être rejoué sans doublon. Le fichier est supprimé après usage.
