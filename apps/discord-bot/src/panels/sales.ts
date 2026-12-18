@@ -214,6 +214,11 @@ export async function handleSaleButton(ctx: PanelContext, interaction: ButtonInt
   }
   const sale = await saleOf(ctx, interaction);
   if (!sale) {
+    ctx.warn('Sale card not found.', {
+      messageId: interaction.message?.id,
+      channelId: interaction.channelId,
+      button: interaction.customId,
+    });
     await privately(interaction, '❌ Fiche Discord introuvable.');
     return;
   }

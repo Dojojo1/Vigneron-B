@@ -71,9 +71,18 @@ try {
     // Panneaux Sales, Machines, Tombola : le site décide, le bot affiche (ADR 0005).
     const settings = emptySettings();
     let coffreCursor: string | null = null;
+    // Les panneaux transforment une lecture ratée en « introuvable » : la cause va au journal.
+    const panelApi: typeof api = {
+      ...api,
+      view: (request) =>
+        api.view(request).catch((error: unknown) => {
+          warn('VIEW_FAILED', 'Website view failed.')(error);
+          throw error;
+        }),
+    };
     const base = {
       client,
-      api,
+      api: panelApi,
       guildId,
       settings,
       wake: () => poller.wake(),
