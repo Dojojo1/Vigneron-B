@@ -117,7 +117,7 @@ Mesurés comme dans l’audit du 10 novembre 2026, sur chaque page avant de la c
 | 3     | Liaison bot ↔ site (API, demandes, synchronisation des rôles) et temps réel                          | à faire  |
 | 4     | Machines, Dossiers, Tombola : page du site **et** panneau du bot ensemble, avec rappels et tâches    | à faire  |
 | 5     | Tableau de bord, Historique, Stats, Classements, Journal, Logs et relais du coffre, Conseil, Équipe  | à faire  |
-| 6     | Script de transfert des données, essais sur une copie, comparaison des totaux avec le site actuel    | en cours |
+| 6     | Script de transfert des données, essais sur une copie, comparaison des totaux avec le site actuel    | fait     |
 | 7     | Mise en ligne sur le VPS, bascule commune site + bot, ancien couple gardé prêt quelques semaines     | à faire  |
 
 La phase 1 concerne le site et le bot actuels, pas ce projet. Elle est urgente : le disque du PC Linux

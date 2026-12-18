@@ -7,6 +7,7 @@
   nombres que le site actuel (70 dossiers, 341 lots, 21 fiches de tombola, 294 logs du coffre,
   4 205 lignes du journal), toutes les pages s'ouvrent sans erreur. Le journal accepte les numéros
   négatifs des anciennes lignes.
+- Données du site actuel transférées sur le site en ligne (base `heritage-db`), nombres vérifiés.
 - Connexion Discord sur le nouveau site (mêmes adresses `/auth/start` et `/auth/callback` que le
   site actuel), rôle Employé obligatoire sauf pour l'Administrateur Suprême.
 - Sessions de 30 jours en base (empreinte du jeton seulement), prolongées à l'usage ; déconnexion.

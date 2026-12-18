@@ -39,7 +39,8 @@ Fait le 2026-12-18 :
   Mises à jour en direct par SSE.
 
 - **Transfert des données** : script prêt (`scripts/import-old-site.mjs`, voir DEPLOYMENT.md),
-  essayé sur une base vide séparée ; pas encore appliqué à la base en ligne.
+  essayé sur une base vide séparée puis appliqué à la base en ligne le 2026-12-18 (mêmes nombres :
+  70 dossiers, 341 lots, 21 fiches, 8 membres, 2 accès par code, 294 logs, 546 véhicules).
 
 Pas encore essayé avec un vrai serveur Discord : il faudra une application Discord de test.
 
