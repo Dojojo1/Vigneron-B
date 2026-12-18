@@ -43,7 +43,7 @@ async function signIn(request: NextRequest): Promise<string> {
     );
     if ('refused' in result) return `/?login_error=${result.refused}`;
     await setSessionCookie(result);
-    return `/app#${landingPage(result.access)}`;
+    return `/app/${landingPage(result.access)}`;
   } catch (error) {
     if (error instanceof DiscordLoginError) return `/?login_error=${error.reason}`;
     // Ni jeton, ni code, ni réponse de Discord dans les journaux.

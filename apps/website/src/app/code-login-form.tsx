@@ -6,29 +6,41 @@ import { signInWithAccessCode, type CodeLoginState } from './auth-actions';
 
 const initial: CodeLoginState = { error: null };
 
-/** Connexion par code d'accès, pour les personnes extérieures au serveur Discord. */
+/** Connexion par code d'accès (même formulaire que le site actuel). */
 export function CodeLoginForm() {
   const [state, action, pending] = useActionState(signInWithAccessCode, initial);
   return (
-    <form action={action}>
-      <label>
-        Pseudo
-        <input name="loginName" autoComplete="username" required minLength={3} maxLength={40} />
+    <form id="access-code-login-form" action={action}>
+      <label className="field">
+        Pseudo de connexion
+        <input
+          name="loginName"
+          required
+          minLength={3}
+          maxLength={40}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+        />
       </label>
-      <label>
+      <label className="field">
         Code d’accès
         <input
           name="accessCode"
           type="password"
-          autoComplete="current-password"
           required
           maxLength={128}
+          autoComplete="current-password"
+          autoCapitalize="none"
+          spellCheck={false}
         />
       </label>
-      <button type="submit" disabled={pending}>
-        {pending ? 'Connexion…' : 'Entrer avec un code'}
+      <p id="access-code-login-status" role="alert" hidden={!state.error}>
+        {state.error}
+      </p>
+      <button className="button primary" type="submit" disabled={pending} aria-busy={pending}>
+        {pending ? 'Connexion…' : 'Se connecter →'}
       </button>
-      {state.error ? <p role="alert">{state.error}</p> : null}
     </form>
   );
 }

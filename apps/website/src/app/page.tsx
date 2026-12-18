@@ -1,25 +1,28 @@
+import { EntryScreen } from '@/components/entry-screen';
+import { landingPage } from '@/server/access';
 import { loginMessage } from '@/server/login-messages';
+import { optionalSession } from '@/server/session';
 
-import { CodeLoginForm } from './code-login-form';
+export const dynamic = 'force-dynamic';
 
-// Page provisoire : la direction artistique du site actuel (verre, nuit, animations) sera reprise à
-// l'identique à l'étape suivante de la phase 2 (docs/PLAN.md). Ici, seule la connexion fonctionne.
+/** Accueil : connexion Discord ou par code, avec l'apparence du site actuel. */
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<{ login_error?: string | string[] }>;
 }) {
   const { login_error: reason } = await searchParams;
-  const message = loginMessage(typeof reason === 'string' ? reason : undefined);
+  const session = await optionalSession();
+  // Déjà connecté : le bouton ouvre le domaine, avec le texte du site actuel.
+  const enter = session
+    ? landingPage(session.access) === 'overview'
+      ? 'ACCÉDER AU TABLEAU DE BORD'
+      : 'RETROUVER MON REGISTRE'
+    : null;
   return (
-    <main>
-      <h1>L’Héritage</h1>
-      <p>Nouvelle version en construction. Le site actuel reste celui utilisé par le domaine.</p>
-      {message ? <p role="alert">{message}</p> : null}
-      <p>
-        <a href="/auth/start">Se connecter avec Discord</a>
-      </p>
-      <CodeLoginForm />
-    </main>
+    <EntryScreen
+      message={loginMessage(typeof reason === 'string' ? reason : undefined)}
+      enterLabel={enter}
+    />
   );
 }

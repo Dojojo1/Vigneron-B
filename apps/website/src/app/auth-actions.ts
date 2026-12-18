@@ -44,7 +44,7 @@ export async function signInWithAccessCode(
   }
   loginThrottle.succeeded(loginName);
   await setSessionCookie(session);
-  redirect(`/app#${landingPage(session.access)}`);
+  redirect(`/app/${landingPage(session.access)}`);
 }
 
 export async function signOut() {

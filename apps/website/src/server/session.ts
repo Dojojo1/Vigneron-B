@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
-import { canOpen } from './access';
+import { canOpen, landingPage } from './access';
 import { checkSession, type OpenedSession } from './auth-store';
 import { readSessionPolicy, SESSION_COOKIE } from './session-policy';
 import { getDatabase } from './database';
@@ -40,6 +40,13 @@ export const currentSession = cache(async () =>
   checkSession(requireDatabase(), await readSessionToken(), readAccessRules(), readSessionPolicy()),
 );
 
+/** Session de la requête, ou `null` (base absente comprise) : pour l'accueil, jamais bloquant. */
+export async function optionalSession() {
+  if (!getDatabase()) return null;
+  const session = await currentSession();
+  return session.member ? session : null;
+}
+
 /** À appeler en tête de chaque page et action protégée. */
 export async function requireMember(page?: PageId) {
   const session = await currentSession();
@@ -47,6 +54,8 @@ export async function requireMember(page?: PageId) {
     // Jamais connecté : simple retour à l'accueil, sans message d'erreur.
     redirect((await readSessionToken()) ? `/?login_error=${session.reason}` : '/');
   }
-  if (page && !canOpen(session.access, page)) redirect('/app?refus=1');
+  if (page && !canOpen(session.access, page)) {
+    redirect(`/app/${landingPage(session.access)}?refus=1`);
+  }
   return session;
 }

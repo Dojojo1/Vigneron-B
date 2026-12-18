@@ -1,0 +1,45 @@
+/*
+ * Ajouts du nouveau site, chargés après les feuilles du site actuel (src/styles/heritage/).
+ * Rien ici ne change l'apparence : seulement ce que le site actuel faisait dans index.html ou en
+ * JavaScript.
+ */
+
+/* Styles de départ de static/index.html. */
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: #12110f;
+  color: #ede7db;
+}
+
+/* Polices servies par le site lui-même (même dessin que Google Fonts, sans appel extérieur). */
+:root {
+  --serif: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, serif;
+  --sans: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+}
+
+/*
+ * Entrée animée de l'accueil : cachée jusqu'au départ de l'animation, sans flash au chargement.
+ * Filet de sécurité : visible après 2,5 s même si le script ne s'exécute pas.
+ */
+html.heritage-entry-pending .entry-screen :is(.entry-brand, .entry-panel-shell, .entry-signature) {
+  opacity: 0;
+  animation: heritage-entry-fallback 0s 2.5s forwards;
+}
+@keyframes heritage-entry-fallback {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Message de l'accueil après un refus de connexion : un peu plus visible que la note habituelle. */
+.entry-demo-note[data-tone='error'] {
+  color: #e4b9a1;
+}
+
+/* Chiffres de largeur égale : l'horloge ne tremble plus à chaque seconde (amélioration). */
+#estate-clock {
+  font-variant-numeric: tabular-nums;
+}

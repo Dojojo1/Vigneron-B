@@ -10,7 +10,15 @@
 - Connexion par code d'accès, codes au même format que le site actuel (repris tels quels plus tard),
   essais limités.
 - Journal : connexions, refus, déconnexions et accès coupés.
-- Accueil et espace connecté provisoires : l'apparence du site actuel arrive à l'étape suivante.
+- Apparence du site actuel reprise à l'identique : ses feuilles de style et images sont copiées
+  telles quelles (`src/styles/heritage/`), et l'accueil, le menu, la barre du haut et le bandeau
+  ont le même HTML. Animations reprises : entrée de l'accueil, gouttes sur le verre, reflet d'eau
+  au survol, goutte au clic des boutons, reflet du menu.
+- Améliorations : polices servies par le site (plus d'appel à Google), aucun flash au chargement,
+  animations coupées si l'appareil demande moins de mouvement, horloge qui ne tremble plus,
+  recherche des pages, panneaux fermés par Échap ou un clic à côté, une adresse par page
+  (`/app/sales`…) pour les favoris et le retour arrière.
+- Les pages du domaine affichent pour l'instant « Cette page arrive bientôt ».
 
 ## 2026-12-17
 

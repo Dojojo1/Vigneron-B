@@ -30,7 +30,11 @@ Fait le 2026-12-18 :
   Classements suit Statistiques ; le Conseil des Accès reste réservé au propriétaire.
 - **Accès par code** : connexion avec pseudo et code, pages choisies, date de fin. Les codes du site
   actuel restent valables (même format, vérifié par un test).
-- Accueil et espace connecté **provisoires** (sans l'apparence) : ils servent à vérifier la connexion.
+- **Apparence du site actuel reprise à l'identique** pour l'accueil et le cadre de l'espace connecté
+  (menu, barre du haut, bandeau), avec ses animations. Les styles et images sont copiés tels quels
+  dans `apps/website/src/styles/heritage/`. Captures comparées avec le site actuel (ordinateur et
+  téléphone) : identiques. Chaque page a son adresse (`/app/overview`, `/app/sales`…) ; leur
+  contenu arrive avec les phases 4 et 5.
 
 Pas encore essayé avec un vrai serveur Discord : il faudra une application Discord de test.
 
@@ -39,15 +43,15 @@ Pas encore essayé avec un vrai serveur Discord : il faudra une application Disc
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
 - `pnpm test` : 48 tests réussis, 10 sautés sans base de test ; avec `TEST_DATABASE_URL` sur la base
   locale jetable `heritage-dev` : 58 tests réussis.
-- Essai réel en local avec de fausses valeurs Discord (aucun appel à Discord) : l'accueil affiche
-  les messages d'erreur ; `/app` renvoie à l'accueil sans session ou avec une session inconnue ;
-  une session d'accès par code ouvre `/app` avec ses seules pages ; `/auth/start` part vers Discord
-  avec un état à usage unique ; `/auth/callback` sans état valable est refusé.
+- Essai réel en local avec de fausses valeurs Discord (aucun appel à Discord), dans un vrai
+  navigateur : captures de l'accueil et de l'espace connecté comparées à celles du site actuel ;
+  menu du profil, recherche, Échap, page refusée (message du site actuel), page inconnue (404),
+  menu mobile et bouton de l'accueil une fois connecté vérifiés.
 
 ## Prochaine étape
 
-Reprendre à l'identique l'apparence du site actuel (verre, nuit, animations) pour l'accueil, la
-connexion et le cadre de l'espace connecté, puis « Mon Registre » et le Conseil des Accès.
+« Mon Registre » (nom affiché et photo) et le Conseil des Accès (rôles du domaine, droits par page,
+accès par code, blocages, ordre du menu), avec l'apparence du site actuel.
 
 ## Questions pour le propriétaire
 
