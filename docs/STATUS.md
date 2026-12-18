@@ -44,7 +44,9 @@ Fait le 2026-12-18 :
 
 - **Nouveau bot branché** (ADR 0006) : panneaux Sales, Machines et Tombola, mêmes boutons que le
   bot actuel, droits décidés par le site, rappels, reset du lundi, relais du coffre. Testé
-  automatiquement (site avec une base jetable, bot sans Discord) ; pas encore lancé sur Discord.
+  automatiquement (site avec une base jetable, bot sans Discord). Réglages et liens du bot actuel
+  repris sur la base en ligne le 2026-12-18 (69 salons, 45 fils, 321 lots avec avis) ; nouveau bot
+  lancé dans Coolify le même jour, il contacte bien le site.
 
 Pas encore essayé avec un vrai serveur Discord : il faudra une application Discord de test.
 

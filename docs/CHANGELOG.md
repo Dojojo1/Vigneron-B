@@ -14,6 +14,7 @@
 - Base : salon de chaque dossier, rappels coupés et avis des machines.
 - Script de reprise des réglages et liens du bot actuel (`scripts/import-old-bot.mjs`), essayé sur
   la copie locale : 69 dossiers reliés à leur salon, 45 fils d'annonce, 339 lots reliés.
+- Réglages et liens du bot actuel appliqués à la base en ligne ; nouveau bot lancé dans Coolify.
 
 - Script de transfert du site actuel (`scripts/import-old-site.mjs`) : lit la sauvegarde en lecture
   seule et produit un fichier SQL à appliquer une fois. Essayé sur une base vide séparée : mêmes
