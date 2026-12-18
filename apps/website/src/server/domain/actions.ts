@@ -318,6 +318,16 @@ async function applyMachine(
       );
     }
     const last = await tx.machine.aggregate({ _max: { id: true } });
+    // Nom du lot comme le bot actuel : « lot-s51-3 » = 3e lot de la semaine ISO 51.
+    const { year, week } = isoWeek(brusselsDay(now));
+    const prefix = `lot-s${String(week).padStart(2, '0')}-`;
+    const sameWeek = await tx.machine.findMany({
+      where: { lotYear: String(year), lotLabel: { startsWith: prefix } },
+      select: { lotLabel: true },
+    });
+    const sequence =
+      Math.max(0, ...sameWeek.map(({ lotLabel }) => Number(lotLabel?.slice(prefix.length)) || 0)) +
+      1;
     const machine = await tx.machine.create({
       data: {
         id: Math.max(23, last._max.id ?? 0) + 1,
@@ -327,6 +337,8 @@ async function applyMachine(
         startedAt: now,
         machineCount: RULES.machineCount,
         unitAmount: BigInt(RULES.machineUnitAmount),
+        lotLabel: `${prefix}${sequence}`,
+        lotYear: String(year),
       },
     });
     return {

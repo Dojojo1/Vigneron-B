@@ -172,6 +172,25 @@ describe.skipIf(!url)('Bot link against PostgreSQL', () => {
     expect(await service.dueReminders(prisma, now + 30 * 60_000)).toEqual([]);
   });
 
+  it('names each new lot after its week, like the current bot', async () => {
+    const launch = () =>
+      run.runDomainAction({
+        page: 'machines',
+        action: 'add-machine',
+        id: null,
+        values: { amount: '1000000' },
+        actor: { id: MEMBER, name: 'Lily' },
+      });
+    expect(await launch()).toMatchObject({ ok: true });
+    await prisma.machine.updateMany({ data: { recovered: true } });
+    expect(await launch()).toMatchObject({ ok: true });
+    const labels = (await prisma.machine.findMany({ orderBy: { id: 'asc' } })).map(
+      (machine) => machine.lotLabel,
+    );
+    expect(labels[0]).toMatch(/^lot-s\d{2}-1$/);
+    expect(labels[1]).toBe(labels[0]!.replace(/1$/, '2'));
+  });
+
   it('never reminds an older lot whose recovery was undone', async () => {
     const now = Date.now();
     await prisma.machine.createMany({

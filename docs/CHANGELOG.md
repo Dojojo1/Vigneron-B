@@ -17,6 +17,8 @@
 - Réglages et liens du bot actuel appliqués à la base en ligne ; nouveau bot lancé dans Coolify.
 - Trois lots du 16/12 que l'ancien bot n'avait pas pu transmettre au site (PC Linux en panne)
   repris dans la base en ligne : lot-s51-10 marqué récupéré, lots s51-11 et s51-12 ajoutés.
+- Lots : chaque nouveau lot reçoit son nom comme avec le bot actuel (« lot-s51-13 » = 13e lot de
+  la semaine 51).
 - Rappels : seul le lot le plus récent est rappelé ; annuler la récupération d'un ancien lot ne
   le fait plus sonner.
 - Bot : un rappel de machine n'est plus envoyé deux fois quand le passage suivant le redemande avant
