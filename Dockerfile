@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Build context: repository root. Build targets: website, discord-bot.
+# Contexte : racine du dépôt. Cibles : website (par défaut, dernière étape) et discord-bot.
 FROM node:26.13.1-slim AS dependencies
 WORKDIR /workspace
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -15,6 +15,19 @@ RUN mkdir -p apps/website/public
 FROM dependencies AS database-tools
 RUN pnpm --filter @heritage/database deploy /database
 
+FROM dependencies AS discord-bot-build
+RUN pnpm exec turbo run build --filter=@heritage/discord-bot...
+RUN pnpm --filter @heritage/discord-bot deploy --prod /out
+
+FROM node:26.13.1-slim AS discord-bot
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=discord-bot-build --chown=node:node /out ./
+USER node
+# Connects to Discord only when DISCORD_BOT_TOKEN and DISCORD_GUILD_ID are set.
+CMD ["node", "dist/index.js"]
+
+# Site : dernière étape, construite quand aucune cible n'est choisie (réglage par défaut de Coolify).
 FROM node:26.13.1-slim AS website
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
@@ -30,15 +43,3 @@ COPY --chown=node:node infrastructure/docker/website-start.sh ./start.sh
 USER node
 EXPOSE 3000
 CMD ["sh", "./start.sh"]
-
-FROM dependencies AS discord-bot-build
-RUN pnpm exec turbo run build --filter=@heritage/discord-bot...
-RUN pnpm --filter @heritage/discord-bot deploy --prod /out
-
-FROM node:26.13.1-slim AS discord-bot
-WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=discord-bot-build --chown=node:node /out ./
-USER node
-# Connects to Discord only when DISCORD_BOT_TOKEN and DISCORD_GUILD_ID are set.
-CMD ["node", "dist/index.js"]

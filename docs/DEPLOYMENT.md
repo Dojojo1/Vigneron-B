@@ -1,14 +1,14 @@
 # Mise en ligne (Coolify)
 
 Le site et le bot sont construits par Coolify depuis la branche `nextjs`, avec
-`infrastructure/docker/Dockerfile` (cibles `website` et `discord-bot`). Au démarrage, le site
+le `Dockerfile` à la racine (cible `website` par défaut, `discord-bot` pour le bot). Au démarrage, le site
 applique d'abord les migrations de la base, puis se lance sur le port 3000.
 
 ## Ressources du projet « Heritage »
 
 1. **PostgreSQL** : base `heritage`. Son adresse interne va dans `DATABASE_URL` du site.
 2. **Site** : dépôt public `Dojojo1/Vigneron-B`, branche `nextjs`, construction par Dockerfile
-   (`/infrastructure/docker/Dockerfile`, cible `website`), port 3000, adresse
+   (`Dockerfile` à la racine, sans cible à choisir), port 3000, adresse
    `https://heritage.dojojo.be`, contrôle de santé `/api/health`.
 3. **Bot** : même dépôt et Dockerfile, cible `discord-bot` (plus tard).
 
