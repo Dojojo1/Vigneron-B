@@ -200,8 +200,9 @@ model Sale {
   /// (0 s'il était annulé, vide si inconnu).
   openingRef        String?
   openingAmount     BigInt?
-  /// Fiche Discord du bot et son fil d'annonce.
+  /// Fiche Discord du bot, son salon (il y a deux salons Sales) et son fil d'annonce.
   discordMessageId  String?          @unique
+  discordChannelId  String?
   threadId          String?
   /// Annonce « en attente de récupération » déjà envoyée pour ce dossier.
   completeNotified  Boolean          @default(false)
@@ -245,7 +246,11 @@ model Machine {
   /// Rappels de fin de cycle envoyés par le bot.
   remindersSent    Int       @default(0)
   lastReminderAt   DateTime?
+  /// « Reset rappels » du panneau Machines : plus aucun rappel pour ce lot.
+  remindersMuted   Boolean   @default(false)
+  /// Carte de lancement, puis messages « machine terminée » et rappels (mis à jour ensemble).
   discordMessageId String?   @unique
+  noticeMessageIds String[]  @default([])
   updatedAt        DateTime  @updatedAt
 
   @@index([startedAt])

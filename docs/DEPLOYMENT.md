@@ -10,13 +10,23 @@ applique d'abord les migrations de la base, puis se lance sur le port 3000.
 2. **Site** : dépôt public `Dojojo1/Vigneron-B`, branche `nextjs`, construction par Dockerfile
    (`Dockerfile` à la racine, sans cible à choisir), port 3000, adresse
    `https://heritage.dojojo.be`, contrôle de santé `/api/health`.
-3. **Bot** : même dépôt et Dockerfile, cible `discord-bot` (plus tard).
+3. **Bot** : même dépôt, même branche, construction par Dockerfile avec la cible `discord-bot`,
+   sans port ni adresse publique.
 
 ## Variables du site
 
 `DATABASE_URL`, `SITE_URL` (`https://heritage.dojojo.be`), `DISCORD_CLIENT_ID`,
 `DISCORD_CLIENT_SECRET`, `DISCORD_GUILD_ID`, `DISCORD_EMPLOYEE_ROLE_ID`, `SITE_OWNER_DISCORD_ID`,
-`HERITAGE_SESSION_DAYS` (30) et, quand le bot sera branché, `API_SERVICE_CREDENTIAL`.
+`HERITAGE_SESSION_DAYS` (30) et `API_SERVICE_CREDENTIAL` (au moins 32 caractères, la même valeur
+que pour le bot).
+
+## Variables du bot
+
+`DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `API_BASE_URL` (`https://heritage.dojojo.be`),
+`API_SERVICE_CREDENTIAL` (la même que le site) et, au premier démarrage seulement,
+`SYNC_DISCORD_COMMANDS=1` pour enregistrer les commandes d'installation des panneaux.
+
+Le bot actuel utilise le même token : il doit rester éteint quand le nouveau bot tourne.
 
 Les valeurs se saisissent uniquement dans Coolify, jamais dans le dépôt (il est public).
 

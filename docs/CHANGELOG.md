@@ -2,6 +2,17 @@
 
 ## 2026-12-18
 
+- Nouveau bot branché sur le site (ADR 0006) : panneaux Sales, Machines et Tombola avec les mêmes
+  boutons et les mêmes fiches que le bot actuel ; les anciens messages restent utilisables. Chaque
+  clic passe par le site, qui vérifie les droits de la personne et applique les mêmes règles que
+  sur le site. Commandes `installer_sales`, `installer_machines`, `installer_tombola`,
+  `installer_panneaux`.
+- Fils d'annonce des dossiers, rappels des machines toutes les 15 minutes, classement de la semaine,
+  journal des machines, alerte si un message public est supprimé, reset automatique du lundi,
+  relais des journaux du coffre.
+- Personnes et groupes des menus partagés par le site et le bot, modifiables depuis Discord.
+- Base : salon de chaque dossier, rappels coupés et avis des machines.
+
 - Script de transfert du site actuel (`scripts/import-old-site.mjs`) : lit la sauvegarde en lecture
   seule et produit un fichier SQL à appliquer une fois. Essayé sur une base vide séparée : mêmes
   nombres que le site actuel (70 dossiers, 341 lots, 21 fiches de tombola, 294 logs du coffre,

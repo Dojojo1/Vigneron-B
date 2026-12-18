@@ -9,7 +9,14 @@ import {
   readGuildMembers,
   readGuildRoles,
 } from './integrations/discord-client.js';
+import { Events, MessageType } from 'discord.js';
+
+import { emptySettings, type PanelContext } from './panels/context.js';
+import { createRenderer } from './panels/renderer.js';
+import { PANEL_COMMANDS, routeInteraction } from './panels/router.js';
 import { ApiClientError, createApiClient } from './services/api-client.js';
+import { relayCoffre } from './services/coffre-relay.js';
+import { createPoller } from './services/poller.js';
 import { createMemberSync } from './services/member-sync.js';
 import { createRoleSync } from './services/role-sync.js';
 import type { Sync } from './services/sync.js';
@@ -39,6 +46,7 @@ try {
       message,
     );
   let syncs: Sync[] = [];
+  const stoppers: (() => void)[] = [];
   if (token && guildId) {
     // Rôles du serveur Vigneron → grades et droits du site.
     const roleSync = createRoleSync({
@@ -59,6 +67,102 @@ try {
     syncs = [roleSync, memberSync];
     registerRoleEvents(client, guildId, roleSync);
     registerMemberEvents(client, guildId, memberSync);
+
+    // Panneaux Sales, Machines, Tombola : le site décide, le bot affiche (ADR 0005).
+    const settings = emptySettings();
+    let coffreCursor: string | null = null;
+    const base = {
+      client,
+      api,
+      guildId,
+      settings,
+      wake: () => poller.wake(),
+      warn: (message: string, detail: Record<string, unknown> = {}) => logger.warn(detail, message),
+    };
+    const renderer = createRenderer(base);
+    const ctx: PanelContext = {
+      ...base,
+      refresh: renderer.refresh,
+      newRanking: () => renderer.syncRanking(true),
+    };
+    let lastRankingCheck = 0;
+    const poller = createPoller({
+      api,
+      handle: async (request) => {
+        if (request.kind === 'domain-change') await renderer.apply(request.payload);
+      },
+      onPoll: async (response) => {
+        settings.config = response.config;
+        settings.choices = response.choices;
+        coffreCursor = response.coffreCursor;
+        if (!client.isReady()) return;
+        for (const due of response.reminders) {
+          await renderer
+            .remind(due)
+            .catch(warn('MACHINE_REMINDER_FAILED', 'Machine reminder failed.'));
+        }
+        // Une fois par minute : nouveau classement le lundi.
+        if (Date.now() - lastRankingCheck > 60_000) {
+          lastRankingCheck = Date.now();
+          await renderer
+            .syncRanking(false)
+            .catch(warn('RANKING_FAILED', 'Machine ranking failed.'));
+        }
+      },
+      onError: warn('BOT_QUEUE_FAILED', 'Website queue could not be processed.'),
+    });
+
+    client.on(Events.InteractionCreate, (interaction) => void routeInteraction(ctx, interaction));
+    // Le fil d'un dossier laisse un message système dans le salon Sales : le bot actuel l'effaçait.
+    client.on(Events.MessageCreate, (message) => {
+      if (
+        message.type === MessageType.ThreadCreated &&
+        message.author.id === client.user?.id &&
+        settings.config.salesChannelIds.includes(message.channelId)
+      ) {
+        void message.delete().catch(() => undefined);
+      }
+    });
+    // Alerte si une carte publique Machines suivie est supprimée.
+    client.on(Events.MessageDelete, (message) => {
+      if (message.channelId !== settings.config.machineReminderChannelId) return;
+      void api
+        .view({ kind: 'machine', messageId: message.id })
+        .then(async ({ machine }) => {
+          const logs = settings.config.machineLogsChannelId;
+          const channel = machine && logs ? await client.channels.fetch(logs) : null;
+          if (machine && channel?.isSendable()) {
+            await channel.send(
+              `⚠️ **Message public Machines réellement supprimé**\n🆔 Message : \`${message.id}\`\n⚙️ Machine : \`${machine.id}\`\nℹ️ Le bouton Récupérée de ce bot ne supprime pas les messages. Vérifie qu'une autre instance ou un autre bot ne les efface pas.`,
+            );
+          }
+        })
+        .catch(() => undefined);
+    });
+    client.once(Events.ClientReady, async (ready) => {
+      if (environment.SYNC_DISCORD_COMMANDS) {
+        await ready.application.commands
+          .set(PANEL_COMMANDS, guildId)
+          .then((commands) =>
+            logger.info({ commands: commands.size }, 'Discord commands registered.'),
+          )
+          .catch(warn('COMMANDS_FAILED', 'Discord commands could not be registered.'));
+      }
+      poller.start();
+    });
+    // Journaux du coffre : relus chaque minute depuis le dernier reçu par le site.
+    const coffre = setInterval(() => {
+      if (!client.isReady()) return;
+      void relayCoffre(client, api, settings.config, coffreCursor).catch(
+        warn('COFFRE_RELAY_FAILED', 'Coffre logs could not be relayed.'),
+      );
+    }, 60_000);
+    coffre.unref();
+    stoppers.push(
+      () => poller.stop(),
+      () => clearInterval(coffre),
+    );
+
     await client.login(token);
     logger.info({ mode: 'online' }, 'Discord bot connected.');
   } else {
@@ -76,6 +180,7 @@ try {
     stopping = true;
     clearInterval(heartbeat);
     for (const sync of syncs) sync.stop();
+    for (const stop of stoppers) stop();
     void client.destroy();
     logger.info('Discord bot stopped.');
   };

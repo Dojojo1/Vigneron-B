@@ -11,6 +11,7 @@ import {
   type SaleRow,
 } from './records';
 import { RULES, splitAmounts } from './rules';
+import { readSaleChoices } from './settings';
 import { addDays, brusselsDay, brusselsParts, isoDay, isoWeek, mondayOf } from './time';
 
 /**
@@ -210,11 +211,12 @@ export async function salesPage(
   }: { scope?: string; query?: string; offset?: number },
   now = new Date(),
 ) {
-  const [sales, archives, sheets, coffre] = await Promise.all([
+  const [sales, archives, sheets, coffre, choices] = await Promise.all([
     loadSales(db),
     db.salesArchive.findMany(),
     db.archiveSheet.findMany({ include: { _count: { select: { rows: true } } } }),
     coffreCheck(db),
+    readSaleChoices(db),
   ]);
   const refs = saleReferences(sales);
   const importedArchives = sheets
@@ -230,7 +232,7 @@ export async function salesPage(
     }))
     .sort((a, b) => (a.closedAt ?? 0) - (b.closedAt ?? 0) || a.name.localeCompare(b.name));
   const q = search(query.trim());
-  const base = { refs, salesArchives, importedArchives, coffreCheck: coffre, scope };
+  const base = { refs, salesArchives, importedArchives, coffreCheck: coffre, scope, choices };
 
   const sheet = sheets.find(
     (item) =>

@@ -4,6 +4,7 @@ import { type Transaction } from '@heritage/database';
 import { refreshProgress, type ProgressChange } from './progress-store';
 import { currentBatch, machineRow, saleNumber, saleRow, tombolaRow } from './records';
 import { DomainError, MACHINE_DURATION_MS, parseAmount, RULES, SALE_ACTIVE_MS } from './rules';
+import { employeeGameId, readSaleChoices, writeSaleChoices } from './settings';
 import {
   brusselsDay,
   brusselsInstant,
@@ -28,8 +29,18 @@ export const ACTIONS = {
     'sale-progress',
     'cancel-sale',
     'confirm-sales-reset',
+    'add-choice',
+    'remove-choice',
   ],
-  machines: ['add-machine', 'edit-machine-time', 'recover', 'unrecover', 'cancel-machine'],
+  machines: [
+    'add-machine',
+    'edit-machine-time',
+    'recover',
+    'unrecover',
+    'cancel-machine',
+    'mute-reminders',
+    'reset-counter',
+  ],
   tombola: [
     'raffle-record',
     'add-vehicle',
@@ -74,7 +85,14 @@ const EVENT_TITLES: Partial<Record<string, string>> = {
   recover: 'Lot récupéré',
   'finish-sale': 'Restitution confirmée',
   'confirm-sales-reset': 'Semaine archivée',
+  'add-choice': 'Liste des menus modifiée',
+  'remove-choice': 'Liste des menus modifiée',
+  'mute-reminders': 'Rappels des machines coupés',
+  'reset-counter': 'Compteur de la semaine remis à zéro',
 };
+
+/** Début du compteur de la semaine des machines (« Reset compteur » du panneau Discord). */
+export const MACHINE_COUNTER_KEY = 'machineCounterResetAt';
 
 const text = (value: unknown) =>
   typeof value === 'string' ? value : value == null ? '' : String(value);
@@ -96,6 +114,60 @@ function giverId(value: unknown) {
   return giver;
 }
 
+/** Ajoute ou retire une personne (nom + numéro en jeu) ou un groupe des menus Sales. */
+async function changeChoices(
+  tx: Transaction,
+  action: 'add-choice' | 'remove-choice',
+  values: Values,
+): Promise<ActionOutcome> {
+  const before = await readSaleChoices(tx);
+  const kind = text(values.kind);
+  if (kind !== 'employee' && kind !== 'group') throw new DomainError('Choix invalide.');
+  const name = text(values.name).trim();
+  if (!name || name.length > (kind === 'employee' ? 70 : 100)) {
+    throw new DomainError('Le nom est obligatoire.');
+  }
+  const after = { employees: [...before.employees], groups: [...before.groups] };
+  if (action === 'remove-choice') {
+    if (kind === 'employee') after.employees = after.employees.filter((e) => e.label !== name);
+    else after.groups = after.groups.filter((group) => group !== name);
+    if (
+      after.employees.length === before.employees.length &&
+      after.groups.length === before.groups.length
+    ) {
+      return { changed: false, record: null, before: null, after: null };
+    }
+  } else if (kind === 'employee') {
+    const gameId = text(values.gameId).trim();
+    if (!/^\d{1,20}$/.test(gameId)) {
+      throw new DomainError('L’ID du joueur doit contenir uniquement des chiffres.');
+    }
+    const folded = name.toLocaleLowerCase('fr');
+    const taken = before.employees.some(
+      (employee) =>
+        employee.gameId === gameId ||
+        [employee.label, employee.label.replace(/ \S+$/, '')].some(
+          (label) => label.toLocaleLowerCase('fr') === folded,
+        ),
+    );
+    if (taken) throw new DomainError('Cette personne ou cet ID existe déjà.');
+    if (before.employees.length >= 25) {
+      throw new DomainError('Le menu Discord est limité à 25 personnes.');
+    }
+    after.employees.push({ label: `${name} ${gameId}`, gameId });
+  } else {
+    const folded = name.toLocaleLowerCase('fr');
+    if (before.groups.some((group) => group.toLocaleLowerCase('fr') === folded)) {
+      throw new DomainError('Ce groupe existe déjà.');
+    }
+    if (before.groups.length >= 25)
+      throw new DomainError('Le menu Discord est limité à 25 groupes.');
+    after.groups.push(name);
+  }
+  await writeSaleChoices(tx, after);
+  return { changed: true, record: null, before, after };
+}
+
 async function applySale(
   tx: Transaction,
   action: DomainAction,
@@ -106,7 +178,9 @@ async function applySale(
 ): Promise<ActionOutcome> {
   if (action === 'confirm-sales-reset') {
     noTarget(id);
-    const { year, week } = isoWeek(brusselsDay(now));
+    // Le reset automatique du lundi archive la semaine qui vient de finir, sous son numéro.
+    const automatic = values.automatic === true;
+    const { year, week } = isoWeek(brusselsDay(automatic ? now.getTime() - 86_400_000 : now));
     const base = `${year}-s${String(week).padStart(2, '0')}`;
     const names = new Set(
       (await tx.salesArchive.findMany({ select: { name: true } })).map((a) => a.name),
@@ -115,7 +189,7 @@ async function applySale(
     let sequence = 1;
     while (names.has(name)) name = `${base}-${++sequence}`;
     await tx.salesArchive.create({
-      data: { name, year, week, sequence, closedAt: now, mode: 'manual' },
+      data: { name, year, week, sequence, closedAt: now, mode: automatic ? 'auto' : 'manual' },
     });
     const { count } = await tx.sale.updateMany({
       where: { archive: null },
@@ -123,20 +197,29 @@ async function applySale(
     });
     return { changed: true, record: name, before: null, after: { archive: name, sales: count } };
   }
+  if (action === 'add-choice' || action === 'remove-choice') {
+    noTarget(id);
+    return changeChoices(tx, action, values);
+  }
+  const choices = await readSaleChoices(tx);
   if (action === 'add-sale') {
     noTarget(id);
     const group = text(values.group);
-    if (!(RULES.groups as readonly string[]).includes(group))
-      throw new DomainError('Groupe inconnu.');
+    if (!choices.groups.includes(group)) throw new DomainError('Groupe inconnu.');
+    // Depuis Discord, l'employé est choisi dans la liste ; sur le site, c'est le membre connecté.
+    const chosen = text(values.employee);
+    const chosenId = chosen ? employeeGameId(choices, chosen) : null;
+    if (chosen && !chosenId)
+      throw new DomainError('Cette personne a été supprimée. Rouvre le menu.');
     const last = await tx.sale.aggregate({ _max: { id: true } });
     const sale = await tx.sale.create({
       data: {
         id: Math.max(41, last._max.id ?? 0) + 1,
         group,
-        giver: giverId(values.giver),
+        giver: giverId(values.giver ?? chosenId),
         amount: BigInt(parseAmount(values.amount, { fallback: RULES.saleDefault })),
         receivedOn: parseFrenchDay(values.receivedDate, { now: now.getTime() }),
-        employee: actor.name,
+        employee: chosen || actor.name,
         employeeId: actor.id,
         createdAt: now,
         status: 'active',
@@ -155,10 +238,15 @@ async function applySale(
   switch (action) {
     case 'sale-detail': {
       const group = text(values.group);
-      if (!(RULES.groups as readonly string[]).includes(group) && group !== sale.group) {
+      if (!choices.groups.includes(group) && group !== sale.group) {
         throw new DomainError('Groupe inconnu.');
       }
+      const employee = text(values.employee).trim();
+      if (employee && employee !== sale.employee && !employeeGameId(choices, employee)) {
+        throw new DomainError('Cette personne a été supprimée. Rouvre le menu.');
+      }
       data = {
+        ...(employee ? { employee } : {}),
         group,
         giver: giverId(values.giver ?? sale.giver),
         amount: BigInt(parseAmount(values.amount)),
@@ -168,8 +256,14 @@ async function applySale(
     }
     case 'finish-sale': {
       const receiver = text(values.receiver);
-      const receiverId = RULES.employees[receiver];
-      if (!receiverId) throw new DomainError('Employé inconnu.');
+      const receiverId = employeeGameId(choices, receiver);
+      if (!receiverId) throw new DomainError('Cette personne a été supprimée. Rouvre le menu.');
+      if (sale.status === 'finished') {
+        throw new DomainError(
+          'Ce sale a déjà été clôturé. Rouvre la fiche pour vérifier son état.',
+          409,
+        );
+      }
       data = {
         receiver,
         receiverId,
@@ -241,6 +335,24 @@ async function applyMachine(
       before: null,
       after: machineRow(machine),
     };
+  }
+
+  if (action === 'mute-reminders') {
+    noTarget(id);
+    const { count } = await tx.machine.updateMany({
+      where: { remindersMuted: false, recovered: false, cancelled: false, historical: false },
+      data: { remindersMuted: true },
+    });
+    return { changed: true, record: null, before: null, after: { muted: count } };
+  }
+  if (action === 'reset-counter') {
+    noTarget(id);
+    await tx.setting.upsert({
+      where: { key: MACHINE_COUNTER_KEY },
+      create: { key: MACHINE_COUNTER_KEY, value: now.getTime() },
+      update: { value: now.getTime() },
+    });
+    return { changed: true, record: null, before: null, after: { since: now.toISOString() } };
   }
 
   const machine = await tx.machine.findUnique({ where: { id: recordId(id) } });

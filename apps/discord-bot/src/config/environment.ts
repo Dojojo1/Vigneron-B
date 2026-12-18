@@ -14,6 +14,11 @@ const environmentSchema = z
     /** Serveur Vigneron : le seul servi par le bot (ADR 0005). */
     DISCORD_GUILD_ID: optional(discordSnowflakeSchema),
     API_SERVICE_CREDENTIAL: optional(z.string().min(32)),
+    /** « 1 » une fois après un changement des commandes : les déclare à Discord au démarrage. */
+    SYNC_DISCORD_COMMANDS: z
+      .enum(['0', '1', 'true', 'false', ''])
+      .default('0')
+      .transform((value) => value === '1' || value === 'true'),
   })
   // Avec un token, le bot se connecte : il lui faut alors le serveur et la clé du site.
   .refine((env) => !env.DISCORD_BOT_TOKEN || (env.DISCORD_GUILD_ID && env.API_SERVICE_CREDENTIAL));

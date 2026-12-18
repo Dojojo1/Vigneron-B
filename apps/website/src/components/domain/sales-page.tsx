@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { RULES } from '@/server/domain/rules';
 import type { CoffreCheckView, Pagination, SaleView } from '@/server/domain/views';
+import type { SaleChoices } from '@heritage/contracts';
 
 import { useShell } from '../shell-context';
 import { brusselsWeek, money, shortDate, splitAmounts } from './format';
@@ -43,6 +44,8 @@ export type SalesPageData = {
   coffreCheck: CoffreCheckView;
   pagination: Pagination;
   scopeCount: number;
+  /** Personnes et groupes des menus, communs au site et au bot. */
+  choices: SaleChoices;
 } & (
   | {
       kind: 'sales';
@@ -163,10 +166,8 @@ export function SalesPage({ data, now }: { data: SalesPageData; now: number }) {
 
   const saleForm = form?.mode === 'add-sale' || form?.mode === 'sale-detail' ? form : null;
   const sale = form && form.mode !== 'add-sale' ? form.sale : null;
-  const groups =
-    sale && !(RULES.groups as readonly string[]).includes(sale.group)
-      ? [sale.group, ...RULES.groups]
-      : [...RULES.groups];
+  const { employees, groups: listed } = data.choices;
+  const groups = sale && !listed.includes(sale.group) ? [sale.group, ...listed] : listed;
 
   return (
     <>
@@ -590,10 +591,10 @@ export function SalesPage({ data, now }: { data: SalesPageData; now: number }) {
           </p>
           <label className="field">
             Qui récupère le sale ?
-            <select name="receiver" defaultValue={Object.keys(RULES.employees)[0]}>
-              {Object.entries(RULES.employees).map(([name, id]) => (
-                <option key={name} value={name}>
-                  {name} · {id}
+            <select name="receiver" defaultValue={employees[0]?.label}>
+              {employees.map(({ label, gameId }) => (
+                <option key={label} value={label}>
+                  {label} · {gameId}
                 </option>
               ))}
             </select>

@@ -5,6 +5,8 @@
     "moduleResolution": "Bundler",
     "types": ["node"],
     "noEmit": true,
+    // Les tests lisent le code du site : ses dépendances (Next) sont vérifiées par le site.
+    "skipLibCheck": true,
     "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
   "include": ["vitest.config.ts", "tests/**/*.ts"]

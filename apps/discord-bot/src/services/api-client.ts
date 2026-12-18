@@ -1,4 +1,13 @@
 import type {
+  BotActionRequest,
+  BotActionResponse,
+  BotLinkRequest,
+  BotOkResponse,
+  BotPollRequest,
+  BotPollResponse,
+  BotViewRequest,
+  BotViewResponse,
+  CoffreLogsRequest,
   DiscordMember,
   DiscordMembersSyncResponse,
   DiscordRole,
@@ -6,6 +15,10 @@ import type {
 } from '@heritage/contracts';
 import {
   apiErrorResponseSchema,
+  botActionResponseSchema,
+  botOkResponseSchema,
+  botPollResponseSchema,
+  botViewResponseSchema,
   discordMembersSyncResponseSchema,
   discordRolesSyncResponseSchema,
 } from '@heritage/contracts';
@@ -59,6 +72,16 @@ export interface ApiClient {
     members: DiscordMember[],
     signal?: AbortSignal,
   ): Promise<DiscordMembersSyncResponse>;
+  /** Confirme les demandes faites et reçoit les nouvelles, les rappels dus et les réglages. */
+  poll(request: BotPollRequest): Promise<BotPollResponse>;
+  /** Opération lancée depuis Discord, au nom du membre qui a cliqué. */
+  action(request: BotActionRequest): Promise<BotActionResponse>;
+  /** Fiche à afficher, par numéro ou par message Discord. */
+  view(request: BotViewRequest): Promise<BotViewResponse>;
+  /** Enregistre un message publié pour une fiche. */
+  link(request: BotLinkRequest): Promise<BotOkResponse>;
+  /** Journaux du coffre relayés. */
+  coffre(request: CoffreLogsRequest): Promise<BotOkResponse>;
 }
 
 /** Transport technique : aucune politique de nouvel essai implicite. */
@@ -130,5 +153,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       send(discordRolesSyncResponseSchema, 'PUT', '/api/bot/roles', { roles }, signal),
     putDiscordMembers: (members, signal) =>
       send(discordMembersSyncResponseSchema, 'PUT', '/api/bot/members', { members }, signal),
+    poll: (request) => send(botPollResponseSchema, 'POST', '/api/bot/poll', request, undefined),
+    action: (request) =>
+      send(botActionResponseSchema, 'POST', '/api/bot/action', request, undefined),
+    view: (request) => send(botViewResponseSchema, 'POST', '/api/bot/view', request, undefined),
+    link: (request) => send(botOkResponseSchema, 'POST', '/api/bot/link', request, undefined),
+    coffre: (request) => send(botOkResponseSchema, 'POST', '/api/bot/coffre', request, undefined),
   };
 }

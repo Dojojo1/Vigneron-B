@@ -14,7 +14,8 @@ import {
 } from './actions';
 import { DomainError } from './rules';
 
-export type ActionResult = { ok: true; duplicate?: boolean } | { ok: false; error: string };
+export type ActionResult =
+  { ok: true; duplicate?: boolean; record?: string | null } | { ok: false; error: string };
 
 const IDEMPOTENCY = /^[A-Za-z0-9_-]{16,100}$/;
 
@@ -45,6 +46,8 @@ export async function runDomainAction(input: {
   actor: Actor;
   idempotencyKey?: string | undefined;
   source?: 'site' | 'discord';
+  /** Salon Discord d'où vient l'opération : la nouvelle fiche y est publiée. */
+  channelId?: string | undefined;
 }): Promise<ActionResult> {
   const { page, action, id, values, actor, idempotencyKey } = input;
   if (idempotencyKey !== undefined && !IDEMPOTENCY.test(idempotencyKey)) {
@@ -91,6 +94,8 @@ export async function runDomainAction(input: {
               action,
               record: outcome.record,
               progress: outcome.progress ?? [],
+              actorName: actor.name.slice(0, 100),
+              ...(input.channelId ? { channelId: input.channelId } : {}),
             }) as Prisma.InputJsonValue,
           },
         });
@@ -100,7 +105,9 @@ export async function runDomainAction(input: {
           data: { memberId: actor.id, key: idempotencyKey, fingerprint: print },
         });
       }
-      return outcome.changed ? { ok: true as const } : { ok: true as const, duplicate: true };
+      return outcome.changed
+        ? { ok: true as const, record: outcome.record }
+        : { ok: true as const, duplicate: true, record: outcome.record };
     });
     if (!result.duplicate) announce('domain', 'bot');
     return result;

@@ -42,13 +42,18 @@ Fait le 2026-12-18 :
   essayé sur une base vide séparée puis appliqué à la base en ligne le 2026-12-18 (mêmes nombres :
   70 dossiers, 341 lots, 21 fiches, 8 membres, 2 accès par code, 294 logs, 546 véhicules).
 
+- **Nouveau bot branché** (ADR 0006) : panneaux Sales, Machines et Tombola, mêmes boutons que le
+  bot actuel, droits décidés par le site, rappels, reset du lundi, relais du coffre. Testé
+  automatiquement (site avec une base jetable, bot sans Discord) ; pas encore lancé sur Discord.
+
 Pas encore essayé avec un vrai serveur Discord : il faudra une application Discord de test.
 
 ## Dernières vérifications (2026-12-18)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` : 48 tests réussis, 10 sautés sans base de test ; avec `TEST_DATABASE_URL` sur la base
-  locale jetable `heritage-dev` : 58 tests réussis. Les nouvelles règles métier n'ont pas encore
+- `pnpm test` : 58 tests réussis, 16 sautés sans base de test ; avec `TEST_DATABASE_URL` sur une
+  base locale jetable vide : 74 tests réussis (dont la liaison du bot).
+- Image Docker du bot pas construite sur ce PC (Docker absent) : Coolify la construira. Les nouvelles règles métier n'ont pas encore
   leurs propres tests automatiques (à ajouter).
 - Essai des pages du domaine en local avec de fausses données, dans un vrai navigateur : les 11
   pages s'ouvrent sans erreur ; un clic « Paiement en attente » sur la tombola est bien enregistré
@@ -61,8 +66,8 @@ Pas encore essayé avec un vrai serveur Discord : il faudra une application Disc
 
 ## Prochaine étape
 
-Tests automatiques des règles métier, puis le lien avec le bot (phase 3) : présence du bot, demandes
-à traiter, opérations depuis Discord, relais des logs du coffre.
+Reprendre les réglages et liens du bot actuel (salons, fils, avis des machines, curseur du coffre)
+par un script testé sur une copie, puis lancer le nouveau bot dans Coolify à la place de l'ancien.
 
 ## Questions pour le propriétaire
 

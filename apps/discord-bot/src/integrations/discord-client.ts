@@ -5,12 +5,19 @@ import type { DiscordMember } from '@heritage/contracts';
 import type { GuildRoleLike } from '../services/role-sync.js';
 
 /**
- * `Guilds` pour les rôles et les panneaux ; `GuildMembers` (privilégié, « Server Members Intent »
- * sur le portail Discord) pour suivre les rôles des membres et couper l'accès au site.
+ * `Guilds` pour les rôles et les panneaux ; `GuildMembers` (privilégié, « Server Members Intent »)
+ * pour suivre les rôles des membres et couper l'accès au site ; `GuildMessages` et
+ * `MessageContent` (privilégié) pour lire les journaux du coffre de vinbot. Mêmes intents que le
+ * bot actuel.
  */
 export function createDiscordClient() {
   return new Client({
-    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
+    intents: [
+      GatewayIntentBits.Guilds,
+      GatewayIntentBits.GuildMembers,
+      GatewayIntentBits.GuildMessages,
+      GatewayIntentBits.MessageContent,
+    ],
   });
 }
 

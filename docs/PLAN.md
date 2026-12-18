@@ -64,8 +64,8 @@ de `/setup` ni de `bot_setup`.
 
 | Fonction du bot actuel                                                                                     | Refaite |
 | ---------------------------------------------------------------------------------------------------------- | :-----: |
-| Liaison bot → site : API `/api/bot/*`, clé de service, contrats Zod partagés                               |    ☐    |
-| Demandes site → bot (messages, panneaux à rafraîchir), confirmées par le bot                               |    ☐    |
+| Liaison bot → site : API `/api/bot/*`, clé de service, contrats Zod partagés                               |   ✅    |
+| Demandes site → bot (messages, panneaux à rafraîchir), confirmées par le bot                               |   ✅    |
 | Synchronisation des rôles et des membres ; accès coupé au départ ou au changement de rôle                  |    ☐    |
 | **Panneau Sales** : nouveau dossier (montant, groupe, employé), terminer, modifier, annuler, statut, choix |    ☐    |
 | Sales : fils d’annonce, messages de statut restaurés au redémarrage, expiration, remise à zéro du lundi    |    ☐    |
