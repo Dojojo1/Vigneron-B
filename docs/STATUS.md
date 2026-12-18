@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-17.
+Dernière mise à jour : 2026-12-18.
 
 ## Où on en est
 
@@ -21,23 +21,40 @@ Fait le 2026-12-17 :
   dans le site actuel.
 - Le module de signature HMAC du bot Python est retiré : le nouveau bot passe par l'API (ADR 0005).
 
+Fait le 2026-12-18 :
+
+- **Connexion Discord** sur le site, avec les mêmes règles que le site actuel : rôle Employé exigé
+  (sauf l'Administrateur Suprême), compte bloqué refusé, sessions de 30 jours prolongées à l'usage,
+  seule l'empreinte du jeton en base. L'adresse de retour reste `/auth/callback`.
+- **Droits par page** : le rôle le plus haut décide, et seulement s'il est un rôle du domaine.
+  Classements suit Statistiques ; le Conseil des Accès reste réservé au propriétaire.
+- **Accès par code** : connexion avec pseudo et code, pages choisies, date de fin. Les codes du site
+  actuel restent valables (même format, vérifié par un test).
+- Accueil et espace connecté **provisoires** (sans l'apparence) : ils servent à vérifier la connexion.
+
 Pas encore essayé avec un vrai serveur Discord : il faudra une application Discord de test.
 
-## Dernières vérifications (2026-12-17)
+## Dernières vérifications (2026-12-18)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` : 25 tests réussis, 3 sautés sans base de test ; avec `TEST_DATABASE_URL` sur une base
-  locale jetable (`prisma dev`, instance `heritage-dev`) : 28 tests réussis.
-- Essai réel en local : `/api/bot/roles` refuse sans clé (401), refuse un envoi mal formé (400),
-  enregistre les rôles avec la clé ; le bot démarre hors ligne sans erreur.
+- `pnpm test` : 48 tests réussis, 10 sautés sans base de test ; avec `TEST_DATABASE_URL` sur la base
+  locale jetable `heritage-dev` : 58 tests réussis.
+- Essai réel en local avec de fausses valeurs Discord (aucun appel à Discord) : l'accueil affiche
+  les messages d'erreur ; `/app` renvoie à l'accueil sans session ou avec une session inconnue ;
+  une session d'accès par code ouvre `/app` avec ses seules pages ; `/auth/start` part vers Discord
+  avec un état à usage unique ; `/auth/callback` sans état valable est refusé.
+
+## Prochaine étape
+
+Reprendre à l'identique l'apparence du site actuel (verre, nuit, animations) pour l'accueil, la
+connexion et le cadre de l'espace connecté, puis « Mon Registre » et le Conseil des Accès.
 
 ## Questions pour le propriétaire
 
-1. **VPS** : le même VPS que Carter Family (Coolify) ? Avec quel nom de domaine ? Urgent : le disque
-   du PC Linux lâche (phase 1).
-2. **Apparence** : on garde exactement la direction artistique actuelle (verre, nuit, animations) ?
-3. **Essais Discord** : une application Discord de test et un serveur de test, pour essayer le
-   nouveau bot sans toucher au serveur Vigneron.
+1. **Nouveau VPS** : fournisseur, système, Coolify ou non, nom de domaine. Urgent : le disque du PC
+   Linux lâche (phase 1).
+2. **Essais Discord** (plus tard) : une application Discord de test et un serveur de test, pour
+   essayer le nouveau bot sans toucher au serveur Vigneron.
 
 ## Réponses reçues
 
@@ -49,6 +66,9 @@ Pas encore essayé avec un vrai serveur Discord : il faudra une application Disc
 - 2026-12-17 : plan validé ; le bot est aussi réécrit en JavaScript. Le nouveau bot n'écrit plus dans
   Google Sheets (le site devient la seule référence) et ne sert que le serveur Vigneron, réglé depuis
   le site. Le bot actuel n'est pas modifié (ADR 0005).
+- 2026-12-18 : **apparence conservée** à l'identique (verre, nuit, animations). Le VPS **n'est pas**
+  celui de Carter Family : le propriétaire vient d'en changer (détails à recevoir). Application
+  Discord de test : plus tard.
 
 ## Limites connues
 

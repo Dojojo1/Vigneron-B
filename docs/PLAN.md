@@ -29,14 +29,14 @@ bascule commune du nouveau site et du nouveau bot (ADR 0005).
 
 | Fonction                                                                               | Refaite |
 | -------------------------------------------------------------------------------------- | :-----: |
-| Connexion Discord (OAuth2), rôle « Employé » obligatoire                               |    ☐    |
-| Grade = rôle Discord le plus haut ; rôles synchronisés depuis Discord                  |    ☐    |
+| Connexion Discord (OAuth2), rôle « Employé » obligatoire                               |   ✅    |
+| Grade = rôle Discord le plus haut ; rôles synchronisés depuis Discord                  |   ✅    |
 | Droits par grade, page par page (Conseil des Accès)                                    |    ☐    |
-| Administrateur Suprême (propriétaire) : accès total                                    |    ☐    |
+| Administrateur Suprême (propriétaire) : accès total                                    |   ✅    |
 | Accès individuels par code pour les personnes extérieures (pages choisies, expiration) |    ☐    |
 | Blocage / déblocage d’un compte, nouveau code, suppression                             |    ☐    |
-| Accès coupé quand le bot signale un changement de rôle ou un départ du serveur         |    ☐    |
-| Sessions longues (30 jours), renouvelées à l’usage ; déconnexion                       |    ☐    |
+| Accès coupé quand le bot signale un changement de rôle ou un départ du serveur         |   ✅    |
+| Sessions longues (30 jours), renouvelées à l’usage ; déconnexion                       |   ✅    |
 | Ordre du menu choisi par le propriétaire                                               |    ☐    |
 | Profil « Mon Registre » : nom affiché et photo personnalisés                           |    ☐    |
 

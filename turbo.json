@@ -18,7 +18,13 @@
         "API_SERVICE_CREDENTIAL",
         "API_BASE_URL",
         "DISCORD_BOT_TOKEN",
-        "DISCORD_GUILD_ID"
+        "DISCORD_GUILD_ID",
+        "DISCORD_CLIENT_ID",
+        "DISCORD_CLIENT_SECRET",
+        "DISCORD_EMPLOYEE_ROLE_ID",
+        "SITE_OWNER_DISCORD_ID",
+        "SITE_URL",
+        "HERITAGE_SESSION_DAYS"
       ]
     },
     "lint": {

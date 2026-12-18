@@ -1,5 +1,17 @@
 # Historique
 
+## 2026-12-18
+
+- Connexion Discord sur le nouveau site (mêmes adresses `/auth/start` et `/auth/callback` que le
+  site actuel), rôle Employé obligatoire sauf pour l'Administrateur Suprême.
+- Sessions de 30 jours en base (empreinte du jeton seulement), prolongées à l'usage ; déconnexion.
+- Droits : rôle prioritaire (le plus haut), pages permises seulement s'il fait partie des rôles du
+  domaine ; Classements suit Statistiques ; Conseil des Accès réservé au propriétaire.
+- Connexion par code d'accès, codes au même format que le site actuel (repris tels quels plus tard),
+  essais limités.
+- Journal : connexions, refus, déconnexions et accès coupés.
+- Accueil et espace connecté provisoires : l'apparence du site actuel arrive à l'étape suivante.
+
 ## 2026-12-17
 
 - Plan validé par le propriétaire ; le bot est réécrit en TypeScript dans ce projet (décision 0005,

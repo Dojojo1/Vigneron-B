@@ -11,5 +11,7 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**', '**/.next/**', 'tests/e2e/**'],
     passWithNoTests: false,
     testTimeout: 10000,
+    // Les tests d'intégration partagent une seule base jetable : un fichier à la fois.
+    fileParallelism: false,
   },
 });
