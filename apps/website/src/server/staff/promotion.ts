@@ -6,6 +6,8 @@ export const PROMOTIONS_TAG = '{promotions}';
 
 /** Message proposé tant que le propriétaire n'a pas enregistré le sien. */
 export const DEFAULT_PROMOTION_MESSAGE = [
+  '╔════════════════ 🍇 Marlowe Vineyard 🍷 ════════════════╗',
+  '',
   '📢・ANNONCE DES PROMOTIONS',
   'Bonjour à tous,',
   '',
@@ -29,6 +31,9 @@ export const DEFAULT_PROMOTION_MESSAGE = [
   'N’oubliez pas de récupérer vos bouteilles dans vos anciens conteneurs. Pensez à solliciter un responsable afin de vérifier qu’il ne vous reste aucun stock.',
   '',
   'Bon travail à tous ! 🍇',
+  '',
+  '🍷 ・Erwan Valmora      🍷 ・Mr Carter',
+  '               Patron | Marlowe Vineyard     Co-Patron | Marlowe Vineyard',
 ].join('\n');
 
 const EMOJI =

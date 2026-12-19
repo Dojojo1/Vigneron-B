@@ -20,7 +20,8 @@ personne.
 - Le message est un texte libre : `{promotions}` y est remplacé par la liste des promus. Ils sont
   groupés par nouveau grade, du plus haut au plus bas : « 🍷・Chef de Culture », puis une mention
   par ligne. Le dernier message envoyé est gardé (réglage `promotionMessage`). Le message proposé
-  par défaut est générique : pas de nom de personne ni d'entreprise dans le dépôt public.
+  par défaut reprend le modèle du propriétaire : cadre, rappels et signature du Patron et du
+  Co-Patron (noms de personnages du jeu, à sa demande).
 - Chaque grade a, dans Réglages des grades :
   - une **catégorie de ticket**, choisie parmi celles envoyées par vinbot ;
   - un **emoji de ticket**. Vide, l'emoji est pris dans le nom de la catégorie, sinon du rôle
