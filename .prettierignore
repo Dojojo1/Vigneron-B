@@ -11,3 +11,5 @@ next-env.d.ts
 # Feuilles du site actuel copiées telles quelles (voir src/styles/heritage/SOURCE.md).
 apps/website/src/styles/heritage/
 heritage-save/
+# Lecture d'image copiée depuis node_modules au build.
+apps/website/public/ocr/

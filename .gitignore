@@ -25,3 +25,6 @@ __pycache__/
 
 # Clone local du dépôt privé des sauvegardes (données réelles) : jamais dans ce dépôt public.
 heritage-save/
+
+# Fichiers de lecture d'image copiés depuis node_modules au build.
+apps/website/public/ocr/

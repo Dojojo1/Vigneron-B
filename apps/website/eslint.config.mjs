@@ -3,6 +3,8 @@ import nextTypescript from 'eslint-config-next/typescript';
 import shared from '@heritage/config-eslint';
 
 const config = [
+  // Lecture d'image (tesseract.js) copiée depuis node_modules au build.
+  { ignores: ['public/ocr/**'] },
   ...shared,
   ...nextVitals,
   ...nextTypescript,

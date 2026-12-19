@@ -88,6 +88,8 @@ Fait le 2026-12-19 (suite) :
   déductibles devinées puis retenues, corrections par ligne, « Tout copier » par onglet. Essayé dans
   un navigateur sur de fausses données. Droit `declaration` à donner dans le Conseil des Accès pour
   d'autres rôles que le propriétaire.
+- **Preuves de la Déclaration** (ADR 0010) : captures collées (Ctrl+V), lues dans le navigateur,
+  preuve découpée par ligne. Essayé sur une fausse capture : 10 lignes sur 10 retrouvées.
 - **Classement par grade** partout (Patron, Co-Patron, DRH, RH, puis les Réglages des grades).
 - **Liste des entreprises** pour deviner la catégorie déductible (validée par le propriétaire).
 - **Fiche de compta plus lisible** : montants alignés à droite, zéros atténués, fond uni avec une

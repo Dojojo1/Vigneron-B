@@ -427,3 +427,47 @@ html body:not(.on-entry) #content .staff-sheet tbody td:last-child {
 .declaration-warning {
   font-size: 15px;
 }
+
+/* Déclaration : captures du relevé et preuves découpées. */
+html body:not(.on-entry) #content .declaration-captures-status {
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f0d29f;
+}
+.declaration-captures kbd {
+  padding: 1px 6px;
+  border: 1px solid #c4af8c60;
+  border-radius: 5px;
+  font: inherit;
+}
+.declaration-captures label.button {
+  cursor: pointer;
+}
+.declaration-proof {
+  display: grid;
+  gap: 8px;
+  width: 170px;
+}
+.declaration-proof img {
+  display: block;
+  width: 170px;
+  height: 40px;
+  object-fit: cover;
+  object-position: left bottom;
+  border: 1px solid #c49d6266;
+  border-radius: 6px;
+}
+.declaration-proof > div {
+  display: flex;
+  gap: 6px;
+}
+html body:not(.on-entry) #content .declaration-proof .button {
+  flex: 1;
+  min-height: 36px;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+html body:not(.on-entry) #content .declaration-table td.declaration-label {
+  min-width: 200px;
+}

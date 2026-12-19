@@ -6,3 +6,5 @@ allowBuilds:
   esbuild: true
   prisma: true
   sharp: true
+  # Message de dons à l'installation seulement : inutile.
+  tesseract.js: false

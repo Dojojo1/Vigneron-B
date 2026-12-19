@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Déclaration : **preuves en un Ctrl+V** (ADR 0010). Les captures du relevé du jeu se collent sur la
+  page ; le navigateur les lit (rien n'est envoyé ni enregistré), retrouve chaque ligne du relevé et
+  découpe sa preuve dans la vraie capture, sous les titres des colonnes, à copier ou télécharger
+  (colonne « Preuve »). Le Contrôle liste les lignes absentes des captures et inversement.
 - Plus de traits blancs sur les tableaux : les gouttes d'eau du verre, dessinées pour un cadre large,
   étaient étirées sur toute la hauteur des grands cadres. Retirées des grands cadres (le verre reste),
   gardées à leurs proportions dans le menu de gauche et sur les cartes du tableau de bord.

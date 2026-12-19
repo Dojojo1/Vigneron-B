@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { LineChange } from '@/app/app/declaration-actions';
 import type { StaffResult } from '@/app/app/staff-actions';
@@ -15,6 +15,7 @@ import {
 import { useShell } from '../shell-context';
 import { FormDialog } from './form-dialog';
 import { SourceLink, useSubmit, WeekNav } from './staff-pages';
+import { useStatementCaptures, type Proof } from './statement-captures';
 import { useTabs } from './tabs';
 
 /** Page Déclaration (ADR 0009) : relevé du compte collé, rangé, vérifié et prêt à coller. */
@@ -84,6 +85,40 @@ function LogBadge({ line }: { line: Line }) {
   );
 }
 
+/** Preuve d'une ligne : la bande de la capture, à copier (Ctrl+V dans le tableau) ou télécharger. */
+function ProofCell({
+  line,
+  proof,
+  captures,
+  onCopy,
+}: {
+  line: Line;
+  proof: Proof | undefined;
+  captures: number;
+  onCopy: (proof: Proof) => void;
+}) {
+  if (!proof) {
+    return captures ? <span className="badge wait">Pas sur les captures</span> : <span>—</span>;
+  }
+  const file = `preuve-${line.day}-${Math.abs(line.amount)}.png`;
+  return (
+    <div className="declaration-proof">
+      <a href={proof.url} target="_blank" rel="noreferrer" title="Voir la preuve en grand">
+        {/* eslint-disable-next-line @next/next/no-img-element -- image locale du navigateur */}
+        <img src={proof.url} alt={`Preuve : ${line.label}`} />
+      </a>
+      <div>
+        <button className="button glass" type="button" onClick={() => onCopy(proof)}>
+          Copier
+        </button>
+        <a className="button glass" href={proof.url} download={file}>
+          Télécharger
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export function DeclarationPage({
   data,
   saveStatement,
@@ -97,6 +132,37 @@ export function DeclarationPage({
   const { toast } = useShell();
   const [pasting, setPasting] = useState(false);
   const live = data.lines.filter((line) => !line.deleted);
+  const targets = useMemo(
+    () =>
+      data.lines
+        .filter((line) => !line.deleted)
+        .map(({ id, day, label, amount }) => ({ id, day, label, amount })),
+    [data.lines],
+  );
+  const shots = useStatementCaptures(targets);
+  const { add } = shots;
+
+  // Ctrl+V n'importe où sur la page : une image collée devient une capture du relevé.
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const files = [...(event.clipboardData?.files ?? [])];
+      if (add(files)) {
+        event.preventDefault();
+        toast('Capture reçue : lecture en cours…');
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [add, toast]);
+
+  const copyProof = async (proof: Proof) => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ [proof.blob.type]: proof.blob })]);
+      toast('Preuve copiée : colle-la (Ctrl+V) dans la case « Preuve » du tableau.');
+    } catch {
+      toast('Copie de l’image refusée par le navigateur : utilise « Télécharger ».');
+    }
+  };
   const unchecked = live.filter((line) => !line.log && line.amount < 0).length;
   const count = (tab: StatementTab) => live.filter((line) => line.tab === tab).length;
   const { tab, panel, list, kept } = useTabs<DeclarationTab>('declaration', [
@@ -148,7 +214,7 @@ export function DeclarationPage({
         ) : (
           <p className="form-note">
             « Tout copier » donne une ligne par opération, colonnes {TABS[which].columns}. La preuve
-            (ta capture) reste à ajouter dans le tableau.
+            se copie ligne par ligne, colonne « Preuve », une fois les captures collées.
           </p>
         )}
         {noCategory ? (
@@ -168,6 +234,7 @@ export function DeclarationPage({
                   {which === 'deductible' ? <th>Catégorie</th> : null}
                   <th className="numeric">Montant</th>
                   <th>Logs</th>
+                  <th>Preuve</th>
                   <th>Ranger dans</th>
                   <th />
                 </tr>
@@ -176,7 +243,7 @@ export function DeclarationPage({
                 {shown.map((line) => (
                   <tr key={line.id}>
                     <td>{frenchDay(line.day)}</td>
-                    <td>
+                    <td className="declaration-label">
                       {line.label}
                       {line.log?.party &&
                       !line.label.toLowerCase().includes(line.log.party.toLowerCase()) ? (
@@ -216,6 +283,14 @@ export function DeclarationPage({
                     </td>
                     <td>
                       <LogBadge line={line} />
+                    </td>
+                    <td>
+                      <ProofCell
+                        line={line}
+                        proof={shots.proofs.get(line.id)}
+                        captures={shots.captures}
+                        onCopy={copyProof}
+                      />
                     </td>
                     <td>
                       <select
@@ -258,7 +333,7 @@ export function DeclarationPage({
                   <td className="numeric">
                     <strong>{money(total)}</strong>
                   </td>
-                  <td colSpan={3} />
+                  <td colSpan={4} />
                 </tr>
               </tfoot>
             </table>
@@ -316,6 +391,53 @@ export function DeclarationPage({
         </p>
       </section>
 
+      <section
+        className="panel journal-panel declaration-captures"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          add([...event.dataTransfer.files]);
+        }}
+      >
+        <div className="staff-sheet-head">
+          <h2>Captures du relevé</h2>
+          <div className="staff-sheet-actions">
+            <label className="button glass">
+              Choisir des captures
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(event) => {
+                  add([...(event.target.files ?? [])]);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+            {shots.captures ? (
+              <button className="button glass" type="button" onClick={shots.clear}>
+                Effacer les captures
+              </button>
+            ) : null}
+          </div>
+        </div>
+        <p className="form-note">
+          Fais une capture du relevé dans le jeu, puis <kbd>Ctrl</kbd>+<kbd>V</kbd> sur cette page
+          (ou glisse l’image ici). Une capture par écran si la liste défile. Chaque ligne retrouvée
+          reçoit sa preuve, découpée dans ta capture. Les captures restent dans ton navigateur :
+          rien n’est envoyé ni enregistré, elles disparaissent si tu recharges la page.
+        </p>
+        <p className="declaration-captures-status" role="status">
+          {shots.reading
+            ? `Lecture de ${shots.reading} capture${shots.reading > 1 ? 's' : ''}… (la première prend quelques secondes)`
+            : shots.captures
+              ? `${shots.captures} capture${shots.captures > 1 ? 's' : ''} · ${shots.proofs.size} ligne${shots.proofs.size > 1 ? 's' : ''} sur ${targets.length} retrouvée${shots.proofs.size > 1 ? 's' : ''}${shots.extra.length ? ` · ${shots.extra.length} sur les captures mais pas dans le relevé (voir Contrôle)` : ''}`
+              : 'Aucune capture pour l’instant.'}
+        </p>
+        {shots.failed ? <p className="staff-errors">{shots.failed}</p> : null}
+      </section>
+
       {list('Onglets de la déclaration')}
 
       {tab === 'check' ? (
@@ -353,6 +475,41 @@ export function DeclarationPage({
             L’argent qui rentre (virements reçus) n’a pas de log dans le jeu : ces lignes ne sont
             pas contrôlées.
           </p>
+          <h2>Contrôle avec les captures</h2>
+          {shots.captures ? (
+            <>
+              <h3 className="staff-subtitle">Dans le relevé, absents des captures</h3>
+              {live.some((line) => !shots.proofs.has(line.id)) ? (
+                <ul className="staff-check">
+                  {live
+                    .filter((line) => !shots.proofs.has(line.id))
+                    .map((line) => (
+                      <li key={line.id}>
+                        {frenchDay(line.day)} · {line.label} · {money(Math.abs(line.amount))}
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                <p className="empty">Chaque ligne du relevé est sur une capture.</p>
+              )}
+              <h3 className="staff-subtitle">Sur les captures, absents du relevé</h3>
+              {shots.extra.length ? (
+                <ul className="staff-check">
+                  {shots.extra.map((line, index) => (
+                    <li key={`${line.capture}-${index}`}>{line.text}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="empty">Rien de plus sur les captures que dans le relevé.</p>
+              )}
+              <p className="form-note">
+                La lecture d’une image peut se tromper sur un chiffre : une ligne signalée ici est à
+                vérifier à l’œil, pas forcément une erreur.
+              </p>
+            </>
+          ) : (
+            <p className="empty">Colle des captures du relevé pour les comparer.</p>
+          )}
         </section>
       ) : (
         table(tab)
