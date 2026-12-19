@@ -116,7 +116,7 @@ export type GameStaffRequest = z.infer<typeof gameStaffRequestSchema>;
 
 export const gameStaffResponseSchema = z.object({
   status: z.literal('ok'),
-  /** Comptes Discord des employés à vérifier sur le serveur. */
+  /** Comptes Discord à vérifier sur le serveur : employés actifs sans grade en jeu connu. */
   checkIds: z.array(snowflake),
   promotions: z.array(z.object({ id: requestId, request: promotionRequestSchema })),
 });

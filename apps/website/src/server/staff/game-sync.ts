@@ -56,7 +56,8 @@ export async function gameStaffSync(
 
   const [employees, pending] = await Promise.all([
     prisma.employee.findMany({
-      where: { discordId: { not: null }, active: true },
+      // Le grade vient des logs du jeu : seuls les employés sans grade connu sont lus sur Discord.
+      where: { discordId: { not: null }, active: true, gameGrade: null },
       select: { discordId: true },
       distinct: ['discordId'],
     }),

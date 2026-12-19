@@ -449,7 +449,8 @@ function RulesDialog({
     >
       <p className="form-note">
         Du grade le plus bas au plus haut. « Palier » : bouteilles de la semaine pour être proposé
-        au grade suivant (vide : pas de montée).
+        au grade suivant (vide : pas de montée). Le grade en jeu de chaque employé est relié au rôle
+        du même nom ; sans grade en jeu connu, son rôle Discord sert de secours.
       </p>
       {roles.length ? null : (
         <p className="form-note">

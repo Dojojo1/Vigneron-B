@@ -2,6 +2,9 @@
 
 ## 2026-12-19
 
+- Quotas : le grade de chaque employé vient de son grade en jeu (logs « Modification du grade »), relié
+  au rôle Discord du même nom ; le rôle Discord ne sert plus que de secours. vinbot ne lit plus sur
+  Discord que les employés sans grade connu, une fois par heure.
 - Grades : les montées de grade sont faites par vinbot sur le serveur de l'entreprise (le bot Héritage
   n'y est pas). vinbot envoie les rôles de ce serveur et ceux des employés (route `/api/bot/game-staff`,
   table `GameRole`) ; les grades se choisissent parmi ces rôles. La synchronisation du serveur Héritage

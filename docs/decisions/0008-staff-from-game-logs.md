@@ -27,11 +27,13 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
 - **Règles réglables** (grades avec quota minimum et palier, montants de prime, salon d'annonce) dans
   le réglage `staffRules`, validé par `staffRulesSchema`. Corrections de prime par semaine dans
   `BonusAdjustment`.
+- **Grade d'un employé** : son grade en jeu (logs « Modification du grade »), relié au rôle Discord
+  du même nom (lettres seules, sans accents ni casse) ; à défaut, son rôle Discord de grade.
 - **Montée de grade** : proposée par le site, validée d'un clic, inscrite au journal permanent,
   puis exécutée par **vinbot** et annoncée dans le salon réglé. Les employés et leurs rôles de
   grade sont sur le serveur Discord de l'entreprise, où le bot Héritage n'est pas : vinbot envoie au
-  site les rôles de ce serveur (`GameRole`) et ceux des employés (lus un par un par leur ID, sans
-  intent privilégié), et récupère les montées (`BotRequest` `promote`, route `/api/bot/game-staff`,
+  site les rôles de ce serveur (`GameRole`) et, toutes les heures, ceux des employés actifs sans
+  grade en jeu connu (lus un par un par leur ID, sans intent privilégié), et récupère les montées (`BotRequest` `promote`, route `/api/bot/game-staff`,
   même clé que les logs). Le bot Héritage ne traite plus ces demandes.
 
 ## Conséquences

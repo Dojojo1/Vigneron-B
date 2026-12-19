@@ -1,5 +1,7 @@
 import type { StaffRules } from '@heritage/contracts';
 
+import { nameKey } from './parse';
+
 /**
  * Semaine d'un employé (ADR 0008), calculée à partir des logs du jeu : bouteilles vendues, heures de
  * service, recrutements, factures, quota, montée de grade proposée et prime. Fonction pure : la
@@ -14,6 +16,8 @@ export interface WeekEmployee {
   name: string;
   discordId: string | null;
   discordRoles: readonly string[];
+  /** Grade en jeu, lu dans les logs « Modification du grade ». */
+  gameGrade: string | null;
   active: boolean;
   hiredAt: Date | null;
   leftAt: Date | null;
@@ -34,7 +38,7 @@ export interface EmployeeWeek {
   gameId: string;
   name: string;
   discordId: string | null;
-  /** Rang du grade Discord dans les règles (0 = plus bas) ; null : aucun grade reconnu. */
+  /** Rang du grade dans les règles (0 = plus bas) ; null : aucun grade reconnu. */
   gradeIndex: number | null;
   bottles: number;
   companyMoney: number;
@@ -58,9 +62,30 @@ export interface WeekInput {
   logs: readonly WeekLog[];
   rules: StaffRules;
   adjustments: ReadonlyMap<string, number>;
+  /** Nom du rôle Discord de chaque grade des règles (même ordre), pour le relier au grade en jeu. */
+  gradeNames?: readonly (string | null)[];
 }
 
-function gradeOf(roles: readonly string[], rules: StaffRules) {
+/** Nom de grade comparable : lettres seules, sans accents ni casse (« 🍇 Saisonnier » = « saisonnier »). */
+const gradeKey = (name: string) => nameKey(name).replace(/[^\p{L}]/gu, '');
+
+/**
+ * Grade de l'employé : son grade en jeu, relié au rôle Discord du même nom ; à défaut (aucun log de
+ * grade depuis son embauche), son rôle Discord de grade le plus haut.
+ */
+function gradeOf(employee: WeekEmployee, rules: StaffRules, names: readonly (string | null)[]) {
+  if (employee.gameGrade) {
+    const wanted = gradeKey(employee.gameGrade);
+    const keys = names.map((name) => (name ? gradeKey(name) : ''));
+    const exact = keys.findIndex((key) => key !== '' && key === wanted);
+    if (exact !== -1) return exact;
+    const close = keys.findIndex((key) => key !== '' && wanted !== '' && key.includes(wanted));
+    if (close !== -1) return close;
+  }
+  return gradeByRole(employee.discordRoles, rules);
+}
+
+function gradeByRole(roles: readonly string[], rules: StaffRules) {
   let index: number | null = null;
   rules.grades.forEach((grade, i) => {
     if (roles.includes(grade.roleId)) index = i;
@@ -120,7 +145,7 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
       const recruits = own.filter((log) => log.kind === 'hire').length;
       const services = own.filter((log) => log.kind.startsWith('service-'));
       const serviceTaken = services.length > 0;
-      const gradeIndex = gradeOf(employee.discordRoles, rules);
+      const gradeIndex = gradeOf(employee, rules, input.gradeNames ?? []);
       const grade = gradeIndex === null ? null : rules.grades[gradeIndex];
       const minimum = grade?.minimum ?? lowest;
       const status: QuotaStatus = !serviceTaken

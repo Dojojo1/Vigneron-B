@@ -29,6 +29,7 @@ const employee = (
   name: `Employé ${gameId}`,
   discordId: `9000000000000${gameId}`,
   discordRoles: roles,
+  gameGrade: null,
   active: true,
   hiredAt: null,
   leftAt: null,
@@ -108,6 +109,29 @@ describe('staff week', () => {
     );
     expect(rows['1']).toMatchObject({ minimum: 200, status: 'missed' });
     expect(rows['2']).toMatchObject({ status: 'done', promoteTo: null });
+  });
+
+  it('takes the grade from the game first, matched to the role of the same name', () => {
+    const rows = Object.fromEntries(
+      staffWeek({
+        start,
+        end,
+        now,
+        employees: [
+          // Grade en jeu « Vendeur » : prime sur le rôle Discord resté « Saisonnier ».
+          employee('1', [SEASONAL], { gameGrade: 'Vendeur' }),
+          // Aucun log de grade : le rôle Discord sert de secours.
+          employee('2', [CHIEF]),
+          // Grade en jeu inconnu des règles : secours sur le rôle Discord.
+          employee('3', [SEASONAL], { gameGrade: 'RH' }),
+        ],
+        logs: [],
+        rules,
+        adjustments: new Map(),
+        gradeNames: ['🍇 Saisonnier', 'Vendeur', 'Chef de Culture'],
+      }).map((row) => [row.gameId, row.gradeIndex]),
+    );
+    expect(rows).toEqual({ '1': 1, '2': 2, '3': 0 });
   });
 
   it('caps an open service and ignores logs outside the week', () => {

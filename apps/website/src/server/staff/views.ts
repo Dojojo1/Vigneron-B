@@ -59,7 +59,7 @@ export function weekBounds(requested: string | undefined, now = new Date()): Wee
 const num = (value: bigint | null) => (value === null ? null : Number(value));
 
 async function weekData(db: Database, week: WeekBounds, now: Date) {
-  const [employees, logs, rules, adjustments] = await Promise.all([
+  const [employees, logs, rules, adjustments, roles] = await Promise.all([
     db.employee.findMany(),
     db.gameLog.findMany({
       where: {
@@ -77,7 +77,9 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     }),
     readStaffRules(db),
     db.bonusAdjustment.findMany({ where: { weekStart: week.key } }),
+    db.gameRole.findMany({ select: { id: true, name: true } }),
   ]);
+  const roleNames = new Map(roles.map((role) => [role.id, role.name]));
   const rows = staffWeek({
     start: week.start,
     end: week.end,
@@ -86,6 +88,7 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     logs: logs.map((log): WeekLog => ({ ...log, amount: num(log.amount) })),
     rules,
     adjustments: new Map(adjustments.map((row) => [row.gameId, Number(row.amount)])),
+    gradeNames: rules.grades.map((grade) => roleNames.get(grade.roleId) ?? null),
   });
   return { employees, rows, rules, adjustments };
 }
