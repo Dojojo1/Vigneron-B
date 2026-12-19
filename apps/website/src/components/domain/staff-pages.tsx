@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 
 import type { StaffRules } from '@heritage/contracts';
 
@@ -42,17 +42,27 @@ const hours = (ms: number) => {
 };
 const frenchWeek = (key: string) => key.split('-').reverse().join('/');
 
-function WeekNav({ week, page }: { week: WeekBounds; page: string }) {
+function WeekNav({
+  week,
+  page,
+  tab,
+}: {
+  week: WeekBounds;
+  page: string;
+  tab?: string | undefined;
+}) {
+  // L'onglet ouvert suit le changement de semaine.
+  const extra = tab ? `&tab=${tab}` : '';
   return (
     <nav className="toolbar staff-week" aria-label="Semaine">
-      <Link className="button glass" href={`/app/${page}?week=${week.previous}`}>
+      <Link className="button glass" href={`/app/${page}?week=${week.previous}${extra}`}>
         ← Semaine précédente
       </Link>
       <p>
         Semaine du <strong>{frenchWeek(week.key)}</strong>
       </p>
       {week.next ? (
-        <Link className="button glass" href={`/app/${page}?week=${week.next}`}>
+        <Link className="button glass" href={`/app/${page}?week=${week.next}${extra}`}>
           Semaine suivante →
         </Link>
       ) : (
@@ -918,6 +928,18 @@ export function RecruitmentPage({ data }: { data: RecruitmentView }) {
 
 // ── Comptabilité ──────────────────────────────────────────────────────────────────────────
 
+type AccountingTab = 'sheet' | 'bonuses' | 'salaries' | 'transfers' | 'invoices' | 'check';
+
+/** Une partie de la Comptabilité à la fois, au lieu d'une longue page. */
+const ACCOUNTING_TABS: { id: AccountingTab; label: string }[] = [
+  { id: 'sheet', label: 'Fiche de compta' },
+  { id: 'bonuses', label: 'Primes' },
+  { id: 'salaries', label: 'Paie versée' },
+  { id: 'transfers', label: 'Transferts' },
+  { id: 'invoices', label: 'Factures' },
+  { id: 'check', label: 'À vérifier' },
+];
+
 export function AccountingPage({
   data,
   adjust,
@@ -936,6 +958,55 @@ export function AccountingPage({
   const { toast } = useShell();
   const [editing, setEditing] = useState<AccountingView['bonuses'][number] | null>(null);
   const [pasting, setPasting] = useState(false);
+  const params = useSearchParams();
+  const tabs = ACCOUNTING_TABS.filter((item) => item.id !== 'check' || data.toCheck.length);
+  const asked = params.get('tab');
+  const [chosen, setTab] = useState<AccountingTab>(
+    tabs.find((item) => item.id === asked)?.id ?? 'sheet',
+  );
+  // « À vérifier » peut disparaître pendant une mise à jour en direct : retour à la fiche.
+  const tab = tabs.some((item) => item.id === chosen) ? chosen : 'sheet';
+  const counts: Record<AccountingTab, number> = {
+    sheet: data.sheet.lines.length,
+    bonuses: data.bonuses.length,
+    salaries: data.salaries.length,
+    transfers: data.transfers.length,
+    invoices: data.invoices.length,
+    check: data.toCheck.length,
+  };
+  // Onglet gardé dans l'adresse sans recharger la page : retour, rechargement et lien partagé.
+  const open = (next: AccountingTab) => {
+    setTab(next);
+    const query = new URLSearchParams(window.location.search);
+    if (next === 'sheet') query.delete('tab');
+    else query.set('tab', next);
+    const text = query.toString();
+    window.history.replaceState(null, '', text ? `?${text}` : window.location.pathname);
+  };
+  // Flèches gauche/droite, Début et Fin entre les onglets (motif ARIA des onglets).
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const index = tabs.findIndex((item) => item.id === tab);
+    const target =
+      event.key === 'ArrowRight'
+        ? (index + 1) % tabs.length
+        : event.key === 'ArrowLeft'
+          ? (index - 1 + tabs.length) % tabs.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? tabs.length - 1
+              : null;
+    if (target === null) return;
+    event.preventDefault();
+    open(tabs[target]!.id);
+    document.getElementById(`accounting-tab-${tabs[target]!.id}`)?.focus();
+  };
+  const panel = (id: AccountingTab) => ({
+    id: `accounting-panel-${id}`,
+    role: 'tabpanel',
+    'aria-labelledby': `accounting-tab-${id}`,
+    tabIndex: 0,
+  });
   const copySheet = async () => {
     try {
       await navigator.clipboard.writeText(data.sheet.text);
@@ -958,7 +1029,7 @@ export function AccountingPage({
   ];
   return (
     <>
-      <WeekNav week={data.week} page="accounting" />
+      <WeekNav week={data.week} page="accounting" tab={tab === 'sheet' ? undefined : tab} />
       <section className="panel">
         <p className="eyebrow">LA SEMAINE EN CHIFFRES</p>
         <dl className="staff-totals">
@@ -971,255 +1042,286 @@ export function AccountingPage({
         </dl>
       </section>
 
-      <section className="panel journal-panel">
-        <div className="staff-sheet-head">
-          <div>
-            <p className="eyebrow">LA FICHE DU JEU</p>
-            <h2>Fiche de compta</h2>
+      <div className="staff-tabs" role="tablist" aria-label="Parties de la comptabilité">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            id={`accounting-tab-${item.id}`}
+            className="staff-tab"
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            aria-controls={`accounting-panel-${item.id}`}
+            tabIndex={tab === item.id ? 0 : -1}
+            onClick={() => open(item.id)}
+            onKeyDown={onTabKey}
+          >
+            {item.label}
+            <span className="staff-tab-count">{counts[item.id]}</span>
+          </button>
+        ))}
+      </div>
+
+      {tab === 'sheet' ? (
+        <section className="panel journal-panel" {...panel('sheet')}>
+          <div className="staff-sheet-head">
+            <div>
+              <p className="eyebrow">LA FICHE DU JEU</p>
+              <h2>Fiche de compta</h2>
+            </div>
+            <div className="staff-sheet-actions">
+              <button className="button glass" type="button" onClick={() => setPasting(true)}>
+                {data.sheet.savedAt ? 'Remplacer la fiche' : 'Coller la fiche du jeu'}
+              </button>
+              <button className="button primary" type="button" onClick={copySheet}>
+                Tout copier
+              </button>
+            </div>
           </div>
-          <div className="staff-sheet-actions">
-            <button className="button glass" type="button" onClick={() => setPasting(true)}>
-              {data.sheet.savedAt ? 'Remplacer la fiche' : 'Coller la fiche du jeu'}
-            </button>
-            <button className="button primary" type="button" onClick={copySheet}>
-              Tout copier
-            </button>
-          </div>
-        </div>
-        <p className="form-note">
-          {data.sheet.savedAt
-            ? `Fiche collée le ${clock.format(data.sheet.savedAt)}. `
-            : 'Aucune fiche collée pour cette semaine : seuls les employés du site sont listés. '}
-          « Tout copier » donne une ligne par employé, dans l’ordre de ton tableau de paie :
-          Salarié, Grade, Facture, Run, Vente, Salaires quart d’heures, CA total (vide), Salaire
-          (part employé), Prime (correction comprise), Total salaire (vide). Pas de titres ni de
-          total : colle sous la ligne des titres. Les employés absents de la fiche sont ajoutés à la
-          fin.
-        </p>
-        {data.sheet.lines.length ? (
-          <div className="table-wrap">
-            <table className="history-table staff-sheet">
-              <thead>
-                <tr>
-                  <th>Nom</th>
-                  <th>Rang</th>
-                  <th>Factures</th>
-                  <th>Runs</th>
-                  <th>Ventes</th>
-                  <th>Total entreprise</th>
-                  <th>Part employé</th>
-                  <th>Salaires</th>
-                  <th>Quota</th>
-                  <th>Prime</th>
-                  <th>Correction</th>
-                  <th>À verser</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.sheet.lines.map((line, index) => (
-                  <tr key={`${line.gameId ?? line.name}-${index}`}>
-                    <td>
-                      {line.name}{' '}
-                      {line.added ? <span className="badge wait">absent de la fiche</span> : null}
-                    </td>
-                    <td>{line.rank || '—'}</td>
-                    <td>{money(line.invoices)}</td>
-                    <td>{money(line.runs)}</td>
-                    <td>{money(line.sales)}</td>
-                    <td>{money(line.company)}</td>
-                    <td>{money(line.share)}</td>
-                    <td>{money(line.salaries)}</td>
-                    <td>
-                      {line.status ? (
-                        <span className={STATUS[line.status].className}>
-                          {STATUS[line.status].label}
+          <p className="form-note">
+            {data.sheet.savedAt
+              ? `Fiche collée le ${clock.format(data.sheet.savedAt)}. `
+              : 'Aucune fiche collée pour cette semaine : seuls les employés du site sont listés. '}
+            « Tout copier » donne une ligne par employé, dans l’ordre de ton tableau de paie :
+            Salarié, Grade, Facture, Run, Vente, Salaires quart d’heures, CA total (vide), Salaire
+            (part employé), Prime (correction comprise), Total salaire (vide). Pas de titres ni de
+            total : colle sous la ligne des titres. Les employés absents de la fiche sont ajoutés à
+            la fin.
+          </p>
+          {data.sheet.lines.length ? (
+            <div className="table-wrap">
+              <table className="history-table staff-sheet">
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Rang</th>
+                    <th>Factures</th>
+                    <th>Runs</th>
+                    <th>Ventes</th>
+                    <th>Total entreprise</th>
+                    <th>Part employé</th>
+                    <th>Salaires</th>
+                    <th>Quota</th>
+                    <th>Prime</th>
+                    <th>Correction</th>
+                    <th>À verser</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.sheet.lines.map((line, index) => (
+                    <tr key={`${line.gameId ?? line.name}-${index}`}>
+                      <td>
+                        {line.name}{' '}
+                        {line.added ? <span className="badge wait">absent de la fiche</span> : null}
+                      </td>
+                      <td>{line.rank || '—'}</td>
+                      <td>{money(line.invoices)}</td>
+                      <td>{money(line.runs)}</td>
+                      <td>{money(line.sales)}</td>
+                      <td>{money(line.company)}</td>
+                      <td>{money(line.share)}</td>
+                      <td>{money(line.salaries)}</td>
+                      <td>
+                        {line.status ? (
+                          <span className={STATUS[line.status].className}>
+                            {STATUS[line.status].label}
+                          </span>
+                        ) : (
+                          <span className="badge wait">inconnu du site</span>
+                        )}
+                      </td>
+                      <td>{money(line.prime)}</td>
+                      <td>{line.adjustment ? money(line.adjustment) : '—'}</td>
+                      <td>
+                        <strong>{money(line.total)}</strong>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty">Aucun employé cette semaine.</p>
+          )}
+        </section>
+      ) : null}
+
+      {tab === 'bonuses' ? (
+        <section className="panel journal-panel" {...panel('bonuses')}>
+          <p className="eyebrow">LES PRIMES</p>
+          <h2>Primes des employés</h2>
+          {data.bonuses.length ? (
+            <div className="table-wrap">
+              <table className="history-table">
+                <thead>
+                  <tr>
+                    <th>Employé</th>
+                    <th>Bouteilles</th>
+                    <th>Recrutements</th>
+                    <th>Factures</th>
+                    <th>Calculée</th>
+                    <th>Correction</th>
+                    <th>À verser</th>
+                    <th>Déjà versé</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.bonuses.map((row) => (
+                    <tr key={row.gameId}>
+                      <td>
+                        {row.name}{' '}
+                        <span className={STATUS[row.status].className}>
+                          {STATUS[row.status].label}
                         </span>
-                      ) : (
-                        <span className="badge wait">inconnu du site</span>
-                      )}
-                    </td>
-                    <td>{money(line.prime)}</td>
-                    <td>{line.adjustment ? money(line.adjustment) : '—'}</td>
-                    <td>
-                      <strong>{money(line.total)}</strong>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="empty">Aucun employé cette semaine.</p>
-        )}
-      </section>
+                      </td>
+                      <td>{number.format(row.bottles)}</td>
+                      <td>{row.recruits}</td>
+                      <td>{money(row.invoiceTotal)}</td>
+                      <td>{money(row.computed)}</td>
+                      <td>{row.adjustment ? money(row.adjustment) : '—'}</td>
+                      <td>
+                        <strong>{money(row.total)}</strong>
+                      </td>
+                      <td>{row.paid ? money(row.paid) : '—'}</td>
+                      <td>
+                        <button
+                          className="button glass"
+                          type="button"
+                          onClick={() => setEditing(row)}
+                        >
+                          Corriger
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty">Aucune prime cette semaine.</p>
+          )}
+        </section>
+      ) : null}
 
-      <section className="panel journal-panel">
-        <p className="eyebrow">LES PRIMES</p>
-        <h2>Primes des employés</h2>
-        {data.bonuses.length ? (
-          <div className="table-wrap">
-            <table className="history-table">
-              <thead>
-                <tr>
-                  <th>Employé</th>
-                  <th>Bouteilles</th>
-                  <th>Recrutements</th>
-                  <th>Factures</th>
-                  <th>Calculée</th>
-                  <th>Correction</th>
-                  <th>À verser</th>
-                  <th>Déjà versé</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {data.bonuses.map((row) => (
-                  <tr key={row.gameId}>
-                    <td>
-                      {row.name}{' '}
-                      <span className={STATUS[row.status].className}>
-                        {STATUS[row.status].label}
-                      </span>
-                    </td>
-                    <td>{number.format(row.bottles)}</td>
-                    <td>{row.recruits}</td>
-                    <td>{money(row.invoiceTotal)}</td>
-                    <td>{money(row.computed)}</td>
-                    <td>{row.adjustment ? money(row.adjustment) : '—'}</td>
-                    <td>
-                      <strong>{money(row.total)}</strong>
-                    </td>
-                    <td>{row.paid ? money(row.paid) : '—'}</td>
-                    <td>
-                      <button
-                        className="button glass"
-                        type="button"
-                        onClick={() => setEditing(row)}
-                      >
-                        Corriger
-                      </button>
-                    </td>
+      {tab === 'salaries' ? (
+        <section className="panel journal-panel" {...panel('salaries')}>
+          <p className="eyebrow">LA PAIE</p>
+          <h2>Salaires et primes versés</h2>
+          {data.salaries.length ? (
+            <div className="table-wrap">
+              <table className="history-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Versé par</th>
+                    <th>À</th>
+                    <th>Montant</th>
+                    <th>Source</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="empty">Aucune prime cette semaine.</p>
-        )}
-      </section>
+                </thead>
+                <tbody>
+                  {data.salaries.map((row) => (
+                    <tr key={row.id}>
+                      <td>{clock.format(row.at)}</td>
+                      <td>{row.by}</td>
+                      <td>{row.to}</td>
+                      <td>{money(row.amount)}</td>
+                      <td>
+                        <SourceLink url={row.sourceUrl} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty">Aucun salaire versé cette semaine.</p>
+          )}
+        </section>
+      ) : null}
 
-      <section className="panel journal-panel">
-        <p className="eyebrow">LA PAIE</p>
-        <h2>Salaires et primes versés</h2>
-        {data.salaries.length ? (
-          <div className="table-wrap">
-            <table className="history-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Versé par</th>
-                  <th>À</th>
-                  <th>Montant</th>
-                  <th>Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.salaries.map((row) => (
-                  <tr key={row.id}>
-                    <td>{clock.format(row.at)}</td>
-                    <td>{row.by}</td>
-                    <td>{row.to}</td>
-                    <td>{money(row.amount)}</td>
-                    <td>
-                      <SourceLink url={row.sourceUrl} />
-                    </td>
+      {tab === 'transfers' ? (
+        <section className="panel journal-panel" {...panel('transfers')}>
+          <p className="eyebrow">LE COMPTE ENTREPRISE</p>
+          <h2>Transferts</h2>
+          {data.transfers.length ? (
+            <div className="table-wrap">
+              <table className="history-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Par</th>
+                    <th>Vers</th>
+                    <th>Montant</th>
+                    <th>Raison</th>
+                    <th>Source</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="empty">Aucun salaire versé cette semaine.</p>
-        )}
-      </section>
+                </thead>
+                <tbody>
+                  {data.transfers.map((row) => (
+                    <tr key={row.id}>
+                      <td>{clock.format(row.at)}</td>
+                      <td>{row.by}</td>
+                      <td>{row.to}</td>
+                      <td>{money(row.amount)}</td>
+                      <td>{row.reason || '—'}</td>
+                      <td>
+                        <SourceLink url={row.sourceUrl} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty">Aucun transfert cette semaine.</p>
+          )}
+        </section>
+      ) : null}
 
-      <section className="panel journal-panel">
-        <p className="eyebrow">LE COMPTE ENTREPRISE</p>
-        <h2>Transferts</h2>
-        {data.transfers.length ? (
-          <div className="table-wrap">
-            <table className="history-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Par</th>
-                  <th>Vers</th>
-                  <th>Montant</th>
-                  <th>Raison</th>
-                  <th>Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.transfers.map((row) => (
-                  <tr key={row.id}>
-                    <td>{clock.format(row.at)}</td>
-                    <td>{row.by}</td>
-                    <td>{row.to}</td>
-                    <td>{money(row.amount)}</td>
-                    <td>{row.reason || '—'}</td>
-                    <td>
-                      <SourceLink url={row.sourceUrl} />
-                    </td>
+      {tab === 'invoices' ? (
+        <section className="panel journal-panel" {...panel('invoices')}>
+          <p className="eyebrow">LES VENDEURS</p>
+          <h2>Factures</h2>
+          {data.invoices.length ? (
+            <div className="table-wrap">
+              <table className="history-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Vendeur</th>
+                    <th>Client</th>
+                    <th>Montant</th>
+                    <th>Source</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="empty">Aucun transfert cette semaine.</p>
-        )}
-      </section>
+                </thead>
+                <tbody>
+                  {data.invoices.map((row) => (
+                    <tr key={row.id}>
+                      <td>{clock.format(row.at)}</td>
+                      <td>{row.seller}</td>
+                      <td>
+                        {row.client}{' '}
+                        {row.business ? <span className="badge">entreprise</span> : null}
+                      </td>
+                      <td>{money(row.amount)}</td>
+                      <td>
+                        <SourceLink url={row.sourceUrl} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty">Aucune facture cette semaine.</p>
+          )}
+        </section>
+      ) : null}
 
-      <section className="panel journal-panel">
-        <p className="eyebrow">LES VENDEURS</p>
-        <h2>Factures</h2>
-        {data.invoices.length ? (
-          <div className="table-wrap">
-            <table className="history-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Vendeur</th>
-                  <th>Client</th>
-                  <th>Montant</th>
-                  <th>Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.invoices.map((row) => (
-                  <tr key={row.id}>
-                    <td>{clock.format(row.at)}</td>
-                    <td>{row.seller}</td>
-                    <td>
-                      {row.client} {row.business ? <span className="badge">entreprise</span> : null}
-                    </td>
-                    <td>{money(row.amount)}</td>
-                    <td>
-                      <SourceLink url={row.sourceUrl} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="empty">Aucune facture cette semaine.</p>
-        )}
-      </section>
-
-      {data.toCheck.length ? (
-        <section className="panel journal-panel">
+      {tab === 'check' && data.toCheck.length ? (
+        <section className="panel journal-panel" {...panel('check')}>
           <p className="eyebrow">À VÉRIFIER</p>
           <h2>Logs non reconnus</h2>
           <p className="form-note">

@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Comptabilité : une partie à la fois, en onglets (Fiche de compta, Primes, Paie versée, Transferts,
+  Factures, À vérifier s'il y a des logs non reconnus) avec le nombre de lignes de chacun ; les
+  chiffres de la semaine restent en haut. L'onglet ouvert reste dans l'adresse (rechargement,
+  changement de semaine) ; flèches du clavier entre les onglets.
 - Tests : découpage des semaines (lundi 00:00 à Bruxelles, dimanche 23:59, semaine passée,
   future ou illisible, changements d'heure de mars et d'octobre).
 - Doc : état du projet mis à jour (sauvegarde quotidienne active, chemins surveillés Coolify,

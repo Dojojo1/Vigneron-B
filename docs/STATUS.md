@@ -69,6 +69,8 @@ Fait le 2026-12-19 :
   main sur la fiche d'un employé n'est plus remplacé par celui des logs (joueur avec un autre compte
   en jeu que sur le serveur). Un compte absent du serveur est signalé dans le ticket perso (rôles
   prévenus réglables) et en bandeau sur la page Employés.
+  La Comptabilité est rangée en onglets (une partie à la fois) ; essayé dans un navigateur sur de
+  fausses données (ordinateur et téléphone, clavier, rechargement).
 
 - **Sauvegarde quotidienne** vers le dépôt privé `heritage-save` (ADR 0007) : **active**
   (`BACKUP_GITHUB_REPO` et `BACKUP_GITHUB_TOKEN` réglés dans Coolify ; dernière sauvegarde vue le

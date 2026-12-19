@@ -238,3 +238,65 @@
   margin: 4px 0 0;
   text-wrap: pretty;
 }
+
+/* Comptabilité : une partie à la fois, choisie par onglet. */
+.staff-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  flex-wrap: wrap;
+}
+.staff-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.staff-tab:hover {
+  color: var(--ivory);
+  background: #c9a46e0d;
+}
+.staff-tab[aria-selected='true'] {
+  border-color: #c9a46e70;
+  background: #c9a46e1c;
+  color: var(--gold);
+}
+.staff-tab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.staff-tab-count {
+  min-width: 1.6em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 7%);
+  color: inherit;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.staff-tabs + [role='tabpanel']:focus-visible {
+  outline: 2px solid #c9a46e60;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff-tab {
+    transition: none;
+  }
+}
