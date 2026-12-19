@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- Réglages des grades : jusqu'à 3 catégories de ticket par grade (Discord limite une catégorie à
+  50 salons). vinbot laisse le ticket s'il est déjà dans l'une d'elles, sinon le range dans la
+  première qui a de la place. Une catégorie déjà réglée est relue comme la première de la liste.
+- Réglages des grades : l'explication en haut retirée. Un changement pas encore enregistré est
+  signalé à côté du bouton, et le navigateur prévient avant de recharger ou de quitter la page.
+- Déclaration : une capture collée juste à l'ouverture de la page n'est plus écrasée par les
+  captures déjà gardées ; le navigateur est prié de garder les captures pour de bon.
 - Revue stricte du code du site et du bot, sans aucun changement visible :
   - lecture et écriture des réglages réunies dans `server/settings-store.ts` (`readSetting`,
     `writeSetting`) au lieu d'être recopiées dans une quinzaine de fichiers ;

@@ -316,7 +316,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
                 roleId: '900000000000000302',
                 minimum: 0,
                 promoteAt: null,
-                ticketCategoryId: '900000000000000060',
+                ticketCategoryIds: ['900000000000000060'],
               },
               {
                 name: 'Saisonnier',
@@ -351,13 +351,13 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       target: {
         name: 'Chef de Culture',
         roleId: '900000000000000302',
-        ticketCategoryId: '900000000000000060',
+        ticketCategoryIds: ['900000000000000060'],
         emoji: '🍷',
       },
       current: {
         name: 'Saisonnier',
         roleId: '900000000000000301',
-        ticketCategoryId: null,
+        ticketCategoryIds: [],
         emoji: null,
       },
       problem: null,
@@ -380,7 +380,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
         removeRoleIds: ['900000000000000301'],
         channelId: null,
         toGrade: 'Chef de Culture',
-        ticketCategoryId: '900000000000000060',
+        ticketCategoryIds: ['900000000000000060'],
         ticketEmoji: '🍷',
       }),
     ]);
@@ -407,7 +407,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
         channelId: null,
         fromGrade: 'Chef de Culture',
         toGrade: 'Saisonnier',
-        ticketCategoryId: null,
+        ticketCategoryIds: [],
         ticketEmoji: null,
       }),
     ]);

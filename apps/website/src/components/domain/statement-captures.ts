@@ -199,7 +199,10 @@ export function useStatementCaptures(targets: readonly ProofTarget[], week: stri
     let cancelled = false;
     void loadCaptures(week).then((files) => {
       if (cancelled || !files.length) return;
-      kept.current = files;
+      // Une capture collée avant la fin de la lecture est gardée après celles déjà là.
+      const added = kept.current;
+      kept.current = [...files, ...added];
+      if (added.length) void saveCaptures(week, kept.current);
       read(files);
     });
     return () => {

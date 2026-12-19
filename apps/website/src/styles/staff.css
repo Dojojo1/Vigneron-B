@@ -611,6 +611,20 @@ html body:not(.on-entry) #content .declaration-table tbody tr.proof-current td {
 .staff-grades-save .button {
   box-shadow: 0 10px 28px #000a;
 }
+.staff-grades-save {
+  align-items: center;
+  gap: 14px;
+}
+.staff-unsaved {
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid #f0c37a80;
+  border-radius: 10px;
+  background: #1a1408e6;
+  color: #f0c37a;
+  font-size: 16px;
+  box-shadow: 0 10px 28px #000a;
+}
 
 /* Onglet « À verser » : nom et montant copiés d'un clic, case « Versé », ligne payée atténuée. */
 html body:not(.on-entry) #content .staff-payouts {

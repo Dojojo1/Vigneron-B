@@ -25,7 +25,7 @@ export const PROMOTION_MESSAGE_KEY = 'promotionMessage';
 export interface GradeTarget {
   name: string;
   roleId: string | null;
-  ticketCategoryId: string | null;
+  ticketCategoryIds: string[];
   emoji: string | null;
 }
 
@@ -98,7 +98,7 @@ function gradeChange(
     fromGrade: from,
     toGrade: to.name,
     bottles: row.bottles,
-    ticketCategoryId: to.ticketCategoryId,
+    ticketCategoryIds: to.ticketCategoryIds,
     ticketEmoji: to.emoji,
   };
 }

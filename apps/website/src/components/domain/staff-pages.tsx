@@ -10,6 +10,7 @@ import type { GradesView, RecruitmentView, StaffListView } from '@/server/staff/
 
 import { Field, FormDialog } from './form-dialog';
 import { clock, day, hours, number, SourceLink, useSubmit, WeekNav } from './staff-common';
+import { useUnsaved } from './unsaved';
 
 /** Pages Employés, Réglages des grades et Recrutements (ADR 0008). */
 
@@ -235,9 +236,12 @@ const emptyGrade = (name = ''): GradeRow => ({
   perRecruit: 0,
   perBottle: 0,
   salesPercent: 0,
-  ticketCategoryId: null,
+  ticketCategoryIds: [],
   ticketEmoji: null,
 });
+
+/** Catégories de ticket par grade : la suivante sert quand la précédente est pleine. */
+const TICKET_SLOTS = [0, 1, 2];
 
 let rowSeed = 0;
 const keyed = (grade: GradeRow) => ({ key: ++rowSeed, grade });
@@ -265,13 +269,18 @@ export function GradesPage({
   const [rows, setRows] = useState(() =>
     (rules.grades.length ? rules.grades : known.map((name) => emptyGrade(name))).map(keyed),
   );
+  const unsaved = useUnsaved();
+  const edit = (next: typeof rows) => {
+    setRows(next);
+    unsaved.touched();
+  };
   const grades = rows.map((row) => row.grade);
   const move = (index: number, offset: number) => {
     const target = index + offset;
     if (target < 0 || target >= rows.length) return;
     const next = [...rows];
     [next[index], next[target]] = [next[target]!, next[index]!];
-    setRows(next);
+    edit(next);
   };
   const [busy, setBusy] = useState(false);
   const held = (name: string) =>
@@ -306,7 +315,11 @@ export function GradesPage({
             100,
             Number(text(values.get(`sales-${i}`)).replace(',', '.')) || 0,
           ),
-          ticketCategoryId: text(values.get(`ticketCategory-${i}`)) || null,
+          ticketCategoryIds: [
+            ...new Set(
+              TICKET_SLOTS.map((n) => text(values.get(`ticketCategory-${i}-${n}`))).filter(Boolean),
+            ),
+          ],
           ticketEmoji: text(values.get(`ticketEmoji-${i}`)).slice(0, 16) || null,
         }))
         .filter((grade) => grade.name),
@@ -330,14 +343,14 @@ export function GradesPage({
     };
     setBusy(true);
     try {
-      await submit(() => save(next), 'Réglages enregistrés.');
+      if (await submit(() => save(next), 'Réglages enregistrés.')) unsaved.saved();
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <form className="staff-grades" onSubmit={onSubmit}>
+    <form className="staff-grades" onSubmit={onSubmit} onChange={unsaved.touched}>
       <section className="panel journal-panel">
         <div className="staff-sheet-head">
           <div>
@@ -348,19 +361,6 @@ export function GradesPage({
             Retour aux quotas
           </Link>
         </div>
-        <p className="form-note">
-          Du plus haut au plus bas grade (flèches pour déplacer). Le nom doit être celui du grade en
-          jeu (accents, majuscules et emojis ignorés). Prime de la semaine ={' '}
-          <strong>prime fixe</strong> + <strong>par bouteille</strong> × bouteilles vendues +{' '}
-          <strong>par recrutement</strong> × recrues + <strong>% des factures</strong> de la colonne
-          « Factures » de la fiche du jeu collée en Comptabilité. Entière si le minimum est atteint,{' '}
-          <strong>moitié à partir de 85 %</strong>, rien en dessous. <strong>Palier</strong> et{' '}
-          <strong>grade suivant</strong> : montée proposée (vide : aucune). Le{' '}
-          <strong>rôle Discord</strong>, la <strong>catégorie</strong> et l’
-          <strong>emoji du ticket</strong> servent aux montées de grade : vinbot donne le rôle,
-          range le ticket perso dans la catégorie et met l’emoji devant son nom (« auto » : celui de
-          la catégorie, du rôle ou du grade).
-        </p>
         <datalist id="staff-known-grades">
           {[...new Set([...known, ...grades.map((grade) => grade.name)])].map((name) => (
             <option key={name} value={name} />
@@ -396,21 +396,25 @@ export function GradesPage({
                     ))}
                   </select>
                 </label>
-                <label className="field">
-                  Catégorie du ticket
-                  <select name={`ticketCategory-${i}`} defaultValue={grade.ticketCategoryId ?? ''}>
-                    <option value="">Le ticket reste en place</option>
-                    {grade.ticketCategoryId &&
-                    !categories.some((c) => c.id === grade.ticketCategoryId) ? (
-                      <option value={grade.ticketCategoryId}>{grade.ticketCategoryId}</option>
-                    ) : null}
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {TICKET_SLOTS.map((n) => {
+                  const current = grade.ticketCategoryIds[n];
+                  return (
+                    <label className="field" key={n}>
+                      {n === 0 ? 'Catégorie du ticket' : `Si pleine, catégorie ${n + 1}`}
+                      <select name={`ticketCategory-${i}-${n}`} defaultValue={current ?? ''}>
+                        <option value="">{n === 0 ? 'Le ticket reste en place' : 'Aucune'}</option>
+                        {current && !categories.some((c) => c.id === current) ? (
+                          <option value={current}>{current}</option>
+                        ) : null}
+                        {categories.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
                 <Field
                   label="Emoji du ticket"
                   name={`ticketEmoji-${i}`}
@@ -490,7 +494,7 @@ export function GradesPage({
                     className="button glass"
                     type="button"
                     aria-label={`Retirer le grade ${grade.name || i + 1}`}
-                    onClick={() => setRows(rows.filter((_, j) => j !== i))}
+                    onClick={() => edit(rows.filter((_, j) => j !== i))}
                   >
                     Retirer
                   </button>
@@ -503,7 +507,7 @@ export function GradesPage({
           <button
             className="button glass"
             type="button"
-            onClick={() => setRows([...rows, keyed(emptyGrade())])}
+            onClick={() => edit([...rows, keyed(emptyGrade())])}
           >
             Ajouter un grade
           </button>
@@ -646,6 +650,11 @@ export function GradesPage({
       </section>
 
       <div className="staff-grades-save">
+        {unsaved.dirty ? (
+          <p className="staff-unsaved" role="status">
+            Changements pas encore enregistrés
+          </p>
+        ) : null}
         <button
           className="button primary"
           type="submit"

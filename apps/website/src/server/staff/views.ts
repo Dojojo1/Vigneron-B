@@ -295,11 +295,12 @@ export async function quotasPage(db: Database, requested: string | undefined, no
     const grade = index === null ? undefined : rules.grades[index];
     if (!grade) return null;
     const role = grade.roleId ? roleName.get(grade.roleId) : null;
-    const category = grade.ticketCategoryId ? categoryName.get(grade.ticketCategoryId) : null;
+    const first = grade.ticketCategoryIds[0];
+    const category = first ? categoryName.get(first) : null;
     return {
       name: grade.name,
       roleId: grade.roleId,
-      ticketCategoryId: grade.ticketCategoryId,
+      ticketCategoryIds: grade.ticketCategoryIds,
       emoji: ticketEmoji(grade, role, category),
     };
   };

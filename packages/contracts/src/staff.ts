@@ -40,38 +40,56 @@ export type GameLogsResponse = z.infer<typeof gameLogsResponseSchema>;
 
 const money = z.number().int().min(0).max(1_000_000_000);
 
+const ticketCategories = z.array(snowflake).max(5).default([]);
+
+/**
+ * Avant le 2026-12-20, une seule catégorie (`ticketCategoryId`) : relue comme une liste, pour les
+ * réglages enregistrés et les montées en attente. Inutile une fois les réglages réenregistrés.
+ */
+function withTicketCategories(value: unknown) {
+  if (typeof value !== 'object' || value === null || 'ticketCategoryIds' in value) return value;
+  const { ticketCategoryId, ...rest } = value as { ticketCategoryId?: unknown };
+  return { ...rest, ticketCategoryIds: ticketCategoryId ? [ticketCategoryId] : [] };
+}
+
 /**
  * Un grade de l'entreprise, repéré par son nom en jeu : quota de la semaine, montée de grade et
  * primes. Le rôle Discord (serveur de l'entreprise) ne sert qu'aux montées de grade.
  */
-export const gradeRuleSchema = z.object({
-  /** Nom du grade en jeu (« Saisonnier »), comparé sans accents, casse ni emojis. */
-  name: z.string().trim().min(1).max(60),
-  roleId: snowflake.nullable().default(null),
-  /** Bouteilles minimum de la semaine ; en dessous, « quota non fait ». */
-  minimum: z.number().int().min(0).max(1_000_000),
-  /** Bouteilles de la semaine pour être proposé au grade suivant ; null : pas de montée. */
-  promoteAt: z.number().int().min(0).max(1_000_000).nullable(),
-  /** Nom du grade suivant (montée de grade) ; null : aucun. */
-  next: z.string().trim().max(60).nullable().default(null),
-  /** Salaire fixe de la semaine du grade (colonne « Salaire » du tableau de paie). */
-  salary: money.default(0),
-  /** Prime fixe de la semaine. */
-  bonus: money.default(0),
-  /** Prime par recrutement de la semaine (RH…). */
-  perRecruit: money.default(0),
-  /** Prime par bouteille vendue (runners…). */
-  perBottle: money.default(0),
-  /** Part de la colonne « Factures » de la fiche du jeu, en pour cent (vendeurs…). */
-  salesPercent: z.number().min(0).max(100).default(0),
-  /** Catégorie du serveur de l'entreprise où vinbot range le ticket perso à la montée ; null : il reste. */
-  ticketCategoryId: snowflake.nullable().default(null),
-  /**
-   * Emoji mis devant le nom du ticket perso à la montée (« 🍷┆albert-dupont ») ; null : celui de la
-   * catégorie, du rôle Discord ou du nom du grade.
-   */
-  ticketEmoji: z.string().trim().min(1).max(16).nullable().default(null),
-});
+export const gradeRuleSchema = z.preprocess(
+  withTicketCategories,
+  z.object({
+    /** Nom du grade en jeu (« Saisonnier »), comparé sans accents, casse ni emojis. */
+    name: z.string().trim().min(1).max(60),
+    roleId: snowflake.nullable().default(null),
+    /** Bouteilles minimum de la semaine ; en dessous, « quota non fait ». */
+    minimum: z.number().int().min(0).max(1_000_000),
+    /** Bouteilles de la semaine pour être proposé au grade suivant ; null : pas de montée. */
+    promoteAt: z.number().int().min(0).max(1_000_000).nullable(),
+    /** Nom du grade suivant (montée de grade) ; null : aucun. */
+    next: z.string().trim().max(60).nullable().default(null),
+    /** Salaire fixe de la semaine du grade (colonne « Salaire » du tableau de paie). */
+    salary: money.default(0),
+    /** Prime fixe de la semaine. */
+    bonus: money.default(0),
+    /** Prime par recrutement de la semaine (RH…). */
+    perRecruit: money.default(0),
+    /** Prime par bouteille vendue (runners…). */
+    perBottle: money.default(0),
+    /** Part de la colonne « Factures » de la fiche du jeu, en pour cent (vendeurs…). */
+    salesPercent: z.number().min(0).max(100).default(0),
+    /**
+     * Catégories du serveur de l'entreprise où vinbot range le ticket perso à la montée, dans l'ordre :
+     * la première qui a encore de la place (Discord : 50 salons par catégorie) ; vide : il reste.
+     */
+    ticketCategoryIds: ticketCategories,
+    /**
+     * Emoji mis devant le nom du ticket perso à la montée (« 🍷┆albert-dupont ») ; null : celui de la
+     * catégorie, du rôle Discord ou du nom du grade.
+     */
+    ticketEmoji: z.string().trim().min(1).max(16).nullable().default(null),
+  }),
+);
 export type GradeRule = z.infer<typeof gradeRuleSchema>;
 
 /**
@@ -107,22 +125,25 @@ export const staffRulesSchema = z.object({
 export type StaffRules = z.infer<typeof staffRulesSchema>;
 
 /** Demande du site au bot : passer un employé au grade suivant et l'annoncer. */
-export const promotionRequestSchema = z.object({
-  discordId: snowflake,
-  /** Rôles de grade à retirer (l'ancien grade). */
-  removeRoleIds: z.array(snowflake).max(20),
-  addRoleId: snowflake,
-  /** Salon d'annonce ; null : aucune annonce. */
-  channelId: snowflake.nullable(),
-  employeeName: z.string().min(1).max(100),
-  fromGrade: z.string().max(100),
-  toGrade: z.string().min(1).max(100),
-  bottles: z.number().int().min(0),
-  /** Catégorie où ranger le ticket perso ; null : il reste en place. */
-  ticketCategoryId: snowflake.nullable().default(null),
-  /** Emoji mis devant le nom du ticket perso ; null : nom inchangé. */
-  ticketEmoji: z.string().min(1).max(16).nullable().default(null),
-});
+export const promotionRequestSchema = z.preprocess(
+  withTicketCategories,
+  z.object({
+    discordId: snowflake,
+    /** Rôles de grade à retirer (l'ancien grade). */
+    removeRoleIds: z.array(snowflake).max(20),
+    addRoleId: snowflake,
+    /** Salon d'annonce ; null : aucune annonce. */
+    channelId: snowflake.nullable(),
+    employeeName: z.string().min(1).max(100),
+    fromGrade: z.string().max(100),
+    toGrade: z.string().min(1).max(100),
+    bottles: z.number().int().min(0),
+    /** Catégories où ranger le ticket perso, la première pas pleine ; vide : il reste en place. */
+    ticketCategoryIds: ticketCategories,
+    /** Emoji mis devant le nom du ticket perso ; null : nom inchangé. */
+    ticketEmoji: z.string().min(1).max(16).nullable().default(null),
+  }),
+);
 export type PromotionRequest = z.infer<typeof promotionRequestSchema>;
 
 /** Message posté par vinbot (annonce groupée des montées de grade), découpé à 2000 caractères. */

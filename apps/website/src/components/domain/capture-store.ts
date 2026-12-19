@@ -41,6 +41,8 @@ export async function loadCaptures(week: string): Promise<Blob[]> {
 
 export async function saveCaptures(week: string, files: readonly Blob[]) {
   try {
+    // Stockage « durable » : le navigateur ne vide plus les captures quand il fait de la place.
+    await navigator.storage?.persist?.().catch(() => false);
     await run('readwrite', (store) => store.put([...files], week));
   } catch {
     // Navigateur sans stockage (navigation privée…) : les captures restent pour cette visite.
