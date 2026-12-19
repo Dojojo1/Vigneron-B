@@ -96,8 +96,9 @@ Fait le 2026-12-19 (suite) :
   ligne sur deux, « À verser » en doré.
 - **Salaire fixe par grade** : réglé dans Réglages des grades, copié dans la colonne Salaire du
   tableau de paie à la place de la part employé. **À régler par le propriétaire** pour chaque grade.
-- **Prime du Patron et du Co-Patron** par le barème DOT 2026 (ADR 0011), calculée chaque semaine.
-- **Recrue du jeudi ou après** : quota non exigé, prime entière.
+- **Salaire et prime du Patron et du Co-Patron** par le barème DOT 2026 (ADR 0011), calculés
+  chaque semaine.
+- **Recrue du jeudi ou après** : quota non exigé ; prime entière si elle s'est mise en service.
 - **Onglet « À verser »** (Comptabilité) : salaire + prime, nom et montant copiés d'un clic, case
   « Versé » enregistrée sur le site ; rang « - » sur la fiche = démission à 0 %.
 - **Captures gardées après F5** (navigateur seulement).

@@ -68,24 +68,54 @@ export interface ProfitInput {
   income: number;
   /** Onglet « Dépenses déductibles », déjà à la part de chaque catégorie. */
   expenses: number;
-  /** Salaires fixes des employés de la semaine (sans les primes). */
+  /** Salaires fixes des autres employés de la semaine (sans les primes ni la direction). */
   salaries: number;
+  /** Nombre de Patrons et de Co-Patrons payés cette semaine. */
+  leaders: { patron: number; copatron: number };
 }
 
+/**
+ * Le salaire du Patron (« salaire max patron ») et du Co-Patron (« salaire max employé ») dépend de
+ * la tranche, mais il est lui-même déduit du bénéfice. On retient la tranche la plus haute qui tient
+ * encore une fois leurs salaires déduits.
+ */
 export function weekProfit(input: ProfitInput) {
   const revenue = input.employeeRevenue + input.income;
-  const deductible = Math.min(DEDUCTIBLE_CAP, input.expenses + input.salaries);
-  const profit = revenue - deductible;
-  const row = bracketOf(profit);
+  const settle = (row: TaxBracket | null) => {
+    const leaderSalaries = {
+      patron: row?.salaryBoss ?? 0,
+      copatron: row?.salaryEmployee ?? 0,
+    };
+    const salaries =
+      input.salaries +
+      input.leaders.patron * leaderSalaries.patron +
+      input.leaders.copatron * leaderSalaries.copatron;
+    const total = input.expenses + salaries;
+    const deductible = Math.min(DEDUCTIBLE_CAP, total);
+    return { leaderSalaries, salaries, deductible, capped: total > DEDUCTIBLE_CAP };
+  };
+  let chosen: TaxBracket | null = null;
+  for (const row of [...TAX_BRACKETS].reverse()) {
+    const reached = bracketOf(revenue - settle(row).deductible);
+    if (reached && reached.from >= row.from) {
+      chosen = row;
+      break;
+    }
+  }
+  const settled = settle(chosen);
   return {
-    ...input,
+    employeeRevenue: input.employeeRevenue,
+    income: input.income,
+    expenses: input.expenses,
     revenue,
-    deductible,
-    capped: input.expenses + input.salaries > DEDUCTIBLE_CAP,
-    profit,
-    bracket: row,
-    /** Prime du Patron : « Prime max patron » ; du Co-Patron : « Prime max employé ». */
-    primes: { patron: row?.primeBoss ?? 0, copatron: row?.primeEmployee ?? 0 },
+    salaries: settled.salaries,
+    deductible: settled.deductible,
+    capped: settled.capped,
+    profit: revenue - settled.deductible,
+    bracket: chosen,
+    /** Patron : salaire et prime « max patron » ; Co-Patron : « max employé ». */
+    leaderSalaries: settled.leaderSalaries,
+    primes: { patron: chosen?.primeBoss ?? 0, copatron: chosen?.primeEmployee ?? 0 },
   };
 }
 export type WeekProfit = ReturnType<typeof weekProfit>;

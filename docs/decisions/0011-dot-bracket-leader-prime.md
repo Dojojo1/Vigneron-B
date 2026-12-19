@@ -19,9 +19,12 @@ du Patron et du Co-Patron à la main en fin de semaine.
   - déductible : onglet « Dépenses déductibles » de la Déclaration, à la part de sa catégorie
     (dons 30 %, paniers repas 50 %, réinsertion 75 %), + salaire fixe de chaque employé (Réglages
     des grades), sans les primes ; le tout plafonné à 2 000 000 $.
-- Le **Patron** reçoit la « prime max patron » de la tranche, le **Co-Patron** (compté comme
-  employé) la « prime max employé ». Elle remplace leur prime de grade, sans condition de quota ;
-  corrections et départ (0 %) s'appliquent comme pour tous. Sous 100 $ de bénéfice : pas de prime.
+- Le **Patron** reçoit le salaire et la prime « max patron » de la tranche, le **Co-Patron**
+  (compté comme employé) ceux « max employé » (décision du propriétaire, 2026-12-19). Ils remplacent
+  le salaire fixe et la prime de leur grade, sans condition de quota ; corrections et départ (0 %)
+  s'appliquent comme pour tous. Sous 100 $ de bénéfice : ni salaire ni prime du barème.
+- Leur salaire dépend de la tranche mais il est lui-même déduit du bénéfice : le site retient la
+  **tranche la plus haute qui tient encore une fois leurs salaires déduits** (testé).
 - Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans un cadre de la page :
   il suit la fiche et la Déclaration collées pour la semaine.
 - La lecture de la Déclaration enregistrée passe par `server/staff/declaration-store.ts`, partagé
@@ -30,5 +33,4 @@ du Patron et du Co-Patron à la main en fin de semaine.
 ## Conséquences
 
 - La prime n'est juste qu'une fois la fiche du jeu et le relevé de la semaine collés.
-- Le salaire du Patron et du Co-Patron reste celui de leur grade : le « salaire max » du barème
-  n'est pas appliqué.
+- Le salaire fixe réglé pour les grades Patron et Co-Patron n'est plus utilisé.

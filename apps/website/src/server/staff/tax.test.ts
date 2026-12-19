@@ -27,6 +27,7 @@ describe('DOT 2026 brackets', () => {
       income: 50_000,
       expenses: 40_000,
       salaries: 60_000,
+      leaders: { patron: 0, copatron: 0 },
     });
     expect(result).toMatchObject({
       revenue: 350_000,
@@ -43,10 +44,37 @@ describe('DOT 2026 brackets', () => {
       income: 0,
       expenses: 2_500_000,
       salaries: 0,
+      leaders: { patron: 0, copatron: 0 },
     });
     expect(big).toMatchObject({ deductible: 2_000_000, capped: true, profit: 1_000_000 });
     expect(big.primes).toEqual({ patron: 50_000, copatron: 47_500 });
-    const loss = weekProfit({ employeeRevenue: 0, income: 0, expenses: 5_000, salaries: 0 });
+    const loss = weekProfit({
+      employeeRevenue: 0,
+      income: 0,
+      expenses: 5_000,
+      salaries: 0,
+      leaders: { patron: 1, copatron: 0 },
+    });
     expect(loss.primes).toEqual({ patron: 0, copatron: 0 });
+  });
+
+  it('pays the Patron and the Co-Patron the bracket salary, deducted before the bracket is set', () => {
+    // 24 % donnerait 70 000 + 65 000 de salaires : bénéfice 115 000, trop bas pour 24 %.
+    // 20 % : 60 000 + 55 000 de salaires, bénéfice 135 000, qui reste bien dans 20 %.
+    const result = weekProfit({
+      employeeRevenue: 300_000,
+      income: 50_000,
+      expenses: 40_000,
+      salaries: 60_000,
+      leaders: { patron: 1, copatron: 1 },
+    });
+    expect(result).toMatchObject({
+      salaries: 175_000,
+      deductible: 215_000,
+      profit: 135_000,
+      bracket: { rate: 20 },
+      leaderSalaries: { patron: 60_000, copatron: 55_000 },
+      primes: { patron: 30_000, copatron: 27_500 },
+    });
   });
 });

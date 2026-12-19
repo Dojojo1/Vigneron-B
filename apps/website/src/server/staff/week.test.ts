@@ -210,7 +210,7 @@ describe('staff week', () => {
         employee('1', [SEASONAL], { hiredAt: at('2026-12-16T22:59:00Z') }),
         // Jeudi 00:00 à Bruxelles : quota non exigé, prime entière (20 000 + 10 × 10).
         employee('2', [SEASONAL], { hiredAt: at('2026-12-16T23:00:00Z') }),
-        // Recruté samedi sans prise de service : pas d'averto non plus.
+        // Recruté samedi sans prise de service : pas d'averto, mais pas de prime (pas pu run).
         employee('3', [SEASONAL], { hiredAt: at('2026-12-19T15:00:00Z') }),
         // Recruté jeudi, quota fait : « Quota fait », comme tout le monde.
         employee('4', [SEASONAL], { hiredAt: at('2026-12-17T09:00:00Z') }),
@@ -226,7 +226,7 @@ describe('staff week', () => {
     );
     expect(rows['1']).toMatchObject({ status: 'missed', bonus: { computed: 0 } });
     expect(rows['2']).toMatchObject({ status: 'new-hire', bonus: { computed: 20100 } });
-    expect(rows['3']).toMatchObject({ status: 'new-hire', bonus: { computed: 20000 } });
+    expect(rows['3']).toMatchObject({ status: 'new-hire', bonus: { computed: 0 } });
     expect(rows['4']).toMatchObject({ status: 'done', bonus: { computed: 21500 } });
   });
 

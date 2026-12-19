@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Barème DOT : le Patron et le Co-Patron reçoivent aussi le **salaire max** de la tranche (patron /
+  employé), déduit du bénéfice ; le site retient la tranche la plus haute qui tient une fois ces
+  salaires déduits. Recrue du jeudi ou après **sans prise de service** : pas d'averto, mais pas de
+  prime.
 - Comptabilité : **prime du Patron et du Co-Patron calculée par le barème DOT 2026** (ADR 0011).
   Bénéfice de la semaine = CA brut (fiche du jeu + factures et encaissements de la Déclaration) −
   déductible (dépenses déductibles à la part de leur catégorie + salaires fixes, plafond 2 000 000 $).

@@ -584,18 +584,25 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       '2026-12-14',
       new Date('2026-12-19T12:00:00+01:00'),
     );
-    // CA brut 300 000 + 50 000 ; déductible 20 000 + 20 000 + 30 000 de salaire : bénéfice 280 000.
+    // CA brut 300 000 + 50 000. Déductible : 20 000 + 20 000 (paniers à 50 %) + 30 000 de salaire,
+    // + le salaire du barème du Patron et du Co-Patron. À 24 % (70 000 + 65 000) le bénéfice
+    // tomberait à 145 000 : on retient 20 % (60 000 + 55 000), bénéfice 165 000.
     expect(page.profit).toMatchObject({
       revenue: 350000,
       expenses: 40000,
-      salaries: 30000,
-      profit: 280000,
-      primes: { patron: 35000, copatron: 32500 },
+      salaries: 145000,
+      profit: 165000,
+      bracket: { rate: 20 },
+      primes: { patron: 30000, copatron: 27500 },
     });
     const prime = (gameId: string) => page.bonuses.find((row) => row.gameId === gameId)?.total;
-    expect(prime('900301')).toBe(35000);
-    expect(prime('900302')).toBe(32500);
+    expect(prime('900301')).toBe(30000);
+    expect(prime('900302')).toBe(27500);
     expect(prime('900303')).toBe(0);
+    const pay = (name: string) => page.sheet.lines.find((line) => line.name === name);
+    expect(pay('Nora Vale')).toMatchObject({ salary: 60000, pay: 90000 });
+    expect(pay('Milo Hart')).toMatchObject({ salary: 55000, pay: 82500 });
+    expect(pay('Léo Test')).toMatchObject({ salary: 30000 });
   });
 
   it('asks vinbot to flag a recent departure in the ticket, never an old one', async () => {

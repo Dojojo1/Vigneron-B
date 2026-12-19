@@ -402,7 +402,7 @@ export function QuotasPage({
         <p className="form-note">
           {missed.length} employé{missed.length > 1 ? 's' : ''} sans quota fait. Sans prise de
           service dans la semaine, le quota est compté comme non fait. Recruté le jeudi ou après :
-          quota non exigé et prime entière.
+          quota non exigé (pas d’averto), prime entière s’il s’est mis en service, sinon rien.
         </p>
         <div className="table-wrap">
           <table className="history-table staff-table">
@@ -1073,7 +1073,7 @@ export function AccountingPage({
               ['Factures & encaissements', money(data.profit.income)],
               ['CA brut', money(data.profit.revenue)],
               ['Dépenses déductibles', money(data.profit.expenses)],
-              ['Salaires fixes', money(data.profit.salaries)],
+              ['Salaires (direction comprise)', money(data.profit.salaries)],
               [
                 data.profit.capped ? 'Total déductible (plafond 2 000 000 $)' : 'Total déductible',
                 money(data.profit.deductible),
@@ -1085,8 +1085,14 @@ export function AccountingPage({
                   ? `${money(data.profit.bracket.from)} → ${money(data.profit.bracket.to)} · ${data.profit.bracket.rate} %`
                   : 'sous 100 $ : pas de prime',
               ],
-              ['Prime du Patron', money(data.profit.primes.patron)],
-              ['Prime du Co-Patron', money(data.profit.primes.copatron)],
+              [
+                'Patron : salaire + prime',
+                `${money(data.profit.leaderSalaries.patron)} + ${money(data.profit.primes.patron)}`,
+              ],
+              [
+                'Co-Patron : salaire + prime',
+                `${money(data.profit.leaderSalaries.copatron)} + ${money(data.profit.primes.copatron)}`,
+              ],
             ] as const
           ).map(([label, value]) => (
             <div key={label}>
@@ -1099,8 +1105,10 @@ export function AccountingPage({
           Bénéfice = CA brut − dépenses déductibles. CA brut : colonne « Total entreprise » de la
           fiche du jeu + « Factures & encaissements » de la Déclaration. Déductible : onglet «
           Dépenses déductibles » de la Déclaration (à la part de sa catégorie) + salaire fixe de
-          chaque employé, sans les primes. Le Patron reçoit la « prime max patron », le Co-Patron la
-          « prime max employé ». Le calcul suit la fiche et la Déclaration collées pour la semaine.
+          chaque employé, sans les primes. Le Patron reçoit le salaire et la prime « max patron » de
+          la tranche, le Co-Patron ceux « max employé ». Leur salaire étant lui-même déduit, le site
+          retient la tranche la plus haute qui tient une fois ces salaires déduits. Le calcul suit
+          la fiche et la Déclaration collées pour la semaine.
         </p>
       </section>
 

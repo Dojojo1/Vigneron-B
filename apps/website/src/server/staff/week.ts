@@ -34,7 +34,7 @@ export interface WeekLog {
 /**
  * « partial » : au moins 85 % du minimum, prime à moitié. « left » : parti pendant la semaine
  * (démission ou renvoi), quota et prime à 0 %. « new-hire » : recruté le jeudi ou après sans quota
- * fait : quota non exigé (pas d'averto), prime entière.
+ * fait : quota non exigé (pas d'averto), prime entière s'il s'est mis en service, sinon rien.
  */
 export type QuotaStatus = 'done' | 'partial' | 'missed' | 'no-service' | 'left' | 'new-hire';
 
@@ -207,7 +207,13 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
           bottles * grade.perBottle +
           (sales * grade.salesPercent) / 100
         : 0;
-      const share = status === 'done' || status === 'new-hire' ? 1 : status === 'partial' ? 0.5 : 0;
+      // Recrue du jeudi ou après : prime entière seulement si elle s'est mise en service.
+      const share =
+        status === 'done' || (status === 'new-hire' && serviceTaken)
+          ? 1
+          : status === 'partial'
+            ? 0.5
+            : 0;
       const computed = Math.round(full * share);
       const adjustment = input.adjustments.get(employee.gameId) ?? 0;
       return {

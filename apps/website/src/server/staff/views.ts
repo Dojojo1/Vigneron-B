@@ -127,7 +127,8 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     (row.gradeIndex !== null ? rules.grades[row.gradeIndex]?.name : null) ??
     gameGrades.get(row.gameId) ??
     null;
-  const salaryOf = (grade: string | null) => {
+  const gradeSalary = (grade: string | null) => {
+    if (leaderOf(grade)) return 0;
     const index = findGrade(rules, grade);
     return index === null ? 0 : (rules.grades[index]?.salary ?? 0);
   };
@@ -139,8 +140,13 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     sheet.rows,
     measured.map((row) => ({ ...row, grade: gradeOf(row) })),
     undefined,
-    salaryOf,
+    gradeSalary,
   );
+  const leaders = { patron: 0, copatron: 0 };
+  for (const line of preview) {
+    const leader = leaderOf(line.rank || null);
+    if (leader && line.status !== 'left') leaders[leader] += 1;
+  }
   const profit = weekProfit({
     employeeRevenue: sheet.rows.reduce((total, row) => total + row.company, 0),
     income: kept
@@ -152,7 +158,13 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
         .reduce((total, line) => total + Math.abs(line.amount) * deductibleShare(line.category), 0),
     ),
     salaries: preview.reduce((total, line) => total + line.salary, 0),
+    leaders,
   });
+  // Patron et Co-Patron : salaire du barème ; les autres : salaire fixe de leur grade.
+  const salaryOf = (grade: string | null) => {
+    const leader = leaderOf(grade);
+    return leader ? profit.leaderSalaries[leader] : gradeSalary(grade);
+  };
   const rows = measured.map((row): EmployeeWeek => {
     const leader = leaderOf(gradeOf(row));
     if (!leader || row.status === 'left') return row;

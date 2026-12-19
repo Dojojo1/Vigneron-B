@@ -30,7 +30,7 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   primes : fixe, par bouteille, par recrutement, et % de la colonne « Factures » de la fiche du jeu.
   Prime entière si le minimum est atteint, moitié à partir de 85 %, rien en dessous ni pour un
   départ. Recrue du jeudi ou après (jeudi 00:00 à Bruxelles) : quota non exigé, prime entière
-  (2026-12-19). Plus le salon d'annonce. Corrections de prime par semaine dans `BonusAdjustment`.
+  si elle s'est mise en service, sinon rien (2026-12-19). Plus le salon d'annonce. Corrections de prime par semaine dans `BonusAdjustment`.
 - **Fiche de compta du jeu** : collée sur la page Comptabilité (réglage `accountingSheet:<semaine>`,
   sans les heures). Le site y ajoute quota, prime, correction et montant à verser, ajoute à la fin les
   employés absents de la fiche, et rend le tout à copier dans l'ordre du tableau de paie du propriétaire (Salarié, Grade, Facture,
