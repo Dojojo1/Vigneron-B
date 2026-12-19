@@ -33,9 +33,13 @@ export interface WeekLog {
 
 /**
  * « partial » : au moins 85 % du minimum, prime à moitié. « left » : parti pendant la semaine
- * (démission ou renvoi), quota et prime à 0 %.
+ * (démission ou renvoi), quota et prime à 0 %. « new-hire » : recruté le jeudi ou après sans quota
+ * fait : quota non exigé (pas d'averto), prime entière.
  */
-export type QuotaStatus = 'done' | 'partial' | 'missed' | 'no-service' | 'left';
+export type QuotaStatus = 'done' | 'partial' | 'missed' | 'no-service' | 'left' | 'new-hire';
+
+/** Recruté à partir du jeudi 00:00 (heure de Bruxelles) : quota non exigé cette semaine-là. */
+const LATE_HIRE_MS = 3 * 24 * 3600 * 1000;
 
 /** Part du minimum qui donne la moitié de la prime. */
 export const PARTIAL_QUOTA = 0.85;
@@ -161,15 +165,23 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
         employee.leftAt !== null &&
         employee.leftAt >= input.start &&
         employee.leftAt < input.end;
+      // Lundi 00:00 + 3 jours = jeudi 00:00 : le changement d'heure tombe toujours un dimanche.
+      const lateHire =
+        employee.hiredAt !== null &&
+        employee.hiredAt.getTime() >= input.start.getTime() + LATE_HIRE_MS &&
+        employee.hiredAt < input.end;
+      const measured: QuotaStatus = !serviceTaken
+        ? 'no-service'
+        : bottles >= minimum
+          ? 'done'
+          : bottles >= minimum * PARTIAL_QUOTA
+            ? 'partial'
+            : 'missed';
       const status: QuotaStatus = left
         ? 'left'
-        : !serviceTaken
-          ? 'no-service'
-          : bottles >= minimum
-            ? 'done'
-            : bottles >= minimum * PARTIAL_QUOTA
-              ? 'partial'
-              : 'missed';
+        : lateHire && measured !== 'done'
+          ? 'new-hire'
+          : measured;
       const next = grade?.next ? findGrade(rules, grade.next) : null;
       const promoteTo =
         grade &&
@@ -180,7 +192,8 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
         next !== gradeIndex
           ? next
           : null;
-      // Prime du grade : entière si le quota est fait, moitié à 85 %, rien sinon ni pour un départ.
+      // Prime du grade : entière si le quota est fait (ou recruté jeudi ou après), moitié à 85 %,
+      // rien sinon ni pour un départ.
       const sales = input.sales?.get(employee.gameId) ?? 0;
       const full = grade
         ? grade.bonus +
@@ -188,7 +201,8 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
           bottles * grade.perBottle +
           (sales * grade.salesPercent) / 100
         : 0;
-      const computed = Math.round(full * (status === 'done' ? 1 : status === 'partial' ? 0.5 : 0));
+      const share = status === 'done' || status === 'new-hire' ? 1 : status === 'partial' ? 0.5 : 0;
+      const computed = Math.round(full * share);
       const adjustment = input.adjustments.get(employee.gameId) ?? 0;
       return {
         gameId: employee.gameId,

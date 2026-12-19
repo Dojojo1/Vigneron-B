@@ -200,6 +200,36 @@ describe('staff week', () => {
     });
   });
 
+  it('does not require the quota from someone hired on Thursday or later, and pays the prime', () => {
+    const service = (id: string) => log('service-start', id, '2026-12-18T10:00:00Z');
+    const sale = (id: string) =>
+      log('wine-sale', id, '2026-12-18T11:00:00Z', { quantity: 10, amount: 100 });
+    const rows = week(
+      [
+        // Mercredi 23:59 à Bruxelles : le quota compte encore.
+        employee('1', [SEASONAL], { hiredAt: at('2026-12-16T22:59:00Z') }),
+        // Jeudi 00:00 à Bruxelles : quota non exigé, prime entière (20 000 + 10 × 10).
+        employee('2', [SEASONAL], { hiredAt: at('2026-12-16T23:00:00Z') }),
+        // Recruté samedi sans prise de service : pas d'averto non plus.
+        employee('3', [SEASONAL], { hiredAt: at('2026-12-19T15:00:00Z') }),
+        // Recruté jeudi, quota fait : « Quota fait », comme tout le monde.
+        employee('4', [SEASONAL], { hiredAt: at('2026-12-17T09:00:00Z') }),
+      ],
+      [
+        service('1'),
+        sale('1'),
+        service('2'),
+        sale('2'),
+        service('4'),
+        log('wine-sale', '4', '2026-12-18T11:00:00Z', { quantity: 150, amount: 1500 }),
+      ],
+    );
+    expect(rows['1']).toMatchObject({ status: 'missed', bonus: { computed: 0 } });
+    expect(rows['2']).toMatchObject({ status: 'new-hire', bonus: { computed: 20100 } });
+    expect(rows['3']).toMatchObject({ status: 'new-hire', bonus: { computed: 20000 } });
+    expect(rows['4']).toMatchObject({ status: 'done', bonus: { computed: 21500 } });
+  });
+
   it('pays each grade its own prime and the RH their recruitments', () => {
     const rh = staffRulesSchema.parse({
       grades: [

@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Quotas : **recrue du jeudi ou après** (jeudi 00:00, heure de Bruxelles, d'après le log de
+  recrutement). Sans quota fait, ou sans prise de service, elle n'est pas « Quota non fait » (pas
+  d'averto) mais « Recrue jeudi ou après », avec sa prime entière. Quota fait : « Quota fait »
+  comme tout le monde. Testé (mercredi 23:59 compte encore, jeudi 00:00 non).
 - Comptabilité : **« À verser » = salaire + prime**, et nouvel onglet **« À verser »** pour les
   versements faits à la main dans le jeu : seulement ceux qui ont quelque chose à recevoir, trois
   colonnes (nom, montant, case « Versé »). Un clic copie le nom ou le montant (chiffres seuls) ; la

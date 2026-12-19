@@ -320,6 +320,7 @@ const STATUS = {
   partial: { label: 'Quota à 85 % · prime 50 %', className: 'badge wait' },
   'no-service': { label: 'Pas de service', className: 'badge wait' },
   left: { label: 'Démission · 0 %', className: 'badge wait' },
+  'new-hire': { label: 'Recrue jeudi ou après', className: 'badge done' },
 } as const;
 
 export function QuotasPage({
@@ -335,7 +336,7 @@ export function QuotasPage({
   const { viewer } = useShell();
   const submit = useSubmit();
   const [busy, setBusy] = useState<string | null>(null);
-  const missed = data.rows.filter((row) => row.status !== 'done');
+  const missed = data.rows.filter((row) => row.status !== 'done' && row.status !== 'new-hire');
   const proposals = data.rows.filter((row) => row.promoteTo !== null);
   return (
     <>
@@ -400,7 +401,8 @@ export function QuotasPage({
         <h2>Employés</h2>
         <p className="form-note">
           {missed.length} employé{missed.length > 1 ? 's' : ''} sans quota fait. Sans prise de
-          service dans la semaine, le quota est compté comme non fait.
+          service dans la semaine, le quota est compté comme non fait. Recruté le jeudi ou après :
+          quota non exigé et prime entière.
         </p>
         <div className="table-wrap">
           <table className="history-table staff-table">
