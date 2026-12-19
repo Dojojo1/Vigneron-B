@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Employés : un employé supprimé du site ne revient que par un nouveau log du jeu, jamais par la relecture
+  de l'historique (faite une fois au démarrage du site quand la lecture change).
 - Employés : le nom et le grade suivent toujours le log le plus récent (dates `seenAt`, `gradeAt`) ; un
   recrutement remet le grade à « Employé » ; « a été wipe et ne fait plus partie de l'entreprise »
   compte comme un départ ; textes mal encodés par le jeu réparés (« EmployÃƒÂ© »). Recalcul

@@ -419,4 +419,31 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       gameGrade: 'Vendeur',
     });
   });
+
+  it('never brings back a deleted employee from old logs, only from a new one', async () => {
+    const grade = entry(
+      'recruitment',
+      'Modification du grade de Milo Hart: Vendeur',
+      { ...boss, ...recruit },
+      '2026-12-10T09:00:00+01:00',
+    );
+    await store.storeGameLogs(prisma, [grade]);
+    await prisma.employee.delete({ where: { gameId: '900102' } });
+    // Ancien log renvoyé, puis relecture de l'historique : il ne revient pas.
+    await store.storeGameLogs(prisma, [grade]);
+    await prisma.gameLog.update({ where: { sourceId: grade.sourceId }, data: { details: {} } });
+    await prisma.setting.update({ where: { key: 'gameLogParser' }, data: { value: 3 } });
+    await store.refreshStoredLogs(prisma);
+    expect(await prisma.employee.findUnique({ where: { gameId: '900102' } })).toBeNull();
+    // Un nouveau log le recrée.
+    await store.storeGameLogs(prisma, [
+      entry(
+        'service',
+        'prise de service (Vigneron)',
+        { playerId: '900102', playerCharacter: 'Milo Hart', jobName: 'Vigneron' },
+        '2026-12-19T10:00:00+01:00',
+      ),
+    ]);
+    expect(await prisma.employee.findUnique({ where: { gameId: '900102' } })).not.toBeNull();
+  });
 });

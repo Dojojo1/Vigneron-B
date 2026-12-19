@@ -157,7 +157,7 @@ async function reparseIfNeeded(tx: Transaction) {
   }
   // Les employés profitent aussi de la nouvelle lecture (un départ mal lu, par exemple).
   changed.sort((a, b) => a.at.getTime() - b.at.getTime());
-  for (const { parsed, at } of changed) await applyToEmployees(tx, parsed, at);
+  for (const { parsed, at } of changed) await applyToEmployees(tx, parsed, at, false);
   await rebuildIdentityAndGrades(tx);
   await tx.setting.upsert({
     where: { key: PARSER_KEY },
@@ -217,11 +217,12 @@ async function employeesByName(tx: Transaction) {
  * Crée l'employé s'il manque et complète ce que le log apprend (nom, compte Discord, pseudo). Un log
  * plus ancien que le dernier pris en compte (`seenAt`) ne remplace pas ces informations.
  */
-async function remember(
+async function rememberPerson(
   tx: Transaction,
   who: GamePerson,
   at: Date,
   extra: Prisma.EmployeeUpdateInput = {},
+  create = true,
 ) {
   if (!who.gameId || !who.name) return;
   const current = await tx.employee.findUnique({
@@ -235,6 +236,8 @@ async function remember(
     seenAt: at,
   };
   if (!current) {
+    // Relecture de l'historique : un employé supprimé du site ne revient que par un nouveau log.
+    if (!create) return;
     await tx.employee.create({
       data: {
         ...(extra as Omit<Prisma.EmployeeCreateInput, 'gameId' | 'name'>),
@@ -258,10 +261,12 @@ async function gradeUpdate(tx: Transaction, gameId: string | null, grade: string
   return current?.gradeAt && current.gradeAt > at ? {} : { gameGrade: grade, gradeAt: at };
 }
 
-async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date) {
+async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date, create = true) {
+  const remember = (who: GamePerson, when: Date, extra: Prisma.EmployeeUpdateInput = {}) =>
+    rememberPerson(tx, who, when, extra, create);
   switch (parsed.kind) {
     case 'hire': {
-      await remember(tx, parsed.actor, at);
+      await remember(parsed.actor, at);
       const current = parsed.target.gameId
         ? await tx.employee.findUnique({ where: { gameId: parsed.target.gameId } })
         : null;
@@ -269,7 +274,7 @@ async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date
       // récent (historique rattrapé après coup).
       if (current?.hiredAt && current.hiredAt > at) return;
       if (current?.leftAt && current.leftAt > at) return;
-      await remember(tx, parsed.target, at, {
+      await remember(parsed.target, at, {
         hiredAt: at,
         leftAt: null,
         active: true,
@@ -280,29 +285,28 @@ async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date
       return;
     }
     case 'grade':
-      await remember(tx, parsed.actor, at);
+      await remember(parsed.actor, at);
       await remember(
-        tx,
         parsed.target,
         at,
         await gradeUpdate(tx, parsed.target.gameId, String(parsed.details.grade), at),
       );
       return;
     case 'fire': {
-      await remember(tx, parsed.actor, at);
+      await remember(parsed.actor, at);
       const current = parsed.target.gameId
         ? await tx.employee.findUnique({ where: { gameId: parsed.target.gameId } })
         : null;
       if (current?.hiredAt && current.hiredAt > at) return;
       if (current?.leftAt && current.leftAt > at) return;
-      await remember(tx, parsed.target, at, { active: false, leftAt: at });
+      await remember(parsed.target, at, { active: false, leftAt: at });
       return;
     }
     case 'service-start':
     case 'service-end':
     case 'invoice':
     case 'transfer':
-      await remember(tx, parsed.actor, at);
+      await remember(parsed.actor, at);
       return;
     default:
       return;
