@@ -42,19 +42,20 @@ bascule commune du nouveau site et du nouveau bot (ADR 0005).
 
 ### Pages
 
-| Page                            | Contenu et actions                                                                                                                                                          | Refaite |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-----: |
-| Tableau de bord                 | Chiffres clés, état du bot, rappels des machines                                                                                                                            |    ☐    |
-| Gestion Blanchiments (dossiers) | Ajouter, compléter, terminer, mettre en attente, avancement, annuler un dossier ; références courtes par semaine ; clôture de la semaine et archives ; rapprochement coffre |    ☐    |
-| Gestion Machines                | Lancer (5 machines × 200 000, cycle 4 h 45), modifier l’heure, récupérer / annuler la récupération, annuler ; confirmées par le bot                                         |    ☐    |
-| Véhicule tombola                | Fiche de tombola, ajouter un véhicule, achat, paiements (un / tous / remise à zéro), suppression véhicule et semaine ; catalogue des véhicules                              |    ☐    |
-| Historique                      | Mouvements du domaine, archives hebdomadaires importées de Google Sheets (import toujours utilisé)                                                                          |    ☐    |
-| Statistiques                    | Totaux, historique déclaré de l’entreprise, totaux par semaine et par mois                                                                                                  |    ☐    |
-| Classements                     | Lancements de la semaine et du domaine                                                                                                                                      |    ☐    |
-| Journal permanent               | Toutes les actions, impossible à modifier ou supprimer ; filtres et détail                                                                                                  |    ☐    |
-| Logs                            | Journaux du coffre relayés par le bot, exclusions                                                                                                                           |    ☐    |
-| Équipe                          | Membres et photos                                                                                                                                                           |    ☐    |
-| Conseil des Accès               | Droits, accès individuels, historique de l’entreprise, état de la liaison avec le bot                                                                                       |    ☐    |
+| Page                                                             | Contenu et actions                                                                                                                                                          | Refaite |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-----: |
+| Tableau de bord                                                  | Chiffres clés, état du bot, rappels des machines                                                                                                                            |    ☐    |
+| Gestion Blanchiments (dossiers)                                  | Ajouter, compléter, terminer, mettre en attente, avancement, annuler un dossier ; références courtes par semaine ; clôture de la semaine et archives ; rapprochement coffre |    ☐    |
+| Gestion Machines                                                 | Lancer (5 machines × 200 000, cycle 4 h 45), modifier l’heure, récupérer / annuler la récupération, annuler ; confirmées par le bot                                         |    ☐    |
+| Véhicule tombola                                                 | Fiche de tombola, ajouter un véhicule, achat, paiements (un / tous / remise à zéro), suppression véhicule et semaine ; catalogue des véhicules                              |    ☐    |
+| Historique                                                       | Mouvements du domaine, archives hebdomadaires importées de Google Sheets (import toujours utilisé)                                                                          |    ☐    |
+| Statistiques                                                     | Totaux, historique déclaré de l’entreprise, totaux par semaine et par mois                                                                                                  |    ☐    |
+| Classements                                                      | Lancements de la semaine et du domaine                                                                                                                                      |    ☐    |
+| Journal permanent                                                | Toutes les actions, impossible à modifier ou supprimer ; filtres et détail                                                                                                  |    ☐    |
+| Logs                                                             | Journaux du coffre relayés par le bot, exclusions                                                                                                                           |    ☐    |
+| Équipe                                                           | Membres et photos                                                                                                                                                           |    ☐    |
+| Conseil des Accès                                                | Droits, accès individuels, historique de l’entreprise, état de la liaison avec le bot                                                                                       |    ☐    |
+| Employés, Quotas & grades, Recrutements, Comptabilité (ADR 0008) | Logs du jeu relayés par vinbot, liste des employés, quotas, montées de grade par le bot, primes                                                                             |    ☐    |
 
 ### Nouveau bot Discord (remplace `bot_blanchiment`, ADR 0005)
 

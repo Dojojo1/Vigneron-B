@@ -20,6 +20,7 @@ import '@/styles/heritage/heritage-button-motion.css';
 import '@/styles/heritage/light-mode.css';
 import '@/styles/heritage-motion.css';
 import '@/styles/site.css';
+import '@/styles/staff.css';
 
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';

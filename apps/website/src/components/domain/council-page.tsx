@@ -38,6 +38,10 @@ const PAGE_ICONS: Record<string, IconName> = {
   journal: 'sales',
   logs: 'history',
   team: 'team',
+  staff: 'team',
+  quotas: 'gain',
+  recruitment: 'team',
+  accounting: 'funds',
 };
 const DESCRIPTIONS: Record<string, string> = {
   overview: 'Vue générale du domaine',
@@ -49,9 +53,14 @@ const DESCRIPTIONS: Record<string, string> = {
   journal: 'Registre des actions',
   logs: 'Logs du coffre envoyés par le bot',
   team: 'Les membres du domaine',
+  staff: 'Liste des employés et leurs comptes',
+  quotas: 'Quotas de la semaine et montées de grade',
+  recruitment: 'Recrutements et recruteurs',
+  accounting: 'Ventes, factures, transferts et primes',
 };
 const GENERAL = ['overview', 'sales', 'machines', 'tombola'];
 const TRACKING = ['history', 'stats', 'journal', 'logs'];
+const STAFF = ['staff', 'quotas', 'recruitment', 'accounting'];
 
 /** « ✦ · Nom » : le symbole du rôle à part (static/access-council.js, `roleHeading`). */
 function RoleHeading({ name }: { name: string }) {
@@ -156,9 +165,17 @@ function RolesAndPermissions({ data, actions }: { data: CouncilData; actions: Co
       pages: pages.filter((page) => TRACKING.includes(page.id)),
     },
     {
+      title: 'Personnel & comptes',
+      symbol: 'funds',
+      pages: pages.filter((page) => STAFF.includes(page.id)),
+    },
+    {
       title: 'Autres accès',
       symbol: 'team',
-      pages: pages.filter((page) => !GENERAL.includes(page.id) && !TRACKING.includes(page.id)),
+      pages: pages.filter(
+        (page) =>
+          !GENERAL.includes(page.id) && !TRACKING.includes(page.id) && !STAFF.includes(page.id),
+      ),
     },
   ];
 

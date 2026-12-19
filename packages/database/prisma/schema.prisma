@@ -479,6 +479,10 @@ model Employee {
   leftAt        DateTime?
   active        Boolean   @default(true)
   note          String?
+  /// Rôles du compte Discord sur le serveur Vigneron (grade), copiés à chaque synchronisation du bot.
+  discordRoles  String[]  @default([])
+  /// Présent sur le serveur Vigneron à la dernière synchronisation ; null : jamais vérifié.
+  onServer      Boolean?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

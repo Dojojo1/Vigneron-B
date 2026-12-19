@@ -16,6 +16,19 @@ import { SalesPage } from '@/components/domain/sales-page';
 import { StatsPage } from '@/components/domain/stats-page';
 import { TeamPage } from '@/components/domain/team-page';
 import { TombolaPage } from '@/components/domain/tombola-page';
+import {
+  AccountingPage,
+  QuotasPage,
+  RecruitmentPage,
+  StaffPage,
+} from '@/components/domain/staff-pages';
+import { accountingPage, quotasPage, recruitmentPage, staffListPage } from '@/server/staff/views';
+import {
+  promoteEmployee,
+  saveBonusAdjustment,
+  saveEmployee,
+  saveStaffRules,
+} from '../staff-actions';
 import { listSiteMembers } from '@/server/auth-store';
 import { memberAvatarUrl } from '@/server/avatars';
 import { memberName } from '@/server/identity';
@@ -173,6 +186,25 @@ async function content(
         />
       );
     }
+    case 'staff':
+      return <StaffPage data={await staffListPage(db)} save={saveEmployee} />;
+    case 'quotas':
+      return (
+        <QuotasPage
+          data={await quotasPage(db, one(search.week))}
+          promote={promoteEmployee}
+          saveRules={saveStaffRules}
+        />
+      );
+    case 'recruitment':
+      return <RecruitmentPage data={await recruitmentPage(db, one(search.week))} />;
+    case 'accounting':
+      return (
+        <AccountingPage
+          data={await accountingPage(db, one(search.week))}
+          adjust={saveBonusAdjustment}
+        />
+      );
     case 'logs':
       return <LogsPage data={await coffreLogs(db, readOffset(one(search.offset)))} />;
     case 'council':

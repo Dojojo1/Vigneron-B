@@ -1,0 +1,326 @@
+import 'server-only';
+import { staffRulesSchema, type StaffRules } from '@heritage/contracts';
+import type { Database, Prisma, Transaction } from '@heritage/database';
+
+import {
+  addDays,
+  brusselsDay,
+  brusselsInstant,
+  isoDay,
+  mondayOf,
+  parseIsoDay,
+} from '../domain/time';
+import { staffWeek, type EmployeeWeek, type WeekLog } from './week';
+
+/** Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). */
+
+export const STAFF_RULES_KEY = 'staffRules';
+
+export async function readStaffRules(db: Database | Transaction): Promise<StaffRules> {
+  const row = await db.setting.findUnique({ where: { key: STAFF_RULES_KEY } });
+  const parsed = staffRulesSchema.safeParse(row?.value ?? {});
+  return parsed.success ? parsed.data : staffRulesSchema.parse({});
+}
+
+export async function writeStaffRules(tx: Transaction, rules: StaffRules) {
+  const value = staffRulesSchema.parse(rules) as unknown as Prisma.InputJsonObject;
+  await tx.setting.upsert({
+    where: { key: STAFF_RULES_KEY },
+    create: { key: STAFF_RULES_KEY, value },
+    update: { value },
+  });
+}
+
+export interface WeekBounds {
+  key: string;
+  start: Date;
+  end: Date;
+  previous: string;
+  next: string | null;
+}
+
+/** Semaine du lundi demandé (« 2026-12-14 »), sinon la semaine en cours, à Bruxelles. */
+export function weekBounds(requested: string | undefined, now = new Date()): WeekBounds {
+  const current = mondayOf(brusselsDay(now));
+  const asked = parseIsoDay(requested);
+  const monday = asked && mondayOf(asked) <= current ? mondayOf(asked) : current;
+  const start = brusselsInstant(monday, 0, 0)!;
+  const end = brusselsInstant(addDays(monday, 7), 0, 0)!;
+  const following = addDays(monday, 7);
+  return {
+    key: isoDay(monday),
+    start,
+    end,
+    previous: isoDay(addDays(monday, -7)),
+    next: following <= current ? isoDay(following) : null,
+  };
+}
+
+const num = (value: bigint | null) => (value === null ? null : Number(value));
+
+async function weekData(db: Database, week: WeekBounds, now: Date) {
+  const [employees, logs, rules, adjustments] = await Promise.all([
+    db.employee.findMany(),
+    db.gameLog.findMany({
+      where: {
+        eventAt: { gte: week.start, lt: week.end },
+        kind: { in: ['wine-sale', 'invoice', 'hire', 'service-start', 'service-end'] },
+      },
+      select: {
+        kind: true,
+        eventAt: true,
+        actorGameId: true,
+        targetGameId: true,
+        amount: true,
+        quantity: true,
+      },
+    }),
+    readStaffRules(db),
+    db.bonusAdjustment.findMany({ where: { weekStart: week.key } }),
+  ]);
+  const rows = staffWeek({
+    start: week.start,
+    end: week.end,
+    now,
+    employees,
+    logs: logs.map((log): WeekLog => ({ ...log, amount: num(log.amount) })),
+    rules,
+    adjustments: new Map(adjustments.map((row) => [row.gameId, Number(row.amount)])),
+  });
+  return { employees, rows, rules, adjustments };
+}
+
+async function gradeNames(db: Database, rules: StaffRules) {
+  const roles = await db.discordRole.findMany({ select: { id: true, name: true, position: true } });
+  const byId = new Map(roles.map((role) => [role.id, role.name]));
+  return {
+    roles: roles
+      .sort((a, b) => a.position - b.position)
+      .map((role) => ({ id: role.id, name: role.name })),
+    grades: rules.grades.map((grade) => byId.get(grade.roleId) ?? 'Rôle supprimé'),
+  };
+}
+
+export async function staffListPage(db: Database, now = new Date()) {
+  const week = weekBounds(undefined, now);
+  const { employees, rows, rules } = await weekData(db, week, now);
+  const { grades } = await gradeNames(db, rules);
+  const thisWeek = new Map(rows.map((row) => [row.gameId, row]));
+  const names = new Map(employees.map((employee) => [employee.gameId, employee.name]));
+  const lastService = await db.gameLog.groupBy({
+    by: ['actorGameId'],
+    where: { kind: 'service-start' },
+    _max: { eventAt: true },
+  });
+  const lastSeen = new Map(lastService.map((row) => [row.actorGameId, row._max.eventAt]));
+  return {
+    employees: employees
+      .map((employee) => {
+        const week = thisWeek.get(employee.gameId);
+        return {
+          gameId: employee.gameId,
+          name: employee.name,
+          discordId: employee.discordId,
+          playerName: employee.playerName,
+          onServer: employee.onServer,
+          grade: week?.gradeIndex != null ? (grades[week.gradeIndex] ?? null) : null,
+          gameGrade: employee.gameGrade,
+          recruitedBy: employee.recruitedById ? (names.get(employee.recruitedById) ?? null) : null,
+          hiredAt: employee.hiredAt?.getTime() ?? null,
+          leftAt: employee.leftAt?.getTime() ?? null,
+          active: employee.active,
+          note: employee.note,
+          lastService: lastSeen.get(employee.gameId)?.getTime() ?? null,
+          bottles: week?.bottles ?? 0,
+          serviceMs: week?.serviceMs ?? 0,
+        };
+      })
+      .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'fr')),
+  };
+}
+export type StaffListView = Awaited<ReturnType<typeof staffListPage>>;
+
+export async function quotasPage(db: Database, requested: string | undefined, now = new Date()) {
+  const week = weekBounds(requested, now);
+  const { rows, rules } = await weekData(db, week, now);
+  const { roles, grades } = await gradeNames(db, rules);
+  // Ventes dont le vendeur n'a pas été reconnu : à relier à la main.
+  const orphanSales = await db.gameLog.groupBy({
+    by: ['actorName'],
+    where: { kind: 'wine-sale', actorGameId: null, eventAt: { gte: week.start, lt: week.end } },
+    _sum: { quantity: true },
+  });
+  const failedPromotions = await db.botRequest.findMany({
+    where: { kind: 'promote', error: { not: null }, createdAt: { gte: week.start } },
+    orderBy: { createdAt: 'desc' },
+    take: 10,
+    select: { id: true, createdAt: true, payload: true, error: true },
+  });
+  return {
+    week,
+    rules,
+    roles,
+    grades,
+    rows: rows.map((row) => ({
+      ...row,
+      grade: row.gradeIndex === null ? null : (grades[row.gradeIndex] ?? null),
+      nextGrade: row.promoteTo === null ? null : (grades[row.promoteTo] ?? null),
+    })),
+    orphanSales: orphanSales
+      .map((row) => ({ name: row.actorName ?? '?', bottles: row._sum.quantity ?? 0 }))
+      .sort((a, b) => b.bottles - a.bottles),
+    failedPromotions: failedPromotions.map((row) => {
+      const payload = row.payload as { employeeName?: string; toGrade?: string };
+      return {
+        id: String(row.id),
+        at: row.createdAt.getTime(),
+        employee: payload.employeeName ?? '?',
+        toGrade: payload.toGrade ?? '?',
+        error: row.error ?? '',
+      };
+    }),
+  };
+}
+export type QuotasView = Awaited<ReturnType<typeof quotasPage>>;
+
+export async function recruitmentPage(
+  db: Database,
+  requested: string | undefined,
+  now = new Date(),
+) {
+  const week = weekBounds(requested, now);
+  const [hires, employees] = await Promise.all([
+    db.gameLog.findMany({
+      where: { kind: 'hire' },
+      orderBy: { eventAt: 'desc' },
+      select: {
+        sourceId: true,
+        eventAt: true,
+        actorGameId: true,
+        actorName: true,
+        targetGameId: true,
+        targetName: true,
+        sourceUrl: true,
+      },
+    }),
+    db.employee.findMany({ select: { gameId: true, active: true } }),
+  ]);
+  const active = new Map(employees.map((employee) => [employee.gameId, employee.active]));
+  const counts = new Map<string, { name: string; total: number; week: number; stayed: number }>();
+  for (const hire of hires) {
+    const key = hire.actorGameId ?? hire.actorName ?? '?';
+    const row = counts.get(key) ?? { name: hire.actorName ?? '?', total: 0, week: 0, stayed: 0 };
+    row.total += 1;
+    if (hire.eventAt >= week.start && hire.eventAt < week.end) row.week += 1;
+    if (hire.targetGameId && active.get(hire.targetGameId)) row.stayed += 1;
+    counts.set(key, row);
+  }
+  return {
+    week,
+    recruiters: [...counts.values()].sort(
+      (a, b) => b.week - a.week || b.total - a.total || a.name.localeCompare(b.name, 'fr'),
+    ),
+    hires: hires.slice(0, 200).map((hire) => ({
+      id: hire.sourceId,
+      at: hire.eventAt.getTime(),
+      recruiter: hire.actorName ?? '?',
+      recruit: hire.targetName ?? '?',
+      stillHere: hire.targetGameId ? (active.get(hire.targetGameId) ?? false) : false,
+      sourceUrl: hire.sourceUrl,
+    })),
+  };
+}
+export type RecruitmentView = Awaited<ReturnType<typeof recruitmentPage>>;
+
+export async function accountingPage(
+  db: Database,
+  requested: string | undefined,
+  now = new Date(),
+) {
+  const week = weekBounds(requested, now);
+  const { rows } = await weekData(db, week, now);
+  const logs = await db.gameLog.findMany({
+    where: {
+      eventAt: { gte: week.start, lt: week.end },
+      kind: { in: ['transfer', 'invoice', 'wine-sale', 'other-company', 'unknown'] },
+    },
+    orderBy: { eventAt: 'desc' },
+    select: {
+      sourceId: true,
+      kind: true,
+      channel: true,
+      eventAt: true,
+      actorName: true,
+      targetName: true,
+      amount: true,
+      quantity: true,
+      details: true,
+      description: true,
+      sourceUrl: true,
+    },
+  });
+  const sum = (kind: string) =>
+    logs
+      .filter((log) => log.kind === kind)
+      .reduce((total, log) => total + Number(log.amount ?? 0), 0);
+  const detail = (log: (typeof logs)[number], key: string) => {
+    const value = (log.details as Record<string, unknown>)[key];
+    return typeof value === 'string' || typeof value === 'number' ? value : null;
+  };
+  const transfers = logs.filter((log) => log.kind === 'transfer');
+  const balance = transfers[0] ? detail(transfers[0], 'balance') : null;
+  const bonuses = rows.filter((row) => row.bonus.total !== 0 || row.bottles > 0);
+  return {
+    week,
+    totals: {
+      wineCompany: sum('wine-sale'),
+      bottles: logs
+        .filter((log) => log.kind === 'wine-sale')
+        .reduce((total, log) => total + (log.quantity ?? 0), 0),
+      invoices: sum('invoice'),
+      transfers: sum('transfer'),
+      bonuses: bonuses.reduce((total, row) => total + row.bonus.total, 0),
+      balance: typeof balance === 'number' ? balance : null,
+    },
+    transfers: transfers.map((log) => ({
+      id: log.sourceId,
+      at: log.eventAt.getTime(),
+      by: log.actorName ?? '?',
+      amount: Number(log.amount ?? 0),
+      to: [detail(log, 'toJob'), detail(log, 'toAccount')].filter(Boolean).join(' · ') || '?',
+      reason: String(detail(log, 'reason') ?? ''),
+      sourceUrl: log.sourceUrl,
+    })),
+    invoices: logs
+      .filter((log) => log.kind === 'invoice')
+      .map((log) => ({
+        id: log.sourceId,
+        at: log.eventAt.getTime(),
+        seller: log.actorName ?? '?',
+        client: log.targetName ?? String(detail(log, 'payer') ?? '?'),
+        amount: Number(log.amount ?? 0),
+        sourceUrl: log.sourceUrl,
+      })),
+    bonuses: bonuses.map((row: EmployeeWeek) => ({
+      gameId: row.gameId,
+      name: row.name,
+      bottles: row.bottles,
+      recruits: row.recruits,
+      invoiceTotal: row.invoiceTotal,
+      status: row.status,
+      computed: row.bonus.computed,
+      adjustment: row.bonus.adjustment,
+      total: row.bonus.total,
+    })),
+    toCheck: logs
+      .filter((log) => log.kind === 'unknown' || log.kind === 'other-company')
+      .map((log) => ({
+        id: log.sourceId,
+        at: log.eventAt.getTime(),
+        channel: log.channel,
+        text: log.description.slice(0, 300),
+        sourceUrl: log.sourceUrl,
+      })),
+  };
+}
+export type AccountingView = Awaited<ReturnType<typeof accountingPage>>;

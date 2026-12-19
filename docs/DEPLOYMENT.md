@@ -79,3 +79,28 @@ appliquées), puis sur un PC qui a le code :
 
 La restauration refuse une base déjà utilisée. Essayée le 2026-12-18 sur une base neuve à partir de
 la copie locale des données : toutes les tables identiques.
+
+## Logs du jeu et gestion des employés (ADR 0008)
+
+1. Redéployer **le site** (nouvelle migration appliquée au démarrage) puis **le bot** (montées de
+   grade).
+2. Dans le Conseil des Accès, ouvrir aux rôles voulus les pages Employés, Quotas & grades,
+   Recrutements et Comptabilité (l'Administrateur Suprême les voit déjà).
+3. Dans **vinbot** (application Coolify à part), ajouter puis redéployer :
+
+   ```
+   SITE_URL=https://heritage.dojojo.be
+   SITE_API_TOKEN=<même valeur que API_SERVICE_CREDENTIAL du site>
+   SITE_RECRUITMENT_CHANNEL_ID=<salon Recrutements du serveur du jeu>
+   SITE_SERVICE_CHANNEL_ID=<salon Prise de service>
+   SITE_INVOICE_CHANNEL_ID=<salon Facture>
+   SITE_COMPANY_CHANNEL_ID=<salon Compte entreprise>
+   SITE_START_DATE=2026-09-07
+   ```
+
+   Sans `SITE_URL` ou `SITE_API_TOKEN`, le relais reste éteint ; le Google Sheets n'est jamais
+   touché. Au premier démarrage, vinbot rattrape l'historique depuis `SITE_START_DATE`.
+
+4. Sur la page Quotas & grades, « Réglages des grades et des primes » : grades du plus bas au plus
+   haut, quotas, paliers, montants, salon d'annonce. Le rôle du bot Héritage doit être **au-dessus**
+   des rôles de grade dans Discord, sinon la montée de grade échoue (l'erreur s'affiche sur la page).

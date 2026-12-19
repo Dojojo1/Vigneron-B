@@ -1,0 +1,221 @@
+'use server';
+
+import { staffRulesSchema, type PromotionRequest } from '@heritage/contracts';
+import type { Prisma } from '@heritage/database';
+
+import { audit } from '@/server/audit';
+import { announce } from '@/server/live';
+import { requireDatabase, requireMember } from '@/server/session';
+import { quotasPage, readStaffRules, weekBounds, writeStaffRules } from '@/server/staff/views';
+
+/** Actions des pages Employés, Quotas & grades et Comptabilité (ADR 0008). */
+
+export type StaffResult = { ok: true } | { ok: false; error: string };
+
+const OWNER_ONLY = 'Cet accès est réservé à l’administrateur suprême.';
+const text = (value: unknown, max: number) =>
+  typeof value === 'string' ? value.trim().slice(0, max) : '';
+
+export interface EmployeeInput {
+  gameId: string;
+  name: string;
+  discordId: string;
+  note: string;
+  active: boolean;
+  /** Vrai pour ajouter un employé absent des logs. */
+  create: boolean;
+}
+
+/** Ajoute ou corrige un employé : nom, compte Discord, note, présence dans l'entreprise. */
+export async function saveEmployee(input: EmployeeInput): Promise<StaffResult> {
+  const { member } = await requireMember('staff');
+  const gameId = text(input?.gameId, 12);
+  const name = text(input?.name, 100);
+  const discordId = text(input?.discordId, 20);
+  const note = text(input?.note, 500);
+  if (!/^\d{1,12}$/.test(gameId)) return { ok: false, error: 'ID en jeu invalide (chiffres).' };
+  if (!name) return { ok: false, error: 'Indique le nom en jeu.' };
+  if (discordId && !/^\d{17,20}$/.test(discordId)) {
+    return { ok: false, error: 'ID Discord invalide (17 à 20 chiffres).' };
+  }
+  const db = requireDatabase();
+  const existing = await db.employee.findUnique({ where: { gameId } });
+  if (input.create && existing) return { ok: false, error: 'Cet ID en jeu existe déjà.' };
+  if (!input.create && !existing) return { ok: false, error: 'Employé introuvable.' };
+  const active = input.active !== false;
+  const data = {
+    name,
+    discordId: discordId || null,
+    note: note || null,
+    active,
+    ...(existing && existing.active !== active ? { leftAt: active ? null : new Date() } : {}),
+    // Un nouveau compte Discord : ses rôles arriveront à la prochaine synchronisation du bot.
+    ...(existing && existing.discordId !== (discordId || null)
+      ? { discordRoles: [], onServer: null }
+      : {}),
+  };
+  await db.$transaction(async (tx) => {
+    if (existing) await tx.employee.update({ where: { gameId }, data });
+    else await tx.employee.create({ data: { gameId, ...data } });
+    await audit(tx, {
+      actorId: member.id,
+      kind: existing ? 'employee_updated' : 'employee_created',
+      page: 'staff',
+      result: 'success',
+      detail: {
+        gameId,
+        before: existing
+          ? { name: existing.name, discordId: existing.discordId, active: existing.active }
+          : null,
+        after: { name, discordId: discordId || null, active },
+      },
+    });
+  });
+  announce('domain');
+  return { ok: true };
+}
+
+/** Grades, quotas, primes et salon d'annonce : propriétaire seulement. */
+export async function saveStaffRules(input: unknown): Promise<StaffResult> {
+  const { member, access } = await requireMember('quotas');
+  if (access.kind !== 'owner') return { ok: false, error: OWNER_ONLY };
+  const parsed = staffRulesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'Réglages invalides : vérifie les nombres.' };
+  const roles = parsed.data.grades.map((grade) => grade.roleId);
+  if (new Set(roles).size !== roles.length) {
+    return { ok: false, error: 'Un même rôle est choisi pour deux grades.' };
+  }
+  const db = requireDatabase();
+  await db.$transaction(async (tx) => {
+    const before = await readStaffRules(tx);
+    await writeStaffRules(tx, parsed.data);
+    await audit(tx, {
+      actorId: member.id,
+      kind: 'staff_rules_updated',
+      page: 'quotas',
+      result: 'success',
+      detail: {
+        before: before as unknown as Prisma.InputJsonObject,
+        after: parsed.data as unknown as Prisma.InputJsonObject,
+      },
+    });
+  });
+  announce('domain');
+  return { ok: true };
+}
+
+/** Correction de la prime d'un employé pour une semaine (positive ou négative, 0 pour l'effacer). */
+export async function saveBonusAdjustment(input: {
+  week: string;
+  gameId: string;
+  amount: string;
+  note: string;
+}): Promise<StaffResult> {
+  const { member } = await requireMember('accounting');
+  const week = weekBounds(text(input?.week, 10));
+  if (week.key !== text(input?.week, 10)) return { ok: false, error: 'Semaine invalide.' };
+  const gameId = text(input?.gameId, 12);
+  const raw = text(input?.amount, 20).replace(/[\s.$]/g, '');
+  if (!/^-?\d{1,10}$/.test(raw)) return { ok: false, error: 'Montant invalide.' };
+  const amount = Number(raw);
+  const note = text(input?.note, 200);
+  const db = requireDatabase();
+  if (!(await db.employee.findUnique({ where: { gameId } }))) {
+    return { ok: false, error: 'Employé introuvable.' };
+  }
+  await db.$transaction(async (tx) => {
+    const key = { weekStart_gameId: { weekStart: week.key, gameId } };
+    const before = await tx.bonusAdjustment.findUnique({ where: key });
+    if (amount === 0) {
+      if (before) await tx.bonusAdjustment.delete({ where: key });
+    } else {
+      await tx.bonusAdjustment.upsert({
+        where: key,
+        create: {
+          weekStart: week.key,
+          gameId,
+          amount: BigInt(amount),
+          note: note || null,
+          updatedBy: member.id,
+        },
+        update: { amount: BigInt(amount), note: note || null, updatedBy: member.id },
+      });
+    }
+    await audit(tx, {
+      actorId: member.id,
+      kind: 'bonus_adjusted',
+      page: 'accounting',
+      result: 'success',
+      detail: {
+        week: week.key,
+        gameId,
+        before: before ? Number(before.amount) : 0,
+        after: amount,
+        note,
+      },
+    });
+  });
+  announce('domain');
+  return { ok: true };
+}
+
+/**
+ * Montée de grade validée : le site vérifie la proposition, puis demande au bot de changer les
+ * rôles et d'annoncer. Propriétaire seulement.
+ */
+export async function promoteEmployee(input: {
+  week: string;
+  gameId: string;
+}): Promise<StaffResult> {
+  const { member, access } = await requireMember('quotas');
+  if (access.kind !== 'owner') return { ok: false, error: OWNER_ONLY };
+  const db = requireDatabase();
+  const view = await quotasPage(db, text(input?.week, 10));
+  const row = view.rows.find((item) => item.gameId === text(input?.gameId, 12));
+  if (!row || row.promoteTo === null || row.gradeIndex === null) {
+    return { ok: false, error: 'Cet employé n’est plus proposé pour une montée de grade.' };
+  }
+  if (!row.discordId) return { ok: false, error: 'Compte Discord à relier d’abord.' };
+  const rules = view.rules;
+  const request: PromotionRequest = {
+    discordId: row.discordId,
+    removeRoleIds: rules.grades.map((grade) => grade.roleId).filter((_, i) => i !== row.promoteTo),
+    addRoleId: rules.grades[row.promoteTo]!.roleId,
+    channelId: rules.promotionChannelId,
+    employeeName: row.name,
+    fromGrade: row.grade ?? '',
+    toGrade: row.nextGrade ?? 'grade suivant',
+    bottles: row.bottles,
+  };
+  await db.$transaction(async (tx) => {
+    // Le même clic envoyé deux fois ne crée qu'une demande en attente.
+    const pending = await tx.botRequest.findFirst({
+      where: {
+        kind: 'promote',
+        doneAt: null,
+        error: null,
+        payload: { path: ['discordId'], equals: row.discordId! },
+      },
+    });
+    if (pending) return;
+    await tx.botRequest.create({
+      data: { kind: 'promote', payload: request as unknown as Prisma.InputJsonObject },
+    });
+    await audit(tx, {
+      actorId: member.id,
+      kind: 'employee_promoted',
+      page: 'quotas',
+      result: 'success',
+      detail: {
+        week: view.week.key,
+        gameId: row.gameId,
+        name: row.name,
+        from: request.fromGrade,
+        to: request.toGrade,
+        bottles: row.bottles,
+      },
+    });
+  });
+  announce('domain', 'bot');
+  return { ok: true };
+}

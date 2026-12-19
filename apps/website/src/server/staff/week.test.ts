@@ -1,0 +1,136 @@
+import { staffRulesSchema } from '@heritage/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { staffWeek, type WeekEmployee, type WeekLog } from './week';
+
+const SEASONAL = '900000000000000201';
+const SELLER = '900000000000000202';
+const CHIEF = '900000000000000203';
+const start = new Date('2026-12-13T23:00:00Z'); // lundi 14/12 minuit à Bruxelles
+const end = new Date('2026-12-20T23:00:00Z');
+const now = new Date('2026-12-18T12:00:00Z');
+const at = (iso: string) => new Date(iso);
+
+const rules = staffRulesSchema.parse({
+  grades: [
+    { roleId: SEASONAL, minimum: 100, promoteAt: 300 },
+    { roleId: SELLER, minimum: 200, promoteAt: 600 },
+    { roleId: CHIEF, minimum: 0, promoteAt: null },
+  ],
+  bonus: { perBottle: 10, perRecruit: 5000, quotaReached: 20000, invoicePercent: 10 },
+});
+
+const employee = (
+  gameId: string,
+  roles: string[],
+  extra: Partial<WeekEmployee> = {},
+): WeekEmployee => ({
+  gameId,
+  name: `Employé ${gameId}`,
+  discordId: `9000000000000${gameId}`,
+  discordRoles: roles,
+  active: true,
+  hiredAt: null,
+  leftAt: null,
+  ...extra,
+});
+const log = (
+  kind: string,
+  actorGameId: string,
+  iso: string,
+  extra: Partial<WeekLog> = {},
+): WeekLog => ({
+  kind,
+  eventAt: at(iso),
+  actorGameId,
+  targetGameId: null,
+  amount: null,
+  quantity: null,
+  ...extra,
+});
+
+const week = (
+  employees: WeekEmployee[],
+  logs: WeekLog[],
+  adjustments = new Map<string, number>(),
+) =>
+  Object.fromEntries(
+    staffWeek({ start, end, now, employees, logs, rules, adjustments }).map((row) => [
+      row.gameId,
+      row,
+    ]),
+  );
+
+describe('staff week', () => {
+  it('counts a missing service as quota not done, even with sales', () => {
+    const rows = week(
+      [employee('1', [SEASONAL]), employee('2', [SEASONAL])],
+      [log('wine-sale', '1', '2026-12-15T10:00:00Z', { quantity: 500 })],
+    );
+    expect(rows['1']!.status).toBe('no-service');
+    expect(rows['1']!.promoteTo).toBeNull();
+    // Absent des ventes et des services : il apparaît quand même, quota non fait.
+    expect(rows['2']).toMatchObject({ bottles: 0, status: 'no-service' });
+  });
+
+  it('proposes the next grade at the threshold and computes the bonus', () => {
+    const rows = week(
+      [employee('1', [SEASONAL])],
+      [
+        log('service-start', '1', '2026-12-15T08:00:00Z'),
+        log('service-end', '1', '2026-12-15T11:30:00Z'),
+        log('wine-sale', '1', '2026-12-15T09:00:00Z', { quantity: 320, amount: 1600 }),
+        log('hire', '1', '2026-12-15T09:30:00Z'),
+        log('invoice', '1', '2026-12-15T10:00:00Z', { amount: 1000 }),
+      ],
+      new Map([['1', -2000]]),
+    );
+    expect(rows['1']).toMatchObject({
+      status: 'done',
+      bottles: 320,
+      serviceMs: 3.5 * 3_600_000,
+      recruits: 1,
+      gradeIndex: 0,
+      promoteTo: 1,
+      bonus: { computed: 3200 + 5000 + 20000 + 100, adjustment: -2000, total: 26300 },
+    });
+  });
+
+  it('applies the minimum of the current grade and never promotes past the last grade', () => {
+    const rows = week(
+      [employee('1', [SELLER]), employee('2', [CHIEF])],
+      [
+        log('service-start', '1', '2026-12-15T08:00:00Z'),
+        log('wine-sale', '1', '2026-12-15T09:00:00Z', { quantity: 150 }),
+        log('service-start', '2', '2026-12-15T08:00:00Z'),
+        log('wine-sale', '2', '2026-12-15T09:00:00Z', { quantity: 5000 }),
+      ],
+    );
+    expect(rows['1']).toMatchObject({ minimum: 200, status: 'missed' });
+    expect(rows['2']).toMatchObject({ status: 'done', promoteTo: null });
+  });
+
+  it('caps an open service and ignores logs outside the week', () => {
+    const rows = week(
+      [employee('1', [SEASONAL])],
+      [
+        log('wine-sale', '1', '2026-12-10T09:00:00Z', { quantity: 999 }),
+        log('service-start', '1', '2026-12-17T08:00:00Z'),
+      ],
+    );
+    expect(rows['1']!.bottles).toBe(0);
+    expect(rows['1']!.serviceMs).toBe(12 * 3_600_000);
+  });
+
+  it('leaves out people who left before the week or were hired after it', () => {
+    const rows = week(
+      [
+        employee('1', [SEASONAL], { active: false, leftAt: at('2026-12-01T00:00:00Z') }),
+        employee('2', [SEASONAL], { active: false, leftAt: at('2026-12-16T00:00:00Z') }),
+        employee('3', [SEASONAL], { hiredAt: at('2026-12-22T00:00:00Z') }),
+      ],
+      [],
+    );
+    expect(Object.keys(rows)).toEqual(['2']);
+  });
+});

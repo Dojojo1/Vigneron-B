@@ -1,0 +1,98 @@
+/*
+ * Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). Mêmes couleurs et
+ * mêmes cadres que le reste du site ; seulement la mise en page propre à ces pages.
+ */
+
+.staff-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.staff-week p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+}
+.staff-week [aria-disabled='true'] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.staff-table td small {
+  color: var(--muted);
+}
+.staff-table td {
+  font-variant-numeric: tabular-nums;
+}
+.staff-left {
+  opacity: 0.6;
+}
+
+.staff-proposals,
+.staff-check {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.staff-proposals li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.staff-check li {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.staff-errors {
+  margin-top: 14px;
+  color: #e4b9a1;
+}
+.staff-errors p {
+  margin: 4px 0;
+}
+
+.staff-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin: 12px 0 0;
+}
+.staff-totals div {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.staff-totals dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.staff-totals dd {
+  margin: 6px 0 0;
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+.staff-grade-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

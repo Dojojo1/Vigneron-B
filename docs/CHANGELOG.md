@@ -2,6 +2,11 @@
 
 ## 2026-12-19
 
+- Gestion des employés, étapes 2 à 5 (ADR 0008) : vinbot relaie les logs du jeu au site (Google
+  Sheets inchangé) ; pages **Employés**, **Quotas & grades**, **Recrutements** et **Comptabilité** ;
+  montée de grade validée sur le site, faite par le bot (rôles Discord) et annoncée dans un salon ;
+  primes calculées (bouteilles, recrutements, quota fait, part des factures) et corrigeables ; grades
+  des employés tirés de leurs rôles Discord.
 - Gestion des employés, étape 1 (ADR 0008) : le site reçoit les logs du jeu relayés par vinbot
   (`/api/bot/game-logs` : ventes de vin, recrutements, grades, services, factures, transferts du
   compte entreprise), les classe sans rien perdre ni doubler et tient la liste des employés à jour.

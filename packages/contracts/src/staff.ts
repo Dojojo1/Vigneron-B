@@ -66,3 +66,18 @@ export const staffRulesSchema = z.object({
   promotionChannelId: snowflake.nullable().default(null),
 });
 export type StaffRules = z.infer<typeof staffRulesSchema>;
+
+/** Demande du site au bot : passer un employé au grade suivant et l'annoncer. */
+export const promotionRequestSchema = z.object({
+  discordId: snowflake,
+  /** Rôles de grade à retirer (l'ancien grade). */
+  removeRoleIds: z.array(snowflake).max(20),
+  addRoleId: snowflake,
+  /** Salon d'annonce ; null : aucune annonce. */
+  channelId: snowflake.nullable(),
+  employeeName: z.string().min(1).max(100),
+  fromGrade: z.string().max(100),
+  toGrade: z.string().min(1).max(100),
+  bottles: z.number().int().min(0),
+});
+export type PromotionRequest = z.infer<typeof promotionRequestSchema>;

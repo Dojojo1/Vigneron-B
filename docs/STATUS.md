@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-18.
+Dernière mise à jour : 2026-12-19.
 
 ## Où on en est
 
@@ -47,6 +47,18 @@ Fait le 2026-12-18 :
   automatiquement (site avec une base jetable, bot sans Discord). Réglages et liens du bot actuel
   repris sur la base en ligne le 2026-12-18 (69 salons, 45 fils, 321 lots avec avis) ; nouveau bot
   lancé dans Coolify le même jour, il contacte bien le site.
+
+Fait le 2026-12-19 :
+
+- **Gestion des employés** (ADR 0008) : vinbot relaie au site les logs du jeu (ventes de vin,
+  recrutements, grades, services, factures, transferts du compte entreprise), en plus de son Google
+  Sheets inchangé. Quatre pages : **Employés** (liste, compte Discord, recruteur), **Quotas &
+  grades** (quota de la semaine, « pas de service » = quota non fait, montée de grade validée d'un
+  clic puis faite par le bot et annoncée), **Recrutements**, **Comptabilité** (transferts avec
+  raison, factures, primes calculées et corrigeables). Essayé dans un navigateur sur de fausses
+  données (version de production) : affichage, montée de grade, réglages, correction de prime,
+  modification d'un employé, journal permanent. **Pas encore en ligne** : il faut redéployer le
+  site et le bot, puis régler vinbot (voir DEPLOYMENT.md, « Logs du jeu »).
 
 - **Sauvegarde quotidienne** vers le dépôt privé `heritage-save` (ADR 0007), à activer dans Coolify
   avec `BACKUP_GITHUB_REPO` et `BACKUP_GITHUB_TOKEN`. Restauration essayée sur une base neuve.

@@ -77,6 +77,19 @@ export async function syncDiscordMembers(
       select: { memberId: true },
     });
     await tx.session.deleteMany({ where: { memberId: { in: plan.revoke } } });
+    // Employés connus par leur compte Discord : leurs rôles donnent le grade (ADR 0008).
+    const employees = await tx.employee.findMany({
+      where: { discordId: { not: null } },
+      select: { gameId: true, discordId: true },
+    });
+    const rolesById = new Map(members.map((member) => [member.userId, member.roles]));
+    for (const employee of employees) {
+      const roles = rolesById.get(employee.discordId!);
+      await tx.employee.update({
+        where: { gameId: employee.gameId },
+        data: { onServer: roles !== undefined, discordRoles: roles ?? [] },
+      });
+    }
     return { status: 'ok', linked: plan.updates.length, revoked: signedIn.length };
   });
 }

@@ -1,0 +1,833 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
+import type { StaffRules } from '@heritage/contracts';
+
+import type { EmployeeInput, StaffResult } from '@/app/app/staff-actions';
+import type {
+  AccountingView,
+  QuotasView,
+  RecruitmentView,
+  StaffListView,
+  WeekBounds,
+} from '@/server/staff/views';
+
+import { useShell } from '../shell-context';
+import { Field, FormDialog } from './form-dialog';
+
+/** Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). */
+
+const number = new Intl.NumberFormat('fr-FR');
+const money = (value: number) => `${number.format(value)} $`;
+const day = new Intl.DateTimeFormat('fr-BE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'Europe/Brussels',
+});
+const clock = new Intl.DateTimeFormat('fr-BE', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Brussels',
+});
+const hours = (ms: number) => {
+  const minutes = Math.round(ms / 60_000);
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+};
+const frenchWeek = (key: string) => key.split('-').reverse().join('/');
+
+function WeekNav({ week, page }: { week: WeekBounds; page: string }) {
+  return (
+    <nav className="toolbar staff-week" aria-label="Semaine">
+      <Link className="button glass" href={`/app/${page}?week=${week.previous}`}>
+        ← Semaine précédente
+      </Link>
+      <p>
+        Semaine du <strong>{frenchWeek(week.key)}</strong>
+      </p>
+      {week.next ? (
+        <Link className="button glass" href={`/app/${page}?week=${week.next}`}>
+          Semaine suivante →
+        </Link>
+      ) : (
+        <span className="button glass" aria-disabled="true">
+          Semaine en cours
+        </span>
+      )}
+    </nav>
+  );
+}
+
+function SourceLink({ url }: { url: string | null }) {
+  return url ? (
+    <a href={url} target="_blank" rel="noopener noreferrer">
+      Voir le log ↗
+    </a>
+  ) : (
+    '—'
+  );
+}
+
+function useSubmit() {
+  const { toast } = useShell();
+  const router = useRouter();
+  return async (run: () => Promise<StaffResult>, success: string) => {
+    const result = await run();
+    if (!result.ok) {
+      toast(result.error);
+      return false;
+    }
+    toast(success);
+    router.refresh();
+    return true;
+  };
+}
+
+// ── Employés ──────────────────────────────────────────────────────────────────────────────
+
+type StaffRow = StaffListView['employees'][number];
+
+export function StaffPage({
+  data,
+  save,
+}: {
+  data: StaffListView;
+  save: (input: EmployeeInput) => Promise<StaffResult>;
+}) {
+  const [editing, setEditing] = useState<StaffRow | 'new' | null>(null);
+  const submit = useSubmit();
+  const active = data.employees.filter((employee) => employee.active);
+  const unlinked = active.filter((employee) => !employee.discordId).length;
+  return (
+    <>
+      <section className="panel journal-panel">
+        <p className="eyebrow">LE PERSONNEL</p>
+        <h2>Employés</h2>
+        <p className="form-note">
+          {active.length} employé{active.length > 1 ? 's' : ''} en poste, tenus à jour par les logs
+          du jeu (recrutements, services, ventes).
+          {unlinked
+            ? ` ${unlinked} sans compte Discord relié : leur grade ne peut pas être changé par le bot.`
+            : ''}
+        </p>
+        <div className="toolbar">
+          <button className="button glass" type="button" onClick={() => setEditing('new')}>
+            Ajouter un employé
+          </button>
+        </div>
+        {data.employees.length ? (
+          <div className="table-wrap">
+            <table className="history-table staff-table">
+              <thead>
+                <tr>
+                  <th>Employé</th>
+                  <th>Grade</th>
+                  <th>Discord</th>
+                  <th>Recruté par</th>
+                  <th>Embauche</th>
+                  <th>Dernier service</th>
+                  <th>Semaine</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {data.employees.map((employee) => (
+                  <tr key={employee.gameId} className={employee.active ? undefined : 'staff-left'}>
+                    <td>
+                      <strong>{employee.name}</strong>
+                      <br />
+                      <small>ID {employee.gameId}</small>
+                      {employee.active ? null : (
+                        <>
+                          {' '}
+                          <span className="badge wait">
+                            Parti{employee.leftAt ? ` le ${day.format(employee.leftAt)}` : ''}
+                          </span>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {employee.grade ?? '—'}
+                      {employee.gameGrade ? (
+                        <>
+                          <br />
+                          <small>En jeu : {employee.gameGrade}</small>
+                        </>
+                      ) : null}
+                    </td>
+                    <td>
+                      {employee.discordId ? (
+                        employee.onServer === false ? (
+                          <span className="badge wait">Absent du serveur</span>
+                        ) : (
+                          <span className="badge done">Relié</span>
+                        )
+                      ) : (
+                        <span className="badge wait">À relier</span>
+                      )}
+                      {employee.playerName ? (
+                        <>
+                          <br />
+                          <small>{employee.playerName}</small>
+                        </>
+                      ) : null}
+                    </td>
+                    <td>{employee.recruitedBy ?? '—'}</td>
+                    <td>{employee.hiredAt ? day.format(employee.hiredAt) : '—'}</td>
+                    <td>{employee.lastService ? clock.format(employee.lastService) : 'Jamais'}</td>
+                    <td>
+                      {number.format(employee.bottles)} bout.
+                      <br />
+                      <small>{hours(employee.serviceMs)} de service</small>
+                    </td>
+                    <td>
+                      <button
+                        className="button glass"
+                        type="button"
+                        onClick={() => setEditing(employee)}
+                      >
+                        Modifier
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="empty">
+            Aucun employé pour le moment. Ils apparaissent dès que vinbot envoie les logs du jeu, ou
+            ajoute-les à la main.
+          </p>
+        )}
+      </section>
+      {editing ? (
+        <FormDialog
+          title={editing === 'new' ? 'Ajouter un employé' : `Modifier ${editing.name}`}
+          onClose={() => setEditing(null)}
+          onSubmit={(values) =>
+            submit(
+              () =>
+                save({
+                  gameId: editing === 'new' ? (values.gameId ?? '') : editing.gameId,
+                  name: values.name ?? '',
+                  discordId: values.discordId ?? '',
+                  note: values.note ?? '',
+                  active: values.active === 'on',
+                  create: editing === 'new',
+                }),
+              'Employé enregistré.',
+            )
+          }
+        >
+          {editing === 'new' ? (
+            <Field label="ID en jeu" name="gameId" inputMode="numeric" required maxLength={12} />
+          ) : null}
+          <Field
+            label="Nom en jeu"
+            name="name"
+            required
+            maxLength={100}
+            defaultValue={editing === 'new' ? '' : editing.name}
+          />
+          <Field
+            label="ID Discord (17 à 20 chiffres)"
+            name="discordId"
+            inputMode="numeric"
+            maxLength={20}
+            defaultValue={editing === 'new' ? '' : (editing.discordId ?? '')}
+          />
+          <Field
+            label="Note"
+            name="note"
+            maxLength={500}
+            defaultValue={editing === 'new' ? '' : (editing.note ?? '')}
+          />
+          <label className="field checkbox-field">
+            <input
+              type="checkbox"
+              name="active"
+              defaultChecked={editing === 'new' ? true : editing.active}
+            />
+            Toujours dans l’entreprise
+          </label>
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
+
+// ── Quotas & grades ───────────────────────────────────────────────────────────────────────
+
+const STATUS = {
+  done: { label: 'Quota fait', className: 'badge done' },
+  missed: { label: 'Quota non fait', className: 'badge wait' },
+  'no-service': { label: 'Pas de service', className: 'badge wait' },
+} as const;
+
+export function QuotasPage({
+  data,
+  promote,
+  saveRules,
+}: {
+  data: QuotasView;
+  promote: (input: { week: string; gameId: string }) => Promise<StaffResult>;
+  saveRules: (rules: StaffRules) => Promise<StaffResult>;
+}) {
+  const { viewer } = useShell();
+  const submit = useSubmit();
+  const [settings, setSettings] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const missed = data.rows.filter((row) => row.status !== 'done');
+  const proposals = data.rows.filter((row) => row.promoteTo !== null);
+  return (
+    <>
+      <WeekNav week={data.week} page="quotas" />
+      {data.rules.grades.length ? null : (
+        <section className="panel">
+          <p className="empty">
+            Aucun grade réglé : indique les grades et leurs quotas avec « Réglages des grades ».
+          </p>
+        </section>
+      )}
+      <section className="panel journal-panel">
+        <p className="eyebrow">LES MONTÉES DE GRADE</p>
+        <h2>Paliers atteints</h2>
+        {proposals.length ? (
+          <ul className="staff-proposals">
+            {proposals.map((row) => (
+              <li key={row.gameId}>
+                <span>
+                  <strong>{row.name}</strong> : {row.grade ?? '?'} →{' '}
+                  <strong>{row.nextGrade}</strong>
+                  {' · '}
+                  {number.format(row.bottles)} bouteilles
+                </span>
+                {viewer.supreme ? (
+                  <button
+                    className="button primary"
+                    type="button"
+                    disabled={!row.discordId || busy === row.gameId}
+                    title={row.discordId ? undefined : 'Compte Discord à relier dans Employés'}
+                    onClick={async () => {
+                      setBusy(row.gameId);
+                      await submit(
+                        () => promote({ week: data.week.key, gameId: row.gameId }),
+                        'Montée de grade envoyée au bot.',
+                      );
+                      setBusy(null);
+                    }}
+                  >
+                    {row.discordId ? 'Monter de grade' : 'Compte Discord à relier'}
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty">Personne n’a atteint le palier du grade suivant cette semaine.</p>
+        )}
+        {data.failedPromotions.length ? (
+          <div className="staff-errors" role="alert">
+            {data.failedPromotions.map((item) => (
+              <p key={item.id}>
+                ⚠️ {item.employee} → {item.toGrade} ({clock.format(item.at)}) : {item.error}
+              </p>
+            ))}
+          </div>
+        ) : null}
+      </section>
+
+      <section className="panel journal-panel">
+        <p className="eyebrow">LE QUOTA DE LA SEMAINE</p>
+        <h2>Employés</h2>
+        <p className="form-note">
+          {missed.length} employé{missed.length > 1 ? 's' : ''} sans quota fait. Sans prise de
+          service dans la semaine, le quota est compté comme non fait.
+        </p>
+        <div className="table-wrap">
+          <table className="history-table staff-table">
+            <thead>
+              <tr>
+                <th>Employé</th>
+                <th>Grade</th>
+                <th>Bouteilles</th>
+                <th>Minimum</th>
+                <th>Service</th>
+                <th>Recrutements</th>
+                <th>État</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.rows.map((row) => (
+                <tr key={row.gameId}>
+                  <td>{row.name}</td>
+                  <td>{row.grade ?? '—'}</td>
+                  <td>{number.format(row.bottles)}</td>
+                  <td>{number.format(row.minimum)}</td>
+                  <td>{row.serviceTaken ? hours(row.serviceMs) : '—'}</td>
+                  <td>{row.recruits}</td>
+                  <td>
+                    <span className={STATUS[row.status].className}>{STATUS[row.status].label}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {data.orphanSales.length ? (
+          <p className="form-note">
+            Ventes sans employé reconnu (nom à corriger dans Employés) :{' '}
+            {data.orphanSales
+              .map((sale) => `${sale.name} (${number.format(sale.bottles)})`)
+              .join(', ')}
+            .
+          </p>
+        ) : null}
+      </section>
+
+      {viewer.supreme ? (
+        <div className="toolbar">
+          <button className="button glass" type="button" onClick={() => setSettings(true)}>
+            Réglages des grades et des primes
+          </button>
+        </div>
+      ) : null}
+      {settings ? (
+        <RulesDialog
+          rules={data.rules}
+          roles={data.roles}
+          onClose={() => setSettings(false)}
+          onSave={(rules) => submit(() => saveRules(rules), 'Réglages enregistrés.')}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function RulesDialog({
+  rules,
+  roles,
+  onClose,
+  onSave,
+}: {
+  rules: StaffRules;
+  roles: { id: string; name: string }[];
+  onClose(): void;
+  onSave(rules: StaffRules): Promise<boolean>;
+}) {
+  const [grades, setGrades] = useState(rules.grades.length ? rules.grades : []);
+  const numberOf = (value: string | undefined) => Number((value ?? '').replace(/[\s.$]/g, '')) || 0;
+  return (
+    <FormDialog
+      title="Grades, quotas et primes"
+      onClose={onClose}
+      onSubmit={(values) =>
+        onSave({
+          grades: grades.map((grade, i) => ({
+            roleId: values[`role-${i}`] ?? grade.roleId,
+            minimum: numberOf(values[`minimum-${i}`]),
+            promoteAt: values[`promote-${i}`]?.trim() ? numberOf(values[`promote-${i}`]) : null,
+          })),
+          bonus: {
+            perBottle: numberOf(values.perBottle),
+            perRecruit: numberOf(values.perRecruit),
+            quotaReached: numberOf(values.quotaReached),
+            invoicePercent: Math.min(
+              100,
+              Number((values.invoicePercent ?? '0').replace(',', '.')) || 0,
+            ),
+          },
+          promotionChannelId: values.promotionChannelId?.trim() || null,
+        })
+      }
+    >
+      <p className="form-note">
+        Du grade le plus bas au plus haut. « Palier » : bouteilles de la semaine pour être proposé
+        au grade suivant (vide : pas de montée).
+      </p>
+      {grades.map((grade, i) => (
+        <div className="staff-grade-row" key={`${i}-${grade.roleId}`}>
+          <label className="field">
+            Grade {i + 1}
+            <select name={`role-${i}`} defaultValue={grade.roleId} required>
+              <option value="">Choisir le rôle</option>
+              {roles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Field
+            label="Minimum"
+            name={`minimum-${i}`}
+            inputMode="numeric"
+            defaultValue={grade.minimum}
+          />
+          <Field
+            label="Palier"
+            name={`promote-${i}`}
+            inputMode="numeric"
+            defaultValue={grade.promoteAt ?? ''}
+          />
+          <button
+            className="icon-button"
+            type="button"
+            aria-label={`Retirer le grade ${i + 1}`}
+            onClick={() => setGrades(grades.filter((_, j) => j !== i))}
+          >
+            ×
+          </button>
+        </div>
+      ))}
+      <button
+        className="button glass"
+        type="button"
+        onClick={() =>
+          setGrades([
+            ...grades,
+            { roleId: '', minimum: 0, promoteAt: null } as StaffRules['grades'][number],
+          ])
+        }
+      >
+        Ajouter un grade
+      </button>
+      <Field
+        label="Prime par bouteille ($)"
+        name="perBottle"
+        inputMode="numeric"
+        defaultValue={rules.bonus.perBottle}
+      />
+      <Field
+        label="Prime par recrutement ($)"
+        name="perRecruit"
+        inputMode="numeric"
+        defaultValue={rules.bonus.perRecruit}
+      />
+      <Field
+        label="Bonus quota fait ($)"
+        name="quotaReached"
+        inputMode="numeric"
+        defaultValue={rules.bonus.quotaReached}
+      />
+      <Field
+        label="Part des factures (%)"
+        name="invoicePercent"
+        inputMode="decimal"
+        defaultValue={rules.bonus.invoicePercent}
+      />
+      <Field
+        label="ID du salon d’annonce des grades"
+        name="promotionChannelId"
+        inputMode="numeric"
+        maxLength={20}
+        defaultValue={rules.promotionChannelId ?? ''}
+      />
+    </FormDialog>
+  );
+}
+
+// ── Recrutements ──────────────────────────────────────────────────────────────────────────
+
+export function RecruitmentPage({ data }: { data: RecruitmentView }) {
+  return (
+    <>
+      <WeekNav week={data.week} page="recruitment" />
+      <section className="panel journal-panel">
+        <p className="eyebrow">LES RECRUTEURS</p>
+        <h2>Qui a recruté</h2>
+        {data.recruiters.length ? (
+          <div className="table-wrap">
+            <table className="history-table">
+              <thead>
+                <tr>
+                  <th>Recruteur</th>
+                  <th>Cette semaine</th>
+                  <th>Au total</th>
+                  <th>Toujours en poste</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.recruiters.map((row) => (
+                  <tr key={row.name}>
+                    <td>{row.name}</td>
+                    <td>{row.week}</td>
+                    <td>{row.total}</td>
+                    <td>{row.stayed}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="empty">Aucun recrutement reçu pour le moment.</p>
+        )}
+      </section>
+      <section className="panel journal-panel">
+        <p className="eyebrow">LE REGISTRE</p>
+        <h2>Recrutements</h2>
+        {data.hires.length ? (
+          <div className="table-wrap">
+            <table className="history-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Recrue</th>
+                  <th>Recruteur</th>
+                  <th>En poste</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.hires.map((hire) => (
+                  <tr key={hire.id}>
+                    <td>{clock.format(hire.at)}</td>
+                    <td>{hire.recruit}</td>
+                    <td>{hire.recruiter}</td>
+                    <td>
+                      {hire.stillHere ? (
+                        <span className="badge done">Oui</span>
+                      ) : (
+                        <span className="badge wait">Non</span>
+                      )}
+                    </td>
+                    <td>
+                      <SourceLink url={hire.sourceUrl} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section>
+    </>
+  );
+}
+
+// ── Comptabilité ──────────────────────────────────────────────────────────────────────────
+
+export function AccountingPage({
+  data,
+  adjust,
+}: {
+  data: AccountingView;
+  adjust: (input: {
+    week: string;
+    gameId: string;
+    amount: string;
+    note: string;
+  }) => Promise<StaffResult>;
+}) {
+  const submit = useSubmit();
+  const [editing, setEditing] = useState<AccountingView['bonuses'][number] | null>(null);
+  const { totals } = data;
+  const cards: [string, string][] = [
+    [
+      'Ventes de vin (société)',
+      `${money(totals.wineCompany)} · ${number.format(totals.bottles)} bout.`,
+    ],
+    ['Factures des vendeurs', money(totals.invoices)],
+    ['Transferts sortants', money(totals.transfers)],
+    ['Primes de la semaine', money(totals.bonuses)],
+    ['Dernier solde connu', totals.balance === null ? '—' : money(totals.balance)],
+  ];
+  return (
+    <>
+      <WeekNav week={data.week} page="accounting" />
+      <section className="panel">
+        <p className="eyebrow">LA SEMAINE EN CHIFFRES</p>
+        <dl className="staff-totals">
+          {cards.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="panel journal-panel">
+        <p className="eyebrow">LES PRIMES</p>
+        <h2>Primes des employés</h2>
+        {data.bonuses.length ? (
+          <div className="table-wrap">
+            <table className="history-table">
+              <thead>
+                <tr>
+                  <th>Employé</th>
+                  <th>Bouteilles</th>
+                  <th>Recrutements</th>
+                  <th>Factures</th>
+                  <th>Calculée</th>
+                  <th>Correction</th>
+                  <th>À verser</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {data.bonuses.map((row) => (
+                  <tr key={row.gameId}>
+                    <td>
+                      {row.name}{' '}
+                      <span className={STATUS[row.status].className}>
+                        {STATUS[row.status].label}
+                      </span>
+                    </td>
+                    <td>{number.format(row.bottles)}</td>
+                    <td>{row.recruits}</td>
+                    <td>{money(row.invoiceTotal)}</td>
+                    <td>{money(row.computed)}</td>
+                    <td>{row.adjustment ? money(row.adjustment) : '—'}</td>
+                    <td>
+                      <strong>{money(row.total)}</strong>
+                    </td>
+                    <td>
+                      <button
+                        className="button glass"
+                        type="button"
+                        onClick={() => setEditing(row)}
+                      >
+                        Corriger
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="empty">Aucune prime cette semaine.</p>
+        )}
+      </section>
+
+      <section className="panel journal-panel">
+        <p className="eyebrow">LE COMPTE ENTREPRISE</p>
+        <h2>Transferts</h2>
+        {data.transfers.length ? (
+          <div className="table-wrap">
+            <table className="history-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Par</th>
+                  <th>Vers</th>
+                  <th>Montant</th>
+                  <th>Raison</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.transfers.map((row) => (
+                  <tr key={row.id}>
+                    <td>{clock.format(row.at)}</td>
+                    <td>{row.by}</td>
+                    <td>{row.to}</td>
+                    <td>{money(row.amount)}</td>
+                    <td>{row.reason || '—'}</td>
+                    <td>
+                      <SourceLink url={row.sourceUrl} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="empty">Aucun transfert cette semaine.</p>
+        )}
+      </section>
+
+      <section className="panel journal-panel">
+        <p className="eyebrow">LES VENDEURS</p>
+        <h2>Factures</h2>
+        {data.invoices.length ? (
+          <div className="table-wrap">
+            <table className="history-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Vendeur</th>
+                  <th>Client</th>
+                  <th>Montant</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.invoices.map((row) => (
+                  <tr key={row.id}>
+                    <td>{clock.format(row.at)}</td>
+                    <td>{row.seller}</td>
+                    <td>{row.client}</td>
+                    <td>{money(row.amount)}</td>
+                    <td>
+                      <SourceLink url={row.sourceUrl} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="empty">Aucune facture cette semaine.</p>
+        )}
+      </section>
+
+      {data.toCheck.length ? (
+        <section className="panel journal-panel">
+          <p className="eyebrow">À VÉRIFIER</p>
+          <h2>Logs non reconnus</h2>
+          <p className="form-note">
+            Ces lignes ont un format que le site ne connaît pas encore. Elles sont gardées telles
+            quelles.
+          </p>
+          <ul className="staff-check">
+            {data.toCheck.map((row) => (
+              <li key={row.id}>
+                {clock.format(row.at)} · {row.text} <SourceLink url={row.sourceUrl} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {editing ? (
+        <FormDialog
+          title={`Prime de ${editing.name}`}
+          onClose={() => setEditing(null)}
+          onSubmit={(values) =>
+            submit(
+              () =>
+                adjust({
+                  week: data.week.key,
+                  gameId: editing.gameId,
+                  amount: values.amount ?? '0',
+                  note: values.note ?? '',
+                }),
+              'Prime corrigée.',
+            )
+          }
+        >
+          <p className="form-note">
+            Prime calculée : {money(editing.computed)}. La correction s’ajoute (ou se retire avec un
+            montant négatif). 0 efface la correction.
+          </p>
+          <Field
+            label="Correction ($)"
+            name="amount"
+            inputMode="numeric"
+            required
+            defaultValue={editing.adjustment}
+          />
+          <Field label="Raison" name="note" maxLength={200} />
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
