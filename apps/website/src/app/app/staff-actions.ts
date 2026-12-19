@@ -1,21 +1,23 @@
 'use server';
 
-import { staffRulesSchema, type Announcement, type PromotionRequest } from '@heritage/contracts';
+import { staffRulesSchema } from '@heritage/contracts';
 import type { Prisma } from '@heritage/database';
 
 import { canOpen } from '@/server/access';
 import { audit } from '@/server/audit';
 import { announce } from '@/server/live';
 import { requireDatabase, requireMember } from '@/server/session';
-import { promotionList, promotionMessage, type PromotedPerson } from '@/server/staff/promotion';
+import {
+  cancelPromotion as cancel,
+  queuePromotion,
+  queuePromotions,
+} from '@/server/staff/promotion-store';
 import { parseAccountingSheet } from '@/server/staff/sheet';
 import {
   quotasPage,
   readStaffRules,
   paidKey,
-  PROMOTION_MESSAGE_KEY,
   readSheetPaid,
-  type QuotasView,
   sheetKey,
   weekBounds,
   writeStaffRules,
@@ -250,273 +252,64 @@ export async function setSheetPaid(input: {
   return { ok: true };
 }
 
-type QuotaRow = QuotasView['rows'][number];
-
-/** Demande de montée pour vinbot : rôles, ticket perso rangé et renommé, annonce seule ou non. */
-function promotionRequest(
-  view: QuotasView,
-  row: QuotaRow,
-  alone: boolean,
-): { request: PromotionRequest } | { error: string } {
-  const promotion = row.promotion;
-  if (!promotion || row.gradeIndex === null) {
-    return { error: `${row.name} n’est plus proposé pour une montée de grade.` };
-  }
-  if (promotion.problem || !row.discordId || !promotion.roleId) {
-    return { error: `${row.name} : ${promotion.problem ?? 'montée impossible'}.` };
-  }
-  const target = view.rules.grades[promotion.order]!;
-  return {
-    request: {
-      discordId: row.discordId,
-      removeRoleIds: view.rules.grades
-        .filter((grade) => grade !== target && grade.roleId)
-        .map((grade) => grade.roleId!),
-      addRoleId: promotion.roleId,
-      channelId: alone ? view.rules.promotionChannelId : null,
-      employeeName: row.name,
-      fromGrade: row.grade ?? '',
-      toGrade: target.name,
-      bottles: row.bottles,
-      ticketCategoryId: promotion.ticketCategoryId,
-      ticketEmoji: promotion.emoji,
-      revert: false,
-      cancelledAt: null,
-    },
-  };
-}
-
-async function requirePromoter() {
-  const session = await requireMember('quotas');
-  if (session.access.kind !== 'owner' && !canOpen(session.access, 'promote')) return null;
-  return session;
-}
-const NO_PROMOTE = 'Droit « Valider les montées de grade » requis (Conseil des Accès).';
-
 /**
- * Montée de grade validée : le site vérifie la proposition, puis demande au bot de changer les
- * rôles, de ranger le ticket perso et d'annoncer. Propriétaire, ou rôle autorisé dans le Conseil.
+ * Montées de grade (ADR 0008, 0012) : propriétaire, ou rôle autorisé par la case « Valider les
+ * montées de grade » du Conseil des Accès. Les règles sont dans server/staff/promotion-store.
  */
+async function promotionContext(week: unknown) {
+  const { member, access } = await requireMember('quotas');
+  if (access.kind !== 'owner' && !canOpen(access, 'promote')) return null;
+  const db = requireDatabase();
+  return { db, actorId: member.id, view: await quotasPage(db, text(week, 10)) };
+}
+const NO_PROMOTE: StaffResult = {
+  ok: false,
+  error: 'Droit « Valider les montées de grade » requis (Conseil des Accès).',
+};
+const NO_EMPLOYEE: StaffResult = { ok: false, error: 'Employé introuvable.' };
+
+/** Une montée : rôles, ticket perso rangé et renommé, annonce seule. */
 export async function promoteEmployee(input: {
   week: string;
   gameId: string;
 }): Promise<StaffResult> {
-  const session = await requirePromoter();
-  if (!session) return { ok: false, error: NO_PROMOTE };
-  const db = requireDatabase();
-  const view = await quotasPage(db, text(input?.week, 10));
-  const row = view.rows.find((item) => item.gameId === text(input?.gameId, 12));
-  if (!row) return { ok: false, error: 'Employé introuvable.' };
-  const built = promotionRequest(view, row, true);
-  if ('error' in built) return { ok: false, error: built.error };
-  const request = built.request;
-  await db.$transaction(async (tx) => {
-    // Le même clic envoyé deux fois ne crée qu'une demande en attente.
-    const pending = await tx.botRequest.findFirst({
-      where: {
-        kind: 'promote',
-        doneAt: null,
-        error: null,
-        payload: { path: ['discordId'], equals: request.discordId },
-      },
-    });
-    if (pending) return;
-    await tx.botRequest.create({
-      data: { kind: 'promote', payload: request as unknown as Prisma.InputJsonObject },
-    });
-    await audit(tx, {
-      actorId: session.member.id,
-      kind: 'employee_promoted',
-      page: 'quotas',
-      result: 'success',
-      detail: {
-        week: view.week.key,
-        gameId: row.gameId,
-        name: row.name,
-        from: request.fromGrade,
-        to: request.toGrade,
-        bottles: row.bottles,
-      },
-    });
-  });
-  announce('domain', 'bot', 'grades');
-  return { ok: true };
+  const context = await promotionContext(input?.week);
+  if (!context) return NO_PROMOTE;
+  const row = context.view.rows.find((item) => item.gameId === text(input?.gameId, 12));
+  if (!row) return NO_EMPLOYEE;
+  const result = await queuePromotion(context.db, context.view, row, context.actorId);
+  if (result.ok) announce('domain', 'bot', 'grades');
+  return result;
 }
 
-/**
- * Montée annulée (la personne ne veut pas monter, ou essai) : pas encore prise par vinbot, elle
- * est simplement retirée ; sinon vinbot remet l'ancien grade (rôles, catégorie et emoji du ticket),
- * sans annonce. La personne redevient proposée.
- */
-export async function cancelPromotion(input: {
-  week: string;
-  gameId: string;
-}): Promise<StaffResult> {
-  const session = await requirePromoter();
-  if (!session) return { ok: false, error: NO_PROMOTE };
-  const db = requireDatabase();
-  const view = await quotasPage(db, text(input?.week, 10));
-  const row = view.rows.find((item) => item.gameId === text(input?.gameId, 12));
-  const promotion = row?.promotion;
-  if (!row || !promotion?.sent || !row.discordId) {
-    return { ok: false, error: 'Aucune montée envoyée à annuler pour cette personne.' };
-  }
-  const target = view.rules.grades[promotion.order]!;
-  const current = row.gradeIndex === null ? null : view.rules.grades[row.gradeIndex];
-  const sent = (
-    await db.botRequest.findMany({
-      where: {
-        kind: 'promote',
-        error: null,
-        createdAt: { gte: view.week.start },
-        payload: { path: ['discordId'], equals: row.discordId },
-      },
-      orderBy: { id: 'desc' },
-    })
-  ).find((request) => {
-    const payload = request.payload as Partial<PromotionRequest>;
-    return !payload.revert && !payload.cancelledAt && payload.toGrade === target.name;
-  });
-  if (!sent) return { ok: false, error: 'Montée introuvable : recharge la page.' };
-  const untouched = !sent.doneAt && !sent.claimedAt;
-  if (!untouched && (!current?.roleId || !promotion.back?.roleId)) {
-    return {
-      ok: false,
-      error: `Rôle Discord du grade « ${current?.name ?? row.grade ?? '?'} » à choisir dans les réglages.`,
-    };
-  }
-  const now = new Date();
-  await db.$transaction(async (tx) => {
-    const payload = {
-      ...(sent.payload as Prisma.JsonObject),
-      cancelledAt: now.toISOString(),
-    };
-    await tx.botRequest.update({
-      where: { id: sent.id },
-      // Pas encore prise : vinbot ne la recevra jamais.
-      data: untouched ? { payload, doneAt: now } : { payload },
-    });
-    if (!untouched) {
-      const back: PromotionRequest = {
-        discordId: row.discordId!,
-        removeRoleIds: view.rules.grades
-          .filter((grade) => grade !== current && grade.roleId)
-          .map((grade) => grade.roleId!),
-        addRoleId: current!.roleId!,
-        channelId: null,
-        employeeName: row.name,
-        fromGrade: target.name,
-        toGrade: current!.name,
-        bottles: row.bottles,
-        ticketCategoryId: promotion.back!.ticketCategoryId,
-        ticketEmoji: promotion.back!.emoji,
-        revert: true,
-        cancelledAt: null,
-      };
-      await tx.botRequest.create({
-        data: { kind: 'promote', payload: back as unknown as Prisma.InputJsonObject },
-      });
-    }
-    await audit(tx, {
-      actorId: session.member.id,
-      kind: 'promotion_cancelled',
-      page: 'quotas',
-      result: 'success',
-      detail: { week: view.week.key, gameId: row.gameId, name: row.name, to: target.name },
-    });
-  });
-  announce('domain', 'bot', 'grades');
-  return { ok: true };
-}
-
-/**
- * Montée de grade groupée (ADR 0012) : tous les promus cochés d'un coup (rôles, ticket rangé et
- * renommé), puis une seule annonce dans le salon des grades avec le message réglé, gardé pour la
- * prochaine fois.
- */
+/** Montée groupée des promus cochés, puis une seule annonce avec le message réglé. */
 export async function promoteAll(input: {
   week: string;
   gameIds: string[];
   message: string;
 }): Promise<StaffResult> {
-  const session = await requirePromoter();
-  if (!session) return { ok: false, error: NO_PROMOTE };
-  const db = requireDatabase();
-  const view = await quotasPage(db, text(input?.week, 10));
-  const channelId = view.rules.promotionChannelId;
-  if (!channelId) {
-    return {
-      ok: false,
-      error: 'Indique l’ID du salon d’annonce des grades dans « Réglages des grades ».',
-    };
-  }
+  const context = await promotionContext(input?.week);
+  if (!context) return NO_PROMOTE;
   const wanted = new Set(
     (Array.isArray(input?.gameIds) ? input.gameIds : []).map((id) => text(id, 12)),
   );
-  const rows = view.rows.filter((row) => wanted.has(row.gameId));
-  if (!rows.length) return { ok: false, error: 'Coche au moins une personne à monter de grade.' };
-  const requests: PromotionRequest[] = [];
-  const people: PromotedPerson[] = [];
-  for (const row of rows) {
-    if (row.promotion?.sent) {
-      return { ok: false, error: `${row.name} : montée déjà envoyée cette semaine.` };
-    }
-    const built = promotionRequest(view, row, false);
-    if ('error' in built) return { ok: false, error: built.error };
-    requests.push(built.request);
-    people.push({
-      name: row.name,
-      discordId: built.request.discordId,
-      order: row.promotion!.order,
-      grade: built.request.toGrade,
-      emoji: row.promotion!.emoji,
-    });
-  }
-  const template = typeof input?.message === 'string' ? input.message.trim().slice(0, 6000) : '';
-  const content = promotionMessage(
-    template,
-    promotionList(people, (person) => `<@${person.discordId}>`),
-  );
-  if (content.length > 8000)
-    return { ok: false, error: 'Message trop long (8 000 caractères au plus).' };
-  const announcement: Announcement = {
-    channelId,
-    content,
-    mentionIds: people.map((person) => person.discordId).slice(0, 100),
-  };
-  await db.$transaction(async (tx) => {
-    // Rôles et tickets d'abord, l'annonce ensuite : vinbot les fait dans cet ordre.
-    await tx.botRequest.createMany({
-      data: requests.map((request) => ({
-        kind: 'promote',
-        payload: request as unknown as Prisma.InputJsonObject,
-      })),
-    });
-    await tx.botRequest.create({
-      data: { kind: 'announce', payload: announcement as unknown as Prisma.InputJsonObject },
-    });
-    if (template) {
-      await tx.setting.upsert({
-        where: { key: PROMOTION_MESSAGE_KEY },
-        create: { key: PROMOTION_MESSAGE_KEY, value: template },
-        update: { value: template },
-      });
-    }
-    await audit(tx, {
-      actorId: session.member.id,
-      kind: 'employees_promoted',
-      page: 'quotas',
-      result: 'success',
-      detail: {
-        week: view.week.key,
-        promotions: requests.map((request) => ({
-          name: request.employeeName,
-          from: request.fromGrade,
-          to: request.toGrade,
-        })),
-      },
-    });
-  });
-  announce('domain', 'bot', 'grades');
-  return { ok: true };
+  const rows = context.view.rows.filter((row) => wanted.has(row.gameId));
+  const template = text(input?.message, 6000);
+  const result = await queuePromotions(context.db, context.view, rows, template, context.actorId);
+  if (result.ok) announce('domain', 'bot', 'grades');
+  return result;
+}
+
+/** Montée annulée : retirée, ou ancien grade remis par vinbot ; la personne redevient proposée. */
+export async function cancelPromotion(input: {
+  week: string;
+  gameId: string;
+}): Promise<StaffResult> {
+  const context = await promotionContext(input?.week);
+  if (!context) return NO_PROMOTE;
+  const row = context.view.rows.find((item) => item.gameId === text(input?.gameId, 12));
+  if (!row) return NO_EMPLOYEE;
+  const result = await cancel(context.db, context.view, row, context.actorId);
+  if (result.ok) announce('domain', 'bot', 'grades');
+  return result;
 }

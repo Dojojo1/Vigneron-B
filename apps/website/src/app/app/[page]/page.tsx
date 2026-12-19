@@ -20,10 +20,10 @@ import { SalesPage } from '@/components/domain/sales-page';
 import { StatsPage } from '@/components/domain/stats-page';
 import { TeamPage } from '@/components/domain/team-page';
 import { TombolaPage } from '@/components/domain/tombola-page';
+import { QuotasPage } from '@/components/domain/quotas-page';
 import {
   AccountingPage,
   GradesPage,
-  QuotasPage,
   RecruitmentPage,
   StaffPage,
 } from '@/components/domain/staff-pages';

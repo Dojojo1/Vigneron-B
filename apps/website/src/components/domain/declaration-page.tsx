@@ -14,7 +14,7 @@ import {
 
 import { useShell } from '../shell-context';
 import { FormDialog } from './form-dialog';
-import { SourceLink, useSubmit, WeekNav } from './staff-pages';
+import { SourceLink, useSubmit, WeekNav } from './staff-common';
 import { useStatementCaptures, type Proof } from './statement-captures';
 import { useTabs } from './tabs';
 

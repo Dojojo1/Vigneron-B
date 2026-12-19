@@ -162,3 +162,7 @@ Aucune pour le moment.
   discord.js (même choix que Carter Family).
 - Base locale `prisma dev` : `prisma migrate dev` y applique les migrations en double ; utiliser
   `db:deploy` pour appliquer et une base neuve pour essayer une nouvelle migration.
+- Base locale `prisma dev` : elle supporte mal plusieurs connexions à la fois. Les tests
+  d'intégration n'en ouvrent qu'une (le site partage celle du test avec `shareTestDatabase`). Si
+  elle se bloque quand même (« Server has closed the connection ») :
+  `npx prisma dev stop heritage-test`, puis `npx prisma dev -d --name heritage-test`.

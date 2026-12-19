@@ -122,10 +122,6 @@ export const promotionRequestSchema = z.object({
   ticketCategoryId: snowflake.nullable().default(null),
   /** Emoji mis devant le nom du ticket perso ; null : nom inchangé. */
   ticketEmoji: z.string().min(1).max(16).nullable().default(null),
-  /** Montée annulée sur le site : retour à l'ancien grade (rôles, ticket), sans annonce. */
-  revert: z.boolean().default(false),
-  /** Demande annulée sur le site (ISO) : elle ne compte plus comme montée envoyée. */
-  cancelledAt: z.string().max(40).nullable().default(null),
 });
 export type PromotionRequest = z.infer<typeof promotionRequestSchema>;
 

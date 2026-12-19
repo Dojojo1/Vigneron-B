@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDatabase } from '@heritage/database';
 
 import type * as BotService from '../../apps/website/src/server/bot/service';
+import type * as SiteDatabase from '../../apps/website/src/server/database';
 import type * as DomainRun from '../../apps/website/src/server/domain/run';
 
 // Base jetable uniquement (jamais une vraie base) : sans TEST_DATABASE_URL, ces tests sont sautés.
@@ -13,11 +14,12 @@ const MEMBER = '900000000000000010';
 
 describe.skipIf(!url)('Bot link against PostgreSQL', () => {
   const database = createDatabase(url ?? 'postgresql://unused@127.0.0.1/unused', {
-    maxConnections: 2,
+    maxConnections: 1,
   });
   const { prisma } = database;
   let service: typeof BotService;
   let run: typeof DomainRun;
+  let site: typeof SiteDatabase;
 
   beforeAll(async () => {
     // runDomainAction utilise la connexion du site : la même base jetable.
@@ -26,6 +28,8 @@ describe.skipIf(!url)('Bot link against PostgreSQL', () => {
     delete process.env.SITE_OWNER_DISCORD_ID;
     service = await import('../../apps/website/src/server/bot/service');
     run = await import('../../apps/website/src/server/domain/run');
+    site = await import('../../apps/website/src/server/database');
+    site.shareTestDatabase(database);
   });
 
   beforeEach(async () => {
@@ -55,7 +59,10 @@ describe.skipIf(!url)('Bot link against PostgreSQL', () => {
       ],
     });
   });
-  afterAll(() => database.close());
+  afterAll(async () => {
+    site.shareTestDatabase(null);
+    await database.close();
+  });
 
   const actor = { id: MEMBER, name: 'Lily', roles: [EMPLOYEE, MANAGER] };
 

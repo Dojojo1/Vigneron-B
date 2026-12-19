@@ -2,6 +2,16 @@
 
 ## 2026-12-19
 
+- Montées de grade restructurées après une revue stricte, sans changement visible :
+  - annulation sûre même si vinbot prend la montée au même moment (avant, la personne pouvait
+    rester promue sur Discord) ; annuler deux fois ne crée plus de retour en trop ;
+  - un clic en double est refusé dans la transaction, pour une montée seule comme groupée ;
+  - règles réunies dans `server/staff/promotion-store.ts`, page Quotas dans son propre fichier
+    (`quotas-page.tsx`, outils communs dans `staff-common.tsx`) : `staff-pages.tsx` passe de 1 769
+    à 1 394 lignes, `staff-actions.ts` de 522 à 315.
+- Tests : la base jetable locale (`prisma dev`) cassait au 2e ou 3e lancement (« Server has closed
+  the connection »). Chaque test n'ouvre plus qu'une connexion, et bot-link partage la sienne avec
+  le site (`shareTestDatabase`) : 10 lancements de suite sans échec.
 - Quotas & grades : bouton **« Tout monter de grade »** (ADR 0012). Une fenêtre liste les promus
   (cochés par défaut), le message de l'annonce modifiable (`{promotions}` = la liste par grade) et
   son aperçu. vinbot change les rôles, range chaque ticket perso dans la catégorie du grade, met

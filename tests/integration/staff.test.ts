@@ -4,6 +4,7 @@ import type { GameLogEntry } from '@heritage/contracts';
 import { createDatabase } from '@heritage/database';
 
 import type * as GameSync from '../../apps/website/src/server/staff/game-sync';
+import type * as Promotions from '../../apps/website/src/server/staff/promotion-store';
 import type * as StaffStore from '../../apps/website/src/server/staff/store';
 import type * as StaffViews from '../../apps/website/src/server/staff/views';
 
@@ -45,17 +46,19 @@ const recruit = {
 
 describe.skipIf(!url)('Game logs against PostgreSQL', () => {
   const database = createDatabase(url ?? 'postgresql://unused@127.0.0.1/unused', {
-    maxConnections: 2,
+    maxConnections: 1,
   });
   const { prisma } = database;
   let store: typeof StaffStore;
   let sync: typeof GameSync;
   let views: typeof StaffViews;
+  let promotions: typeof Promotions;
 
   beforeAll(async () => {
     store = await import('../../apps/website/src/server/staff/store');
     sync = await import('../../apps/website/src/server/staff/game-sync');
     views = await import('../../apps/website/src/server/staff/views');
+    promotions = await import('../../apps/website/src/server/staff/promotion-store');
   });
   beforeEach(async () => {
     await prisma.gameLog.deleteMany();
@@ -275,7 +278,8 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     ).not.toBeNull();
   });
 
-  it('proposes the promotion with its ticket, then hands vinbot the grouped announcement', async () => {
+  /** Milo Hart, Saisonnier, a atteint le palier de Chef de Culture cette semaine. */
+  const promotionWeek = async () => {
     await store.storeGameLogs(prisma, [
       entry(
         'recruitment',
@@ -331,92 +335,103 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
         },
       ],
     });
-    const now = new Date('2026-12-19T12:00:00Z');
-    const page = await views.quotasPage(prisma, '2026-12-14', now);
-    const milo = page.rows.find((row) => row.gameId === '900102')!;
-    expect(milo.promotion).toEqual({
+    return views.quotasPage(prisma, '2026-12-14', now);
+  };
+  const now = new Date('2026-12-19T12:00:00Z');
+  const ACTOR = '900000000000000099';
+  const miloOf = (page: Awaited<ReturnType<typeof views.quotasPage>>) =>
+    page.rows.find((row) => row.gameId === '900102')!;
+  const vinbotPass = () =>
+    sync.gameStaffSync(prisma, { left: [], joined: [], done: [], failed: [], wait: false });
+
+  it('promotes the checked people at once, then hands vinbot the roles, tickets and one announcement', async () => {
+    const page = await promotionWeek();
+    expect(miloOf(page).promotion).toEqual({
       order: 0,
-      roleId: '900000000000000302',
-      ticketCategoryId: '900000000000000060',
-      emoji: '🍷',
-      back: { roleId: '900000000000000301', ticketCategoryId: null, emoji: null },
+      target: {
+        name: 'Chef de Culture',
+        roleId: '900000000000000302',
+        ticketCategoryId: '900000000000000060',
+        emoji: '🍷',
+      },
+      current: {
+        name: 'Saisonnier',
+        roleId: '900000000000000301',
+        ticketCategoryId: null,
+        emoji: null,
+      },
       problem: null,
       sent: null,
     });
+    expect(
+      await promotions.queuePromotions(prisma, page, [miloOf(page)], 'Bravo\n{promotions}', ACTOR),
+    ).toEqual({ ok: true });
+    // Même clic depuis la page restée ouverte : refusé dans la transaction, rien en double.
+    expect(
+      await promotions.queuePromotions(prisma, page, [miloOf(page)], 'Bravo\n{promotions}', ACTOR),
+    ).toEqual({ ok: false, error: 'Milo Hart : montée déjà envoyée cette semaine.' });
+    const sent = await views.quotasPage(prisma, '2026-12-14', now);
+    expect(miloOf(sent).promotion?.sent?.status).toBe('pending');
 
-    // Montée envoyée (comme le fait l'action) : marquée envoyée, puis l'annonce suit les rôles.
-    await prisma.botRequest.create({
-      data: {
-        kind: 'promote',
-        payload: {
-          discordId: '900000000000000102',
-          removeRoleIds: ['900000000000000301'],
-          addRoleId: '900000000000000302',
-          channelId: null,
-          employeeName: 'Milo Hart',
-          fromGrade: 'Saisonnier',
-          toGrade: 'Chef de Culture',
-          bottles: 20,
-          ticketCategoryId: '900000000000000060',
-          ticketEmoji: '🍷',
-        },
-      },
-    });
-    await prisma.botRequest.create({
-      data: {
-        kind: 'announce',
-        payload: {
-          channelId: '900000000000000050',
-          content: '🍷・Chef de Culture\n<@900000000000000102>',
-          mentionIds: ['900000000000000102'],
-        },
-      },
-    });
-    const again = await views.quotasPage(prisma, '2026-12-14', now);
-    expect(again.rows.find((row) => row.gameId === '900102')!.promotion?.sent).toBe('pending');
-    const work = await sync.gameStaffSync(prisma, {
-      left: [],
-      joined: [],
-      done: [],
-      failed: [],
-      wait: false,
-    });
-    expect(work.promotions[0]?.request).toMatchObject({
-      ticketCategoryId: '900000000000000060',
-      ticketEmoji: '🍷',
-    });
-    expect(work.announcements.map((item) => item.announcement.mentionIds)).toEqual([
-      ['900000000000000102'],
+    const work = await vinbotPass();
+    expect(work.promotions.map((item) => item.request)).toEqual([
+      expect.objectContaining({
+        addRoleId: '900000000000000302',
+        removeRoleIds: ['900000000000000301'],
+        channelId: null,
+        toGrade: 'Chef de Culture',
+        ticketCategoryId: '900000000000000060',
+        ticketEmoji: '🍷',
+      }),
     ]);
-    // Montée annulée (retour à l'ancien grade en attente) : la personne est de nouveau proposée.
-    const promoted = await prisma.botRequest.findFirstOrThrow({ where: { kind: 'promote' } });
-    await prisma.botRequest.update({
-      where: { id: promoted.id },
-      data: {
-        payload: {
-          ...(promoted.payload as Record<string, unknown>),
-          cancelledAt: now.toISOString(),
-        },
+    expect(work.announcements.map((item) => item.announcement)).toEqual([
+      {
+        channelId: '900000000000000050',
+        content: 'Bravo\n🍷・Chef de Culture\n<@900000000000000102>',
+        mentionIds: ['900000000000000102'],
       },
+    ]);
+    expect(
+      (await prisma.setting.findUniqueOrThrow({ where: { key: 'promotionMessage' } })).value,
+    ).toBe('Bravo\n{promotions}');
+
+    // Déjà prise par vinbot : l'annulation lui demande de remettre l'ancien grade, sans annonce.
+    expect(await promotions.cancelPromotion(prisma, sent, miloOf(sent), ACTOR)).toEqual({
+      ok: true,
     });
-    await prisma.botRequest.create({
-      data: {
-        kind: 'promote',
-        payload: {
-          discordId: '900000000000000102',
-          removeRoleIds: ['900000000000000302'],
-          addRoleId: '900000000000000301',
-          channelId: null,
-          employeeName: 'Milo Hart',
-          fromGrade: 'Chef de Culture',
-          toGrade: 'Saisonnier',
-          bottles: 20,
-          revert: true,
-        },
-      },
+    const back = await vinbotPass();
+    expect(back.promotions.map((item) => item.request)).toEqual([
+      expect.objectContaining({
+        addRoleId: '900000000000000301',
+        removeRoleIds: ['900000000000000302'],
+        channelId: null,
+        fromGrade: 'Chef de Culture',
+        toGrade: 'Saisonnier',
+        ticketCategoryId: null,
+        ticketEmoji: null,
+      }),
+    ]);
+    const again = await views.quotasPage(prisma, '2026-12-14', now);
+    expect(miloOf(again).promotion?.sent).toBeNull();
+  });
+
+  it('withdraws a promotion vinbot has not taken yet, without asking it anything', async () => {
+    const page = await promotionWeek();
+    expect(await promotions.queuePromotion(prisma, page, miloOf(page), ACTOR)).toEqual({
+      ok: true,
     });
-    const cancelled = await views.quotasPage(prisma, '2026-12-14', now);
-    expect(cancelled.rows.find((row) => row.gameId === '900102')!.promotion?.sent).toBeNull();
+    const sent = await views.quotasPage(prisma, '2026-12-14', now);
+    expect(await promotions.cancelPromotion(prisma, sent, miloOf(sent), ACTOR)).toEqual({
+      ok: true,
+    });
+    expect(await vinbotPass()).toMatchObject({ promotions: [], announcements: [] });
+    const again = await views.quotasPage(prisma, '2026-12-14', now);
+    expect(miloOf(again).promotion?.sent).toBeNull();
+    // Annulée deux fois (page restée ouverte) : refusé, rien n'est envoyé à vinbot.
+    expect(await promotions.cancelPromotion(prisma, sent, miloOf(sent), ACTOR)).toEqual({
+      ok: false,
+      error: 'Aucune montée envoyée à annuler pour cette personne.',
+    });
   });
 
   it('answers a waiting vinbot as soon as a promotion is validated', async () => {

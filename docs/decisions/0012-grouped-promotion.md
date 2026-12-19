@@ -35,9 +35,14 @@ personne.
 - vinbot renomme le ticket en gardant son séparateur et son nom : « 🧺┆milo-hart » devient
   « 🍷┆milo-hart ». Si le ticket est introuvable ou refusé, les rôles restent changés et l'erreur
   s'affiche sur le site.
-- **« Annuler la montée »** : une montée pas encore prise par vinbot est retirée ; sinon une demande
-  `promote` de retour (`revert`) remet le grade actuel en jeu (rôles, catégorie et emoji du
-  ticket), sans annonce. La montée annulée porte `cancelledAt` et ne compte plus comme envoyée.
+- **« Annuler la montée »** : la demande passe au type `promote-cancelled`, en une instruction
+  qui dit aussi si vinbot l'avait déjà prise. Pas encore prise : vinbot ne la recevra jamais (sa
+  réservation revérifie le type, en une instruction elle aussi). Déjà prise ou faite : une nouvelle
+  demande `promote` remet le grade actuel (rôles, catégorie et emoji du ticket), sans annonce. Elle
+  vise le grade actuel, donc ne compte jamais comme la montée : la personne redevient proposée.
+- Les règles (montée, montée groupée, annulation, demande à vinbot) sont dans
+  `server/staff/promotion-store.ts` ; les actions du site ne font que vérifier le droit. Un clic en
+  double est refusé dans la transaction.
 - Le bouton individuel reste. Il range et renomme aussi le ticket, et garde son annonce
   individuelle.
 - Les avertissements pour quota non fait ont été demandés, puis mis de côté par le propriétaire

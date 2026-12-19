@@ -21,6 +21,7 @@ import { SALE_ACTIVE_MS } from '../domain/rules';
 import { readBotConfig, readSaleChoices } from '../domain/settings';
 import { runDomainAction } from '../domain/run';
 import { brusselsDay, brusselsInstant, frenchDay, isoDay, mondayOf } from '../domain/time';
+import { VINBOT_KINDS } from '../staff/game-sync';
 
 /**
  * Ce que le site fait pour le bot (ADR 0005) : le bot affiche et relaie, le site décide. Aucune
@@ -350,7 +351,7 @@ export async function poll(
   const pending = await prisma.botRequest.findMany({
     where: {
       // Montées de grade, annonces et départs : faits par vinbot, sur le serveur de l'entreprise.
-      kind: { notIn: ['promote', 'staff-notice', 'announce'] },
+      kind: { notIn: VINBOT_KINDS },
       doneAt: null,
       attempts: { lt: MAX_ATTEMPTS },
       OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - CLAIM_TIMEOUT_MS) } }],

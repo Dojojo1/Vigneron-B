@@ -10,12 +10,12 @@ import {
 import type { Database, Prisma } from '@heritage/database';
 
 import { listen } from '../live';
+import { ANNOUNCE_KIND, PROMOTE_KIND } from './promotion-store';
 import { readStaffRules } from './views';
 
-/** Demandes faites par vinbot : montées de grade, annonce groupée et signalements de départ. */
-export const VINBOT_KINDS = ['promote', 'staff-notice', 'announce'];
 export const NOTICE_KIND = 'staff-notice';
-export const ANNOUNCE_KIND = 'announce';
+/** Demandes faites par vinbot : montées de grade, annonce groupée et signalements de départ. */
+export const VINBOT_KINDS = [PROMOTE_KIND, NOTICE_KIND, ANNOUNCE_KIND];
 export const CATEGORIES_KEY = 'gameCategories';
 
 /** Demande de signalement d'un départ, avec les réglages en cours (rôles, salon de secours). */
@@ -86,9 +86,8 @@ export async function gameStaffSync(
   try {
     await report(prisma, data, now());
     let work = await claim(prisma, now());
-    const idle = () =>
-      !work.promotions.length && !work.notices.length && !work.announcements.length;
-    if (idle() && data.wait && !signalled) {
+    const idle = !work.promotions.length && !work.notices.length && !work.announcements.length;
+    if (idle && data.wait && !signalled) {
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, waitMs);
         wake = () => {
@@ -211,28 +210,35 @@ async function report(prisma: Database, data: GameStaffRequest, at: Date) {
   );
 }
 
-/** Réserve les montées et signalements en attente pour vinbot. */
+/**
+ * Réserve les montées, annonces et signalements en attente pour vinbot. La réservation revérifie
+ * les conditions en une instruction : une montée annulée entre-temps sur le site n'est pas prise.
+ */
 async function claim(prisma: Database, at: Date) {
-  const pending = await prisma.botRequest.findMany({
-    where: {
-      kind: { in: VINBOT_KINDS },
-      doneAt: null,
-      error: null,
-      attempts: { lt: MAX_ATTEMPTS },
-      OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(at.getTime() - CLAIM_TIMEOUT_MS) } }],
-    },
+  const waiting = {
+    kind: { in: VINBOT_KINDS },
+    doneAt: null,
+    error: null,
+    attempts: { lt: MAX_ATTEMPTS },
+    OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(at.getTime() - CLAIM_TIMEOUT_MS) } }],
+  } satisfies Prisma.BotRequestWhereInput;
+  const ids = await prisma.botRequest.findMany({
+    where: waiting,
     orderBy: { id: 'asc' },
     take: 10,
+    select: { id: true },
   });
-  if (pending.length) {
-    await prisma.botRequest.updateMany({
-      where: { id: { in: pending.map((row) => row.id) } },
-      data: { claimedAt: at, attempts: { increment: 1 } },
-    });
-  }
+  const pending = ids.length
+    ? (
+        await prisma.botRequest.updateManyAndReturn({
+          where: { ...waiting, id: { in: ids.map((row) => row.id) } },
+          data: { claimedAt: at, attempts: { increment: 1 } },
+        })
+      ).sort((a, b) => (a.id < b.id ? -1 : 1))
+    : [];
   return {
     promotions: pending.flatMap((row) => {
-      if (row.kind !== 'promote') return [];
+      if (row.kind !== PROMOTE_KIND) return [];
       const request = promotionRequestSchema.safeParse(row.payload);
       return request.success ? [{ id: String(row.id), request: request.data }] : [];
     }),

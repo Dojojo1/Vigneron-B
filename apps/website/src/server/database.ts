@@ -40,3 +40,12 @@ export function getDatabase(): DatabaseConnection | null {
     : null;
   return cache.heritageDatabase;
 }
+
+/**
+ * Tests d'intégration : le site prend la connexion du test au lieu d'ouvrir la sienne (la base
+ * jetable locale supporte mal plusieurs connexions) ; null la rend.
+ */
+export function shareTestDatabase(connection: DatabaseConnection | null) {
+  if (connection) cache.heritageDatabase = connection;
+  else delete cache.heritageDatabase;
+}

@@ -14,7 +14,14 @@ import {
 import { nameKey } from './parse';
 import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
 import { weekDeclaration } from './declaration-store';
-import { DEFAULT_PROMOTION_MESSAGE, ticketEmoji } from './promotion';
+import { ticketEmoji } from './promotion';
+import {
+  PROMOTE_KIND,
+  readPromotionMessage,
+  sentKey,
+  sentPromotions,
+  type GradeTarget,
+} from './promotion-store';
 import { deductibleShare, weekProfit } from './tax';
 import { findGrade, gradeRank, leaderOf, staffWeek, type EmployeeWeek, type WeekLog } from './week';
 
@@ -26,14 +33,6 @@ export async function readStaffRules(db: Database | Transaction): Promise<StaffR
   const row = await db.setting.findUnique({ where: { key: STAFF_RULES_KEY } });
   const parsed = staffRulesSchema.safeParse(row?.value ?? {});
   return parsed.success ? parsed.data : staffRulesSchema.parse({});
-}
-
-/** Message de l'annonce groupée des montées de grade, réglé sur la page Quotas & grades. */
-export const PROMOTION_MESSAGE_KEY = 'promotionMessage';
-
-export async function readPromotionMessage(db: Database | Transaction): Promise<string> {
-  const row = await db.setting.findUnique({ where: { key: PROMOTION_MESSAGE_KEY } });
-  return typeof row?.value === 'string' && row.value.trim() ? row.value : DEFAULT_PROMOTION_MESSAGE;
 }
 
 /** Catégories du serveur de l'entreprise (envoyées par vinbot), dans l'ordre du serveur. */
@@ -285,38 +284,32 @@ export async function quotasPage(db: Database, requested: string | undefined, no
     where: { kind: 'wine-sale', actorGameId: null, eventAt: { gte: week.start, lt: week.end } },
     _sum: { quantity: true },
   });
-  const [failedPromotions, sentPromotions, categories, promotionText] = await Promise.all([
+  const [failedPromotions, sent, categories, promotionText] = await Promise.all([
     db.botRequest.findMany({
-      where: { kind: 'promote', error: { not: null }, createdAt: { gte: week.start } },
+      where: { kind: PROMOTE_KIND, error: { not: null }, createdAt: { gte: week.start } },
       orderBy: { createdAt: 'desc' },
       take: 10,
       select: { id: true, createdAt: true, payload: true, error: true },
     }),
-    // Montées déjà envoyées depuis le début de la semaine (en attente ou faites).
-    db.botRequest.findMany({
-      where: { kind: 'promote', error: null, createdAt: { gte: week.start } },
-      orderBy: { id: 'asc' },
-      select: { payload: true, doneAt: true },
-    }),
+    sentPromotions(db, week.start),
     readGameCategories(db),
     readPromotionMessage(db),
   ]);
-  const sent = new Map<string, 'pending' | 'done'>();
-  for (const request of sentPromotions) {
-    const payload = request.payload as {
-      discordId?: string;
-      toGrade?: string;
-      revert?: boolean;
-      cancelledAt?: string | null;
-    };
-    // Retours à l'ancien grade et montées annulées : la personne est de nouveau proposée.
-    if (payload.revert || payload.cancelledAt) continue;
-    if (payload.discordId && payload.toGrade) {
-      sent.set(`${payload.discordId}:${payload.toGrade}`, request.doneAt ? 'done' : 'pending');
-    }
-  }
   const roleName = new Map(roles.map((role) => [role.id, role.name]));
   const categoryName = new Map(categories.map((category) => [category.id, category.name]));
+  // Un grade tel que vinbot l'applique : rôle, catégorie et emoji du ticket perso.
+  const targetOf = (index: number | null): GradeTarget | null => {
+    const grade = index === null ? undefined : rules.grades[index];
+    if (!grade) return null;
+    const role = grade.roleId ? roleName.get(grade.roleId) : null;
+    const category = grade.ticketCategoryId ? categoryName.get(grade.ticketCategoryId) : null;
+    return {
+      name: grade.name,
+      roleId: grade.roleId,
+      ticketCategoryId: grade.ticketCategoryId,
+      emoji: ticketEmoji(grade, role, category),
+    };
+  };
   return {
     week,
     rules,
@@ -326,15 +319,7 @@ export async function quotasPage(db: Database, requested: string | undefined, no
     categories,
     promotionMessage: promotionText,
     rows: rows.map((row) => {
-      const target = row.promoteTo === null ? null : (rules.grades[row.promoteTo] ?? null);
-      const nextGrade = target?.name ?? null;
-      const current = row.gradeIndex === null ? null : (rules.grades[row.gradeIndex] ?? null);
-      const emojiOf = (grade: StaffRules['grades'][number]) =>
-        ticketEmoji(
-          grade,
-          grade.roleId ? roleName.get(grade.roleId) : null,
-          grade.ticketCategoryId ? categoryName.get(grade.ticketCategoryId) : null,
-        );
+      const target = targetOf(row.promoteTo);
       return {
         ...row,
         // Grade en jeu absent des réglages : affiché tel quel, sans quota ni prime.
@@ -342,29 +327,23 @@ export async function quotasPage(db: Database, requested: string | undefined, no
           row.gradeIndex === null
             ? (gameGrades.get(row.gameId) ?? null)
             : (grades[row.gradeIndex] ?? null),
-        nextGrade,
+        nextGrade: target?.name ?? null,
         promotion:
           target && row.promoteTo !== null
             ? {
                 order: row.promoteTo,
-                roleId: target.roleId,
-                ticketCategoryId: target.ticketCategoryId,
-                emoji: emojiOf(target),
-                // Grade actuel, pour annuler une montée : rôle et ticket remis comme avant.
-                back: current
-                  ? {
-                      roleId: current.roleId,
-                      ticketCategoryId: current.ticketCategoryId,
-                      emoji: emojiOf(current),
-                    }
-                  : null,
+                target,
+                // Grade actuel : remis par « Annuler la montée ».
+                current: targetOf(row.gradeIndex),
                 // Ce qui empêche la montée : compte Discord ou rôle du grade manquant.
                 problem: !row.discordId
                   ? 'Compte Discord à relier dans Employés'
                   : !target.roleId
                     ? `Rôle Discord du grade « ${target.name} » à choisir dans les réglages`
                     : null,
-                sent: row.discordId ? (sent.get(`${row.discordId}:${target.name}`) ?? null) : null,
+                sent: row.discordId
+                  ? (sent.get(sentKey(row.discordId, target.name)) ?? null)
+                  : null,
               }
             : null,
       };

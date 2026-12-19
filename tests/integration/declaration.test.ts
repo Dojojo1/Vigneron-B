@@ -26,7 +26,7 @@ const entry = (description: string, eventAt: string, extra: Record<string, strin
 
 describe.skipIf(!url)('Declaration against PostgreSQL', () => {
   const database = createDatabase(url ?? 'postgresql://unused@127.0.0.1/unused', {
-    maxConnections: 2,
+    maxConnections: 1,
   });
   const { prisma } = database;
   let store: typeof StaffStore;
