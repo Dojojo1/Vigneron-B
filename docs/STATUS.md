@@ -70,10 +70,12 @@ Fait le 2026-12-19 :
   en jeu que sur le serveur). Un compte absent du serveur est signalé dans le ticket perso (rôles
   prévenus réglables) et en bandeau sur la page Employés.
 
-- **Sauvegarde quotidienne** vers le dépôt privé `heritage-save` (ADR 0007), à activer dans Coolify
-  avec `BACKUP_GITHUB_REPO` et `BACKUP_GITHUB_TOKEN`. Restauration essayée sur une base neuve.
-
-Pas encore essayé avec un vrai serveur Discord : il faudra une application Discord de test.
+- **Sauvegarde quotidienne** vers le dépôt privé `heritage-save` (ADR 0007) : **active**
+  (`BACKUP_GITHUB_REPO` et `BACKUP_GITHUB_TOKEN` réglés dans Coolify ; dernière sauvegarde vue le
+  2026-12-19 à 06:23 UTC). Restauration essayée sur une base neuve.
+- **Coolify** : chemins surveillés réglés (voir DEPLOYMENT.md) ; une modification de la doc seule ne
+  relance plus aucun déploiement (vérifié par le propriétaire).
+- **Ancien site Python** retiré ; ancien dossier local `Desktop\GitHub\Vigneron` supprimé.
 
 ## Dernières vérifications (2026-12-18)
 
@@ -93,15 +95,12 @@ Pas encore essayé avec un vrai serveur Discord : il faudra une application Disc
 
 ## Prochaine étape
 
-Reprendre les réglages et liens du bot actuel (salons, fils, avis des machines, curseur du coffre)
-par un script testé sur une copie, puis lancer le nouveau bot dans Coolify à la place de l'ancien.
+Tout est en service (site, bot Héritage, vinbot, sauvegarde). Reste : écrire les tests automatiques
+des nouvelles règles métier (primes, grades, départs, comptes Discord liés à la main).
 
 ## Questions pour le propriétaire
 
-1. **Nouveau VPS** : fournisseur, système, Coolify ou non, nom de domaine. Urgent : le disque du PC
-   Linux lâche (phase 1).
-2. **Essais Discord** (plus tard) : une application Discord de test et un serveur de test, pour
-   essayer le nouveau bot sans toucher au serveur Vigneron.
+Aucune pour le moment.
 
 ## Réponses reçues
 
@@ -116,6 +115,8 @@ par un script testé sur une copie, puis lancer le nouveau bot dans Coolify à l
 - 2026-12-18 : **apparence conservée** à l'identique (verre, nuit, animations). Le VPS **n'est pas**
   celui de Carter Family : le propriétaire vient d'en changer (détails à recevoir). Application
   Discord de test : plus tard.
+- 2026-12-19 : site, bot Héritage et vinbot sur le VPS OVH (Coolify), à heritage.dojojo.be.
+  **Pas de serveur Discord de test** : le propriétaire n'en veut pas.
 
 ## Limites connues
 

@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Doc : état du projet mis à jour (sauvegarde quotidienne active, chemins surveillés Coolify,
+  ancien dossier supprimé, pas de serveur Discord de test).
 - Employés : le compte Discord d'une recrue (ou un compte changé dans les logs) est vérifié par
   vinbot au passage suivant, plus seulement à son démarrage. Absent du serveur : vinbot le signale
   dans le ticket perso en mentionnant les rôles prévenus (réglage « Problème de compte Discord »,
