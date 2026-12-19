@@ -98,6 +98,7 @@ Fait le 2026-12-19 (suite) :
   tableau de paie à la place de la part employé. **À régler par le propriétaire** pour chaque grade.
 - **Salaire et prime du Patron et du Co-Patron** par le barème DOT 2026 (ADR 0011), calculés
   chaque semaine.
+- **Fiche de compta** : en tête, seulement le numéro de la semaine de l'année (« Semaine 51 »).
 - **Recrue du jeudi ou après** : quota non exigé ; prime entière si elle s'est mise en service.
 - **Onglet « À verser »** (Comptabilité) : salaire + prime, nom et montant copiés d'un clic, case
   « Versé » enregistrée sur le site ; rang « - » sur la fiche = démission à 0 %.

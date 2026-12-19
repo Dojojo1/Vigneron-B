@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Fiche de compta : la longue note au-dessus du tableau est remplacée par le **numéro de la
+  semaine de l'année** (« Semaine 51 »), avec un rappel seulement si la fiche du jeu n'est pas collée.
 - Plus compact : sur la Déclaration, relevé et captures dans un seul cadre d'une ligne (état à
   gauche, boutons à droite, sans explications). Dans la Comptabilité, le barème DOT quitte le haut
   de la page pour son propre onglet « Barème DOT » : le calcul ligne à ligne puis le barème entier,

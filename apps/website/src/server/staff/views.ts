@@ -7,6 +7,7 @@ import {
   brusselsDay,
   brusselsInstant,
   isoDay,
+  isoWeek,
   mondayOf,
   parseIsoDay,
 } from '../domain/time';
@@ -63,6 +64,8 @@ export interface WeekBounds {
   end: Date;
   previous: string;
   next: string | null;
+  /** Numéro de la semaine dans l'année (semaine ISO : « 51 »). */
+  number: number;
 }
 
 /** Semaine du lundi demandé (« 2026-12-14 »), sinon la semaine en cours, à Bruxelles. */
@@ -79,6 +82,7 @@ export function weekBounds(requested: string | undefined, now = new Date()): Wee
     end,
     previous: isoDay(addDays(monday, -7)),
     next: following <= current ? isoDay(following) : null,
+    number: isoWeek(monday).week,
   };
 }
 

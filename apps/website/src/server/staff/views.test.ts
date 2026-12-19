@@ -14,6 +14,7 @@ describe('week bounds', () => {
       end: new Date('2026-12-20T23:00:00Z'),
       previous: '2026-12-07',
       next: null,
+      number: 51,
     });
   });
 

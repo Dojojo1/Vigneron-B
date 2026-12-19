@@ -1086,17 +1086,9 @@ export function AccountingPage({
               </button>
             </div>
           </div>
-          <p className="form-note">
-            {data.sheet.savedAt
-              ? `Fiche collée le ${clock.format(data.sheet.savedAt)}. `
-              : 'Aucune fiche collée pour cette semaine : seuls les employés du site sont listés. '}
-            « Tout copier » donne une ligne par employé, dans l’ordre de ton tableau de paie :
-            Salarié, Grade, Facture, Run, Vente, Salaires quart d’heures, CA total (vide), Salaire
-            (salaire fixe du grade, réglé dans Réglages des grades), Prime (correction comprise),
-            Total salaire (vide). « À verser » = salaire + prime : les versements se font dans
-            l’onglet « À verser ». La part employé (argent reçu en poche dans le jeu) reste ici pour
-            mémoire mais ne part pas dans le tableau. Pas de titres ni de total : colle sous la
-            ligne des titres. Les employés absents de la fiche sont ajoutés à la fin.
+          <p className="staff-sheet-progress">
+            Semaine {data.week.number}
+            {data.sheet.savedAt ? '' : ' · fiche du jeu pas encore collée'}
           </p>
           {data.sheet.lines.length ? (
             <div className="table-wrap">
