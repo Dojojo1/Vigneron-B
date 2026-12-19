@@ -12,7 +12,7 @@ import {
 } from '../domain/time';
 import { nameKey } from './parse';
 import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
-import { staffWeek, type EmployeeWeek, type WeekLog } from './week';
+import { gradeRank, staffWeek, type EmployeeWeek, type WeekLog } from './week';
 
 /** Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). */
 
@@ -167,7 +167,12 @@ export async function staffListPage(db: Database, now = new Date()) {
           serviceMs: week?.serviceMs ?? 0,
         };
       })
-      .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'fr')),
+      .sort(
+        (a, b) =>
+          Number(b.active) - Number(a.active) ||
+          gradeRank(rules, a.gameGrade) - gradeRank(rules, b.gameGrade) ||
+          a.name.localeCompare(b.name, 'fr'),
+      ),
   };
 }
 /** Page Réglages des grades : règles, rôles du serveur de l'entreprise, grades en jeu connus. */
@@ -307,6 +312,7 @@ export async function accountingPage(
         gameGrades.get(row.gameId) ??
         null,
     })),
+    (grade) => gradeRank(rules, grade),
   );
   const logs = await db.gameLog.findMany({
     where: {

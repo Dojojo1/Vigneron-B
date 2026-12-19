@@ -1,7 +1,7 @@
 import { staffRulesSchema } from '@heritage/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { staffWeek, type WeekEmployee, type WeekLog } from './week';
+import { gradeRank, staffWeek, type WeekEmployee, type WeekLog } from './week';
 
 const SEASONAL = '900000000000000201';
 const SELLER = '900000000000000202';
@@ -270,5 +270,30 @@ describe('staff week', () => {
       '2': ['partial', 450],
       '3': ['missed', 0],
     });
+  });
+});
+
+describe('gradeRank', () => {
+  it('puts the leaders first, then the grades of the rules, then the unknown ones', () => {
+    // Réglages des grades : du plus haut au plus bas.
+    const ordered = staffRulesSchema.parse({
+      grades: [
+        { name: 'Chef de Culture', minimum: 0, promoteAt: null },
+        { name: '🍇 Saisonnier', minimum: 0, promoteAt: null },
+      ],
+    });
+    const order = [
+      'Inconnu',
+      'Saisonnier',
+      'RH',
+      'Chef de Culture',
+      'Co-Patron',
+      '👑 Patron',
+      null,
+    ];
+    const sorted = [...order].sort((a, b) => gradeRank(ordered, a) - gradeRank(ordered, b));
+    expect(sorted.slice(0, 3)).toEqual(['👑 Patron', 'Co-Patron', 'RH']);
+    expect(sorted.indexOf('Chef de Culture')).toBeLessThan(sorted.indexOf('Saisonnier'));
+    expect(sorted.slice(-2)).toEqual(['Inconnu', null]);
   });
 });

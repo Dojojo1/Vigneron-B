@@ -88,6 +88,7 @@ Fait le 2026-12-19 (suite) :
   déductibles devinées puis retenues, corrections par ligne, « Tout copier » par onglet. Essayé dans
   un navigateur sur de fausses données. Droit `declaration` à donner dans le Conseil des Accès pour
   d'autres rôles que le propriétaire.
+- **Classement par grade** partout (Patron, Co-Patron, DRH, RH, puis les Réglages des grades).
 - **Liste des entreprises** pour deviner la catégorie déductible (validée par le propriétaire).
 - **Fiche de compta plus lisible** : montants alignés à droite, zéros atténués, fond uni avec une
   ligne sur deux, « À verser » en doré.
@@ -95,7 +96,7 @@ Fait le 2026-12-19 (suite) :
 ## Dernières vérifications (2026-12-19)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 149 tests réussis. Les règles
+- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 151 tests réussis. Les règles
   métier ont leurs tests : primes (grade, bouteilles, recrutements, part des factures, moitié à
   85 %), démission à 0 %, montées de grade, fiche de compta et « Tout copier », comptes Discord
   choisis à la main, employé supprimé, réembauche, départs signalés, historique rattrapé, découpage

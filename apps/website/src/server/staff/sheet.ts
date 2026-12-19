@@ -109,7 +109,15 @@ const emptyAmounts = { invoices: 0, runs: 0, sales: 0, company: 0, share: 0, sal
  * Fiche du jeu + employés du site : chaque ligne de la fiche reçoit le quota et la prime calculés ;
  * chaque employé de la semaine absent de la fiche est ajouté à la fin, avec des zéros.
  */
-export function mergeSheet(sheet: readonly SheetRow[], week: readonly WeekRowForSheet[]) {
+/**
+ * Fiche du jeu complétée par le site. Avec `rankOf`, les lignes sont classées par grade (Patron
+ * d'abord) ; à grade égal, l'ordre de la fiche est gardé.
+ */
+export function mergeSheet(
+  sheet: readonly SheetRow[],
+  week: readonly WeekRowForSheet[],
+  rankOf?: (grade: string | null) => number,
+) {
   const byName = new Map(week.map((row) => [nameKey(row.name), row]));
   const used = new Set<string>();
   const lines: SheetLine[] = sheet.map((row) => {
@@ -140,7 +148,12 @@ export function mergeSheet(sheet: readonly SheetRow[], week: readonly WeekRowFor
       added: true,
     });
   }
-  return lines;
+  if (!rankOf) return lines;
+  const ranks = lines.map((line) => rankOf(line.rank || null));
+  return lines
+    .map((line, index) => ({ line, rank: ranks[index]!, index }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ line }) => line);
 }
 
 /**

@@ -83,6 +83,20 @@ export function findGrade(rules: StaffRules, name: string | null) {
   return index === -1 ? null : index;
 }
 
+/** Grades de direction, toujours en tête même s'ils ne sont pas dans les règles. */
+const LEADERS = ['patron', 'copatron', 'drh', 'rh'];
+
+/**
+ * Place d'un grade dans les listes : Patron, Co-Patron, DRH, RH d'abord, puis les grades des
+ * règles (du plus haut au plus bas), puis les grades inconnus.
+ */
+export function gradeRank(rules: StaffRules, name: string | null) {
+  const key = name ? gradeKey(name) : '';
+  const leader = LEADERS.indexOf(key);
+  if (leader !== -1) return leader - LEADERS.length;
+  return findGrade(rules, name) ?? Number.MAX_SAFE_INTEGER;
+}
+
 /** Durée de service : chaque prise jusqu'à la fin suivante, bornée à la semaine et à maintenant. */
 function serviceTime(events: readonly WeekLog[], start: Date, end: Date, now: Date) {
   const limit = Math.min(end.getTime(), now.getTime());
@@ -121,6 +135,9 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
     byActor.set(log.actorGameId, list);
   }
   const gradeIndexOf = (employee: WeekEmployee) => findGrade(rules, employee.gameGrade);
+  const ranks = new Map(
+    input.employees.map((employee) => [employee.gameId, gradeRank(rules, employee.gameGrade)]),
+  );
 
   return input.employees
     .filter((employee) => inWeek(employee, input.start, input.end))
@@ -193,7 +210,7 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
     })
     .sort(
       (a, b) =>
-        (a.gradeIndex ?? Infinity) - (b.gradeIndex ?? Infinity) ||
+        ranks.get(a.gameId)! - ranks.get(b.gameId)! ||
         b.bottles - a.bottles ||
         a.name.localeCompare(b.name, 'fr'),
     );

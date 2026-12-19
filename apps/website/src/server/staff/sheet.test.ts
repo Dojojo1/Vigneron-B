@@ -77,3 +77,25 @@ describe('accounting sheet', () => {
     expect(text[3]).toBe('Absent Fiche\tSaisonnier\t0\t0\t0\t0\t\t0\t0\t');
   });
 });
+
+describe('mergeSheet ranking', () => {
+  it('sorts the lines by grade and keeps the sheet order within a grade', () => {
+    const row = (name: string, rank: string) => ({
+      name,
+      rank,
+      invoices: 0,
+      runs: 0,
+      sales: 0,
+      company: 0,
+      share: 0,
+      salaries: 0,
+    });
+    const order: Record<string, number> = { patron: 0, 'co-patron': 1, rh: 2 };
+    const lines = mergeSheet(
+      [row('RH Un', 'RH'), row('Chef', 'Patron'), row('RH Deux', 'RH'), row('Second', 'Co-Patron')],
+      [],
+      (grade) => order[grade?.toLowerCase() ?? ''] ?? 99,
+    );
+    expect(lines.map((line) => line.name)).toEqual(['Chef', 'Second', 'RH Un', 'RH Deux']);
+  });
+});

@@ -2,6 +2,9 @@
 
 ## 2026-12-19
 
+- Employés classés par grade partout (Employés, Quotas & grades, Primes, fiche de compta et son
+  « Tout copier ») : Patron, Co-Patron, DRH, RH, puis les grades des Réglages du plus haut au plus
+  bas, puis les grades inconnus. À grade égal, l'ordre de la fiche du jeu est gardé.
 - Déclaration : liste des entreprises du serveur (validée par le propriétaire,
   `server/staff/companies.ts`). Le nom d'une entreprise dans le libellé ou le log suffit à deviner la
   catégorie déductible : LTD, Globe Oil, Oil Roxwood → Essence ; Fast Food → Paniers repas (50 %) ;
