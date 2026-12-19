@@ -65,6 +65,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     await prisma.setting.deleteMany({ where: { key: { in: ['staffRules', 'gameCategories'] } } });
     await prisma.gameRole.deleteMany();
     await prisma.setting.deleteMany({ where: { key: { startsWith: 'accountingSheet:' } } });
+    await prisma.setting.deleteMany({ where: { key: { startsWith: 'declaration:' } } });
   });
   afterAll(() => database.close());
 
@@ -535,6 +536,66 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     ]);
     // Salaire = salaire fixe du grade, jamais la part employé (2000) ; parti (rang vide) : 0.
     expect(page.sheet.text.split('\n')[0]).toBe('Ancien Gars\t-\t0\t1000\t0\t50\t\t0\t0\t');
+  });
+
+  it('gives the Patron and the Co-Patron the DOT prime of the week profit', async () => {
+    await prisma.employee.createMany({
+      data: [
+        { gameId: '900301', name: 'Nora Vale', gameGrade: 'Patron', active: true },
+        { gameId: '900302', name: 'Milo Hart', gameGrade: 'Co-Patron', active: true },
+        { gameId: '900303', name: 'Léo Test', gameGrade: 'Saisonnier', active: true },
+      ],
+    });
+    await prisma.setting.create({
+      data: {
+        key: 'staffRules',
+        value: {
+          grades: [{ name: 'Saisonnier', minimum: 0, promoteAt: null, salary: 30000, bonus: 1000 }],
+        },
+      },
+    });
+    const sheet = [
+      'Nom\tRang\tFactures\tRuns\tVentes\tTotal entreprise\tPart employé\tSalaires\tHeures',
+      'Nora Vale\tPatron\t0\t0\t0\t200000\t0\t0\t1h',
+      'Léo Test\tSaisonnier\t0\t0\t0\t100000\t0\t0\t1h',
+    ].join('\n');
+    const { parseAccountingSheet } = await import('../../apps/website/src/server/staff/sheet');
+    await prisma.setting.createMany({
+      data: [
+        { key: views.sheetKey('2026-12-14'), value: { rows: parseAccountingSheet(sheet).rows } },
+        {
+          key: 'declaration:2026-12-14',
+          value: {
+            rows: [
+              { day: '2026-12-15', label: 'Raisin | Club Test', amount: 50000 },
+              { day: '2026-12-15', label: '#1 Bidons essence', amount: -20000 },
+              // Paniers repas : déductibles à 50 %.
+              { day: '2026-12-16', label: '#1 Menu Umami', amount: -40000 },
+              // Hors semaine : ignorée.
+              { day: '2026-12-22', label: 'Raisin | Plus tard', amount: 999999 },
+            ],
+            edits: {},
+          },
+        },
+      ],
+    });
+    const page = await views.accountingPage(
+      prisma,
+      '2026-12-14',
+      new Date('2026-12-19T12:00:00+01:00'),
+    );
+    // CA brut 300 000 + 50 000 ; déductible 20 000 + 20 000 + 30 000 de salaire : bénéfice 280 000.
+    expect(page.profit).toMatchObject({
+      revenue: 350000,
+      expenses: 40000,
+      salaries: 30000,
+      profit: 280000,
+      primes: { patron: 35000, copatron: 32500 },
+    });
+    const prime = (gameId: string) => page.bonuses.find((row) => row.gameId === gameId)?.total;
+    expect(prime('900301')).toBe(35000);
+    expect(prime('900302')).toBe(32500);
+    expect(prime('900303')).toBe(0);
   });
 
   it('asks vinbot to flag a recent departure in the ticket, never an old one', async () => {

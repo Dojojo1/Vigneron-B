@@ -262,3 +262,10 @@ html body:not(.on-entry) #content .split-chart li {
 html body:not(.on-entry) #content .split-chart li b {
   font-size: 16px;
 }
+
+/* Comptabilité : chiffres des cartes (semaine, barème DOT) en grand. */
+html body:not(.on-entry) #content .staff-totals dd {
+  font-size: 22px;
+  color: #f3cf8d;
+  font-variant-numeric: tabular-nums;
+}

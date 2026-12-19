@@ -12,7 +12,9 @@ import {
 } from '../domain/time';
 import { nameKey } from './parse';
 import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
-import { findGrade, gradeRank, staffWeek, type EmployeeWeek, type WeekLog } from './week';
+import { weekDeclaration } from './declaration-store';
+import { deductibleShare, weekProfit } from './tax';
+import { findGrade, gradeRank, leaderOf, staffWeek, type EmployeeWeek, type WeekLog } from './week';
 
 /** Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). */
 
@@ -110,7 +112,7 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     const value = invoicesByName.get(nameKey(employee.name));
     if (value !== undefined) sales.set(employee.gameId, value);
   }
-  const rows = staffWeek({
+  const measured = staffWeek({
     start: week.start,
     end: week.end,
     now,
@@ -120,7 +122,44 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     sales,
     adjustments: new Map(adjustments.map((row) => [row.gameId, Number(row.amount)])),
   });
-  return { employees, rows, rules, adjustments, sheet };
+  const gameGrades = new Map(employees.map((employee) => [employee.gameId, employee.gameGrade]));
+  const gradeOf = (row: EmployeeWeek) =>
+    (row.gradeIndex !== null ? rules.grades[row.gradeIndex]?.name : null) ??
+    gameGrades.get(row.gameId) ??
+    null;
+  const salaryOf = (grade: string | null) => {
+    const index = findGrade(rules, grade);
+    return index === null ? 0 : (rules.grades[index]?.salary ?? 0);
+  };
+
+  // Bénéfice de la semaine (barème DOT) : il donne la prime du Patron et du Co-Patron.
+  const declaration = await weekDeclaration(db, week);
+  const kept = declaration.lines.filter((line) => !line.deleted);
+  const preview = mergeSheet(
+    sheet.rows,
+    measured.map((row) => ({ ...row, grade: gradeOf(row) })),
+    undefined,
+    salaryOf,
+  );
+  const profit = weekProfit({
+    employeeRevenue: sheet.rows.reduce((total, row) => total + row.company, 0),
+    income: kept
+      .filter((line) => line.tab === 'income')
+      .reduce((total, line) => total + Math.abs(line.amount), 0),
+    expenses: Math.round(
+      kept
+        .filter((line) => line.tab === 'deductible')
+        .reduce((total, line) => total + Math.abs(line.amount) * deductibleShare(line.category), 0),
+    ),
+    salaries: preview.reduce((total, line) => total + line.salary, 0),
+  });
+  const rows = measured.map((row): EmployeeWeek => {
+    const leader = leaderOf(gradeOf(row));
+    if (!leader || row.status === 'left') return row;
+    const computed = profit.primes[leader];
+    return { ...row, bonus: { ...row.bonus, computed, total: computed + row.bonus.adjustment } };
+  });
+  return { employees, rows, rules, adjustments, sheet, gradeOf, salaryOf, profit };
 }
 
 async function gradeNames(db: Database, rules: StaffRules) {
@@ -313,22 +352,12 @@ export async function accountingPage(
   now = new Date(),
 ) {
   const week = weekBounds(requested, now);
-  const { rows, rules, employees, sheet: stored } = await weekData(db, week, now);
-  const gameGrades = new Map(employees.map((employee) => [employee.gameId, employee.gameGrade]));
+  const { rows, rules, sheet: stored, gradeOf, salaryOf, profit } = await weekData(db, week, now);
   const sheetLines = mergeSheet(
     stored.rows,
-    rows.map((row) => ({
-      ...row,
-      grade:
-        (row.gradeIndex !== null ? rules.grades[row.gradeIndex]?.name : null) ??
-        gameGrades.get(row.gameId) ??
-        null,
-    })),
+    rows.map((row) => ({ ...row, grade: gradeOf(row) })),
     (grade) => gradeRank(rules, grade),
-    (grade) => {
-      const index = findGrade(rules, grade);
-      return index === null ? 0 : (rules.grades[index]?.salary ?? 0);
-    },
+    salaryOf,
   );
   const logs = await db.gameLog.findMany({
     where: {
@@ -415,6 +444,7 @@ export async function accountingPage(
       total: row.bonus.total,
       paid: paid.get(row.gameId) ?? 0,
     })),
+    profit,
     sheet: {
       savedAt: stored.savedAt?.getTime() ?? null,
       lines: sheetLines,

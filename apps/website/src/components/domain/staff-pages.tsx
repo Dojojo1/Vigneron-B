@@ -1064,6 +1064,46 @@ export function AccountingPage({
         </dl>
       </section>
 
+      <section className="panel">
+        <p className="eyebrow">BARÈME DOT 2026 · PRIME DU PATRON ET DU CO-PATRON</p>
+        <dl className="staff-totals">
+          {(
+            [
+              ['CA des employés (fiche du jeu)', money(data.profit.employeeRevenue)],
+              ['Factures & encaissements', money(data.profit.income)],
+              ['CA brut', money(data.profit.revenue)],
+              ['Dépenses déductibles', money(data.profit.expenses)],
+              ['Salaires fixes', money(data.profit.salaries)],
+              [
+                data.profit.capped ? 'Total déductible (plafond 2 000 000 $)' : 'Total déductible',
+                money(data.profit.deductible),
+              ],
+              ['Bénéfice de la semaine', money(data.profit.profit)],
+              [
+                'Tranche',
+                data.profit.bracket
+                  ? `${money(data.profit.bracket.from)} → ${money(data.profit.bracket.to)} · ${data.profit.bracket.rate} %`
+                  : 'sous 100 $ : pas de prime',
+              ],
+              ['Prime du Patron', money(data.profit.primes.patron)],
+              ['Prime du Co-Patron', money(data.profit.primes.copatron)],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="form-note">
+          Bénéfice = CA brut − dépenses déductibles. CA brut : colonne « Total entreprise » de la
+          fiche du jeu + « Factures & encaissements » de la Déclaration. Déductible : onglet «
+          Dépenses déductibles » de la Déclaration (à la part de sa catégorie) + salaire fixe de
+          chaque employé, sans les primes. Le Patron reçoit la « prime max patron », le Co-Patron la
+          « prime max employé ». Le calcul suit la fiche et la Déclaration collées pour la semaine.
+        </p>
+      </section>
+
       {list('Parties de la comptabilité')}
 
       {tab === 'sheet' ? (

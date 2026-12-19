@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+
+import { bracketOf, deductibleShare, weekProfit } from './tax';
+
+describe('DOT 2026 brackets', () => {
+  it('finds the bracket of the weekly profit, edges included', () => {
+    expect(bracketOf(99)).toBeNull();
+    expect(bracketOf(100)?.rate).toBe(6);
+    expect(bracketOf(9_999)?.rate).toBe(6);
+    expect(bracketOf(10_000)?.rate).toBe(8);
+    expect(bracketOf(249_999)?.primeBoss).toBe(30_000);
+    expect(bracketOf(250_000)?.primeBoss).toBe(35_000);
+    expect(bracketOf(150_000_000)?.rate).toBe(45);
+  });
+
+  it('reads the deductible share from the category', () => {
+    expect(deductibleShare('Dons aux associations (30 %)')).toBe(0.3);
+    expect(deductibleShare('Paniers repas / menus employés (50 %)')).toBe(0.5);
+    expect(deductibleShare('Essence')).toBe(1);
+    expect(deductibleShare(null)).toBe(1);
+  });
+
+  it('computes the profit and the primes of the Patron and the Co-Patron', () => {
+    // CA brut 300 000 + 50 000 ; déductible 40 000 + 60 000 : bénéfice 250 000 → 24 %.
+    const result = weekProfit({
+      employeeRevenue: 300_000,
+      income: 50_000,
+      expenses: 40_000,
+      salaries: 60_000,
+    });
+    expect(result).toMatchObject({
+      revenue: 350_000,
+      deductible: 100_000,
+      profit: 250_000,
+      capped: false,
+      primes: { patron: 35_000, copatron: 32_500 },
+    });
+  });
+
+  it('caps the deductible expenses at 2 000 000 $ and gives no prime under 100 $', () => {
+    const big = weekProfit({
+      employeeRevenue: 3_000_000,
+      income: 0,
+      expenses: 2_500_000,
+      salaries: 0,
+    });
+    expect(big).toMatchObject({ deductible: 2_000_000, capped: true, profit: 1_000_000 });
+    expect(big.primes).toEqual({ patron: 50_000, copatron: 47_500 });
+    const loss = weekProfit({ employeeRevenue: 0, income: 0, expenses: 5_000, salaries: 0 });
+    expect(loss.primes).toEqual({ patron: 0, copatron: 0 });
+  });
+});

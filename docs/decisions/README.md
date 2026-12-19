@@ -14,3 +14,4 @@ Une fiche courte par choix structurant, écrite avant de l'appliquer.
 | [0008](0008-staff-from-game-logs.md)       | Gestion des employés depuis les logs du jeu          | acceptée           |
 | [0009](0009-declaration-from-statement.md) | Déclaration de la semaine depuis le relevé du compte | acceptée           |
 | [0010](0010-statement-captures.md)         | Preuves découpées dans les captures du relevé        | acceptée           |
+| [0011](0011-dot-bracket-leader-prime.md)   | Prime du Patron et du Co-Patron par le barème DOT    | acceptée           |

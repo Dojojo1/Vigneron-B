@@ -2,6 +2,11 @@
 
 ## 2026-12-19
 
+- Comptabilité : **prime du Patron et du Co-Patron calculée par le barème DOT 2026** (ADR 0011).
+  Bénéfice de la semaine = CA brut (fiche du jeu + factures et encaissements de la Déclaration) −
+  déductible (dépenses déductibles à la part de leur catégorie + salaires fixes, plafond 2 000 000 $).
+  Patron : « prime max patron » ; Co-Patron : « prime max employé ». Cadre « Barème DOT 2026 » qui
+  détaille le calcul ; chiffres des cartes de la Comptabilité en 22 px. Testé sur une base jetable.
 - Quotas : **recrue du jeudi ou après** (jeudi 00:00, heure de Bruxelles, d'après le log de
   recrutement). Sans quota fait, ou sans prise de service, elle n'est pas « Quota non fait » (pas
   d'averto) mais « Recrue jeudi ou après », avec sa prime entière. Quota fait : « Quota fait »

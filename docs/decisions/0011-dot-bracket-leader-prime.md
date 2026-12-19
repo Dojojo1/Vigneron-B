@@ -1,0 +1,34 @@
+# 0011 — Prime du Patron et du Co-Patron par le barème DOT
+
+Statut : acceptée (2026-12-19).
+
+## Contexte
+
+La DOT fixe pour 2026 un barème par tranche de bénéfice de la semaine (LS Nord) : taux, salaire
+maximal et prime maximale, pour les employés et pour le patron. Le propriétaire calculait la prime
+du Patron et du Co-Patron à la main en fin de semaine.
+
+## Décision
+
+- Le barème est écrit dans le code (`server/staff/tax.ts`, testé) : 13 tranches de 100 $ à
+  99 000 000 $, plafond déductible de 2 000 000 $. Un nouveau barème = une modification de ce
+  fichier.
+- **Bénéfice = CA brut − dépenses déductibles**, d'après le propriétaire :
+  - CA brut : colonne « Total entreprise » de la fiche du jeu + onglet « Factures &
+    encaissements » de la Déclaration ;
+  - déductible : onglet « Dépenses déductibles » de la Déclaration, à la part de sa catégorie
+    (dons 30 %, paniers repas 50 %, réinsertion 75 %), + salaire fixe de chaque employé (Réglages
+    des grades), sans les primes ; le tout plafonné à 2 000 000 $.
+- Le **Patron** reçoit la « prime max patron » de la tranche, le **Co-Patron** (compté comme
+  employé) la « prime max employé ». Elle remplace leur prime de grade, sans condition de quota ;
+  corrections et départ (0 %) s'appliquent comme pour tous. Sous 100 $ de bénéfice : pas de prime.
+- Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans un cadre de la page :
+  il suit la fiche et la Déclaration collées pour la semaine.
+- La lecture de la Déclaration enregistrée passe par `server/staff/declaration-store.ts`, partagé
+  par la page Déclaration et la Comptabilité.
+
+## Conséquences
+
+- La prime n'est juste qu'une fois la fiche du jeu et le relevé de la semaine collés.
+- Le salaire du Patron et du Co-Patron reste celui de leur grade : le « salaire max » du barème
+  n'est pas appliqué.

@@ -90,6 +90,12 @@ export function findGrade(rules: StaffRules, name: string | null) {
 /** Grades de direction, toujours en tête même s'ils ne sont pas dans les règles. */
 const LEADERS = ['patron', 'copatron', 'drh', 'rh'];
 
+/** Patron ou Co-Patron (prime du barème DOT), d'après le nom du grade ; sinon null. */
+export function leaderOf(name: string | null): 'patron' | 'copatron' | null {
+  const key = name ? gradeKey(name) : '';
+  return key === 'patron' || key === 'copatron' ? key : null;
+}
+
 /**
  * Place d'un grade dans les listes : Patron, Co-Patron, DRH, RH d'abord, puis les grades des
  * règles (du plus haut au plus bas), puis les grades inconnus.
