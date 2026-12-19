@@ -98,9 +98,6 @@ html
 html body:not(.on-entry) #content :is(.member p, .individual-provider, .individual-field-label) {
   font-size: 14px;
 }
-html body:not(.on-entry) #content .staff-grade-row legend span {
-  font-size: 15px;
-}
 
 /* Bas de page. */
 main > footer span {
@@ -220,9 +217,6 @@ html body:not(.on-entry) #content .checkbox-field {
 html body:not(.on-entry) #content .panel dd {
   font-size: 16px;
   color: #ece2cf;
-}
-html body:not(.on-entry) #content .staff-grade-row legend {
-  font-size: 16px;
 }
 
 /* Conseil : message vide et infos des comptes lisibles. */

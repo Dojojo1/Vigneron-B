@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Réglages des grades : chaque grade devient une carte (rang, nom, employés, flèches et « Retirer »
+  en haut), ses cases rangées en trois groupes : Grade et montée, Quota et paie, Ticket Discord.
 - Réglages des grades : deux catégories Discord au même nom (les deux « Saisonnier ») sont
   numérotées « · 1 », « · 2 » dans les listes. Essai sur le vrai site, à la demande du
   propriétaire, avec un accès par code : enregistrement, rechargement, valeur remise à l'origine.

@@ -395,106 +395,15 @@ export function GradesPage({
             const count = held(grade.name);
             return (
               <fieldset className="staff-grade-row" key={key}>
-                <legend>
-                  {grade.name || 'Nouveau grade'}
-                  <span>
+                <legend className="staff-grade-head">
+                  <span className="staff-grade-rank" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span className="staff-grade-title">{grade.name || 'Nouveau grade'}</span>
+                  <span className="staff-grade-count">
                     {count} employé{count > 1 ? 's' : ''}
                   </span>
                 </legend>
-                <Field
-                  label="Grade en jeu"
-                  name={`name-${i}`}
-                  list="staff-known-grades"
-                  required
-                  maxLength={60}
-                  defaultValue={grade.name}
-                />
-                <label className="field">
-                  Rôle Discord
-                  <select name={`role-${i}`} defaultValue={grade.roleId ?? ''}>
-                    <option value="">Aucun</option>
-                    {roles.map((role) => (
-                      <option key={role.id} value={role.id}>
-                        {role.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {TICKET_SLOTS.map((n) => {
-                  const current = grade.ticketCategoryIds[n];
-                  return (
-                    <label className="field" key={n}>
-                      {n === 0 ? 'Catégorie du ticket' : `Si pleine, catégorie ${n + 1}`}
-                      <select name={`ticketCategory-${i}-${n}`} defaultValue={current ?? ''}>
-                        <option value="">{n === 0 ? 'Le ticket reste en place' : 'Aucune'}</option>
-                        {current && !categories.some((c) => c.id === current) ? (
-                          <option value={current}>{current}</option>
-                        ) : null}
-                        {categories.map((category) => (
-                          <option key={category.id} value={category.id}>
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  );
-                })}
-                <Field
-                  label="Emoji du ticket"
-                  name={`ticketEmoji-${i}`}
-                  maxLength={16}
-                  placeholder="auto"
-                  defaultValue={grade.ticketEmoji ?? ''}
-                />
-                <Field
-                  label="Minimum (bout.)"
-                  name={`minimum-${i}`}
-                  inputMode="numeric"
-                  defaultValue={grade.minimum}
-                />
-                <Field
-                  label="Par bouteille ($)"
-                  name={`bottle-${i}`}
-                  inputMode="numeric"
-                  defaultValue={grade.perBottle}
-                />
-                <Field
-                  label="% des factures"
-                  name={`sales-${i}`}
-                  inputMode="decimal"
-                  defaultValue={grade.salesPercent}
-                />
-                <Field
-                  label="Salaire fixe ($)"
-                  name={`salary-${i}`}
-                  inputMode="numeric"
-                  defaultValue={grade.salary}
-                />
-                <Field
-                  label="Prime fixe ($)"
-                  name={`bonus-${i}`}
-                  inputMode="numeric"
-                  defaultValue={grade.bonus}
-                />
-                <Field
-                  label="Par recrutement ($)"
-                  name={`recruit-${i}`}
-                  inputMode="numeric"
-                  defaultValue={grade.perRecruit}
-                />
-                <Field
-                  label="Palier (bout.)"
-                  name={`promote-${i}`}
-                  inputMode="numeric"
-                  defaultValue={grade.promoteAt ?? ''}
-                />
-                <Field
-                  label="Grade suivant"
-                  name={`next-${i}`}
-                  list="staff-known-grades"
-                  maxLength={60}
-                  defaultValue={grade.next ?? ''}
-                />
                 <div className="staff-grade-tools">
                   <button
                     className="button glass"
@@ -522,6 +431,113 @@ export function GradesPage({
                   >
                     Retirer
                   </button>
+                </div>
+                <div className="staff-grade-groups">
+                  <div className="staff-grade-group">
+                    <p className="staff-grade-group-title">Grade et montée</p>
+                    <Field
+                      label="Grade en jeu"
+                      name={`name-${i}`}
+                      list="staff-known-grades"
+                      required
+                      maxLength={60}
+                      defaultValue={grade.name}
+                    />
+                    <label className="field">
+                      Rôle Discord
+                      <select name={`role-${i}`} defaultValue={grade.roleId ?? ''}>
+                        <option value="">Aucun</option>
+                        {roles.map((role) => (
+                          <option key={role.id} value={role.id}>
+                            {role.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Field
+                      label="Palier (bout.)"
+                      name={`promote-${i}`}
+                      inputMode="numeric"
+                      defaultValue={grade.promoteAt ?? ''}
+                    />
+                    <Field
+                      label="Grade suivant"
+                      name={`next-${i}`}
+                      list="staff-known-grades"
+                      maxLength={60}
+                      defaultValue={grade.next ?? ''}
+                    />
+                  </div>
+                  <div className="staff-grade-group">
+                    <p className="staff-grade-group-title">Quota et paie</p>
+                    <Field
+                      label="Minimum (bout.)"
+                      name={`minimum-${i}`}
+                      inputMode="numeric"
+                      defaultValue={grade.minimum}
+                    />
+                    <Field
+                      label="Salaire fixe ($)"
+                      name={`salary-${i}`}
+                      inputMode="numeric"
+                      defaultValue={grade.salary}
+                    />
+                    <Field
+                      label="Prime fixe ($)"
+                      name={`bonus-${i}`}
+                      inputMode="numeric"
+                      defaultValue={grade.bonus}
+                    />
+                    <Field
+                      label="Par bouteille ($)"
+                      name={`bottle-${i}`}
+                      inputMode="numeric"
+                      defaultValue={grade.perBottle}
+                    />
+                    <Field
+                      label="Par recrutement ($)"
+                      name={`recruit-${i}`}
+                      inputMode="numeric"
+                      defaultValue={grade.perRecruit}
+                    />
+                    <Field
+                      label="% des factures"
+                      name={`sales-${i}`}
+                      inputMode="decimal"
+                      defaultValue={grade.salesPercent}
+                    />
+                  </div>
+                  <div className="staff-grade-group">
+                    <p className="staff-grade-group-title">Ticket Discord</p>
+                    {TICKET_SLOTS.map((n) => {
+                      const current = grade.ticketCategoryIds[n];
+                      return (
+                        <label className="field" key={n}>
+                          {n === 0 ? 'Catégorie' : `Si pleine, catégorie ${n + 1}`}
+                          <select name={`ticketCategory-${i}-${n}`} defaultValue={current ?? ''}>
+                            <option value="">
+                              {n === 0 ? 'Le ticket reste en place' : 'Aucune'}
+                            </option>
+                            {current && !categories.some((c) => c.id === current) ? (
+                              <option value={current}>{current}</option>
+                            ) : null}
+                            {categories.map((category) => (
+                              <option key={category.id} value={category.id}>
+                                {category.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      );
+                    })}
+                    <Field
+                      label="Emoji"
+                      name={`ticketEmoji-${i}`}
+                      maxLength={16}
+                      placeholder="auto"
+                      defaultValue={grade.ticketEmoji ?? ''}
+                    />
+                  </div>
                 </div>
               </fieldset>
             );

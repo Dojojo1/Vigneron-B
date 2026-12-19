@@ -91,29 +91,95 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Réglages des grades : une carte par grade, en-tête (rang, nom, employés, outils) puis trois groupes. */
+.staff-grade-list {
+  display: grid;
+  gap: 18px;
+  margin: 18px 0;
+}
 .staff-grade-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-  align-items: end;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px 20px;
   margin: 0;
-  padding: 14px 16px 16px;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 14px;
+  padding: 18px 20px 20px;
   min-width: 0;
+  border: 1px solid rgb(197 164 113 / 22%);
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1%) 60%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 5%);
 }
-.staff-grade-row legend {
+/* La légende prend sa place dans la grille (au lieu de couper la bordure). */
+.staff-grade-head {
+  float: left;
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 0 6px;
-  font-size: 13px;
-  color: var(--gold, #c5a471);
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
 }
-.staff-grade-row legend span {
-  font-size: 10px;
-  color: #a99d85;
+.staff-grade-rank {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgb(197 164 113 / 55%);
+  border-radius: 50%;
+  color: var(--gold, #c5a471);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.staff-grade-title {
+  overflow: hidden;
+  color: #f3e9d6;
+  font-family: var(--serif);
+  font-size: 24px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.staff-grade-count {
+  flex: none;
+  padding: 3px 12px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 999px;
+  color: #cfc3aa;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
+}
+.staff-grade-tools {
+  display: flex;
+  gap: 8px;
+}
+.staff-grade-tools .button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 14px;
+}
+.staff-grade-groups {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.staff-grade-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px 14px;
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 22%);
+}
+.staff-grade-group-title {
+  grid-column: 1 / -1;
+  margin: 0 0 2px;
+  color: var(--gold, #c5a471);
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 .staff-grade-row .field {
   margin: 0;
@@ -122,20 +188,6 @@
 .staff-grade-row .field input,
 .staff-grade-row .field select {
   width: 100%;
-}
-.staff-grade-list {
-  display: grid;
-  gap: 14px;
-  margin: 18px 0;
-}
-.staff-grade-tools {
-  display: flex;
-  gap: 6px;
-}
-.staff-grade-tools .button {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 10px 12px;
 }
 .staff-grade-common {
   display: grid;
