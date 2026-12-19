@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Dépôt : `nextjs` devient la branche principale ; la branche `main` de l'ancien site Python est
+  supprimée de GitHub.
 - Logs du jeu : les ventes arrivées avant que le vendeur soit connu sont rattachées dès qu'il apparaît ;
   lecture des salaires/primes versés et des factures d'entreprise ; les transcriptions de tickets du salon
   Recrutements sont rangées à part. Les logs déjà reçus sont relus automatiquement quand la lecture

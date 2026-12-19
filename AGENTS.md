@@ -5,10 +5,10 @@ Code en anglais, échanges et docs en français.
 
 ## Projets à ne pas confondre
 
-- **Ce projet** (`heritage`) : nouvelle version Next.js, en construction.
-- **Site actuel** (`Vigneron/Vigneron-B-propre`, branche `main` du dépôt `Dojojo1/Vigneron-B`) : en
-  service. Lecture seule depuis ce projet. Ce projet vit dans la branche `nextjs` du même dépôt ; ne
-  jamais pousser sur `main` avant la bascule.
+- **Ce projet** (`heritage`) : le site Héritage en Next.js, en service sur heritage.dojojo.be. Il vit
+  dans la branche `nextjs`, branche principale du dépôt `Dojojo1/Vigneron-B`, déployée par Coolify.
+- **Ancien site Python** : retiré. Sa branche `main` a été supprimée de GitHub le 2026-12-19 ; son
+  code ne reste que dans la sauvegarde du PC Linux.
 - **Bot actuel** (`bot_blanchiment`, Python, PC Linux) : en service, jamais modifié. Référence en
   lecture pour le nouveau bot `apps/discord-bot` (ADR 0005). Seul le serveur Discord Vigneron est servi.
 - **Carter Family** : modèle technique ; ne pas le modifier depuis ce projet.

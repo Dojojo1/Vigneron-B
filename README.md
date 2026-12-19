@@ -6,13 +6,8 @@ Nouvelle version du site de gestion du domaine L’Héritage (Next.js) et de son
 
 ## Branches du dépôt `Dojojo1/Vigneron-B`
 
-| Branche  | Contenu                                                                 |
-| -------- | ----------------------------------------------------------------------- |
-| `main`   | Site actuel en Python, publié par GitHub Pages : **ne pas y toucher**   |
-| `nextjs` | Ce projet, la nouvelle version en construction : sans effet sur le site |
-
-À la bascule, l'ancienne version reçoit l'étiquette `ancien-site-python`, puis `nextjs` remplace
-`main` ([PLAN.md](docs/PLAN.md), phase 7).
+`nextjs` est la branche principale : c'est le site Héritage, déployé par Coolify. L'ancien site
+Python (branche `main`) a été retiré et sa branche supprimée de GitHub le 2026-12-19.
 
 ## Organisation
 
