@@ -71,8 +71,8 @@ Fait le 2026-12-19 :
   prévenus réglables) et en bandeau sur la page Employés.
   La Comptabilité est rangée en onglets (une partie à la fois) ; essayé dans un navigateur sur de
   fausses données (ordinateur et téléphone, clavier, rechargement).
-  Textes de l'espace connecté agrandis (tableaux 14 px, badges et titres de colonnes 11,5 px, notes
-  14 px) sans changer l'apparence ; vérifié sur les 17 pages, aucune ne déborde.
+  Textes de l'espace connecté agrandis et éclaircis (tableaux 16 px, rien sous 12 px), photo du survol
+  retirée des grands cadres ; vérifié sur les 17 pages (ordinateur et téléphone), aucune ne déborde.
 
 - **Sauvegarde quotidienne** vers le dépôt privé `heritage-save` (ADR 0007) : **active**
   (`BACKUP_GITHUB_REPO` et `BACKUP_GITHUB_TOKEN` réglés dans Coolify ; dernière sauvegarde vue le

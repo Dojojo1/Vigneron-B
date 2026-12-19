@@ -1,98 +1,160 @@
 /*
  * Lisibilité de l'espace connecté. Les styles repris de l'ancien site (dossier heritage/) écrivent
- * tableaux, badges, notes et boutons entre 6 et 11 px. Cette couche, chargée en dernier, ne change
- * que les tailles (et l'interlignage qui va avec) : couleurs, polices, cadres et animations restent
- * ceux du site. Elle ne touche que le contenu des pages, sous la barre du haut (`main > .topbar ~ *`),
- * jamais l'accueil public.
+ * tableaux, badges, notes et boutons entre 6 et 11 px, en couleurs ternes. Cette couche, chargée en
+ * dernier, agrandit et éclaircit le texte : polices, cadres et animations restent ceux du site. Elle
+ * ne touche que le contenu des pages (`#content`), jamais l'accueil public.
  *
  * Échelle par rôle (DM Sans sur fond sombre) :
- *   texte des tableaux, notes, champs, messages vides : 14 px
- *   boutons : 12.5 px · petits textes (<small>) : 12.5 px
- *   titres de colonnes, badges : 11.5 px · surtitres en capitales : 10.5 px
+ *   texte des tableaux, notes, messages, champs : 16 px
+ *   boutons, petits textes : 14 px · titres de colonnes, badges : 13 px
+ *   surtitres en capitales : 12 px · plus rien sous 12 px
  */
 
-/* Tableaux : la donnée d'abord. */
-main > .topbar ~ * .history-table td {
+/* Tableaux : la donnée d'abord, en clair sur fond sombre. */
+html body:not(.on-entry) #content .history-table td {
+  font-size: 16px;
+  line-height: 1.45;
+  color: #ece2cf;
+}
+html body:not(.on-entry) #content :is(.history-table, .machine-history-table) th {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+  color: #f0d29f;
+}
+html body:not(.on-entry) #content small {
   font-size: 14px;
   line-height: 1.45;
-}
-main > .topbar ~ * .history-table th,
-main > .topbar ~ * .machine-history-table th {
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
-}
-main > .topbar ~ * .history-table td small,
-main > .topbar ~ * small {
-  font-size: 12.5px;
-  line-height: 1.45;
+  color: #cfc3aa;
 }
 
 /* Badges d'état (« Quota fait », « absent de la fiche »…). */
-main > .topbar ~ * .badge {
-  font-size: 11.5px;
-  padding: 4px 9px;
-  letter-spacing: 0.02em;
+html body:not(.on-entry) #content .badge {
+  font-size: 13px;
+  padding: 4px 10px;
+  letter-spacing: 0.01em;
 }
 
-/* Notes d'explication : texte courant, longueur de ligne confortable. */
-main > .topbar ~ * .form-note {
-  font-size: 14px;
-  line-height: 1.65;
+/* Notes d'explication et messages : texte courant, longueur de ligne confortable. */
+html body:not(.on-entry) #content .form-note {
+  font-size: 16px;
+  line-height: 1.6;
   max-width: 75ch;
+  color: #d8ccb2;
   text-wrap: pretty;
 }
-main > .topbar ~ * .empty {
-  font-size: 14px;
+html body:not(.on-entry) #content :is(.empty, .demo-notice) {
+  font-size: 16px;
+  line-height: 1.55;
 }
 
-/* Boutons : le libellé se lit sans plisser les yeux. */
-main > .topbar ~ * .button,
-main > .topbar ~ * .record-actions button {
-  font-size: 12.5px;
+/* Boutons. */
+html body:not(.on-entry) #content :is(.button, .record-actions button, .text-link) {
+  font-size: 14px;
 }
 
 /* Surtitres en capitales espacées au-dessus des titres. */
-main > .topbar ~ * .eyebrow {
-  font-size: 10.5px;
-  letter-spacing: 0.2em;
+html body:not(.on-entry) #content .eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.18em;
 }
 
-/* Formulaires : étiquettes et saisie. */
-main > .topbar ~ * .field {
-  font-size: 14px;
-}
-main > .topbar ~ * .field :is(input, select, textarea) {
+/* Formulaires : étiquettes et saisie (16 px : pas de zoom forcé sur téléphone). */
+html body:not(.on-entry) #content .field,
+html body:not(.on-entry) :is(#form-dialog, #profile-dialog, #sales-reset-dialog) .field {
   font-size: 15px;
 }
-main > .topbar ~ * .staff-sheet-input textarea {
+html
+  body:not(.on-entry)
+  :is(#content, #form-dialog, #profile-dialog, #sales-reset-dialog)
+  .field
+  :is(input, select, textarea) {
+  font-size: 16px;
+}
+html body:not(.on-entry) :is(#form-dialog, #profile-dialog, #sales-reset-dialog) .form-note {
+  font-size: 15px;
+  line-height: 1.6;
+}
+html body:not(.on-entry) #content .staff-sheet-input textarea,
+html body:not(.on-entry) #form-dialog .staff-sheet-input textarea {
+  font-size: 14px;
+}
+
+/* Petits libellés propres à certaines pages. */
+html
+  body:not(.on-entry)
+  #content
+  :is(.section-label, .night-heading-actions a, .machine-summary span),
+html body:not(.on-entry) #content :is(.split-donut small, .estate-quote span) {
+  font-size: 13px;
+}
+html
+  body:not(.on-entry)
+  #content
+  :is(.panel-header p, .machine-history-filters label, .chart-column span) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+html body:not(.on-entry) #content :is(.member p, .individual-provider, .individual-field-label) {
+  font-size: 14px;
+}
+html body:not(.on-entry) #content .staff-grade-row legend span {
   font-size: 13px;
 }
 
 /* Bas de page. */
 main > footer span {
-  font-size: 11px;
+  font-size: 12px;
 }
 
-/* Petits libellés propres à certaines pages. */
-main > .topbar ~ * :is(.section-label, .night-heading-actions a, .machine-summary span) {
-  font-size: 11.5px;
+/*
+ * Effet « eau » au survol : il pose une copie de la photo du domaine par-dessus le cadre. Sur les
+ * cadres qui contiennent du texte (tableaux, notes), la photo passe devant les lignes et les rend
+ * illisibles : l'effet est gardé sur les petites cartes, retiré des grands cadres. Le `:not()` donne
+ * à cette règle le poids nécessaire pour passer devant celle de heritage-site-glass.css.
+ */
+@media (hover: hover) and (pointer: fine) {
+  html
+    body:not(.on-entry)
+    #content
+    :is(.panel, .sales-week-panel):not(.machine-summary):hover::after {
+    opacity: 0;
+  }
 }
-main > .topbar ~ * :is(.panel-header p, .demo-notice) {
-  font-size: 12.5px;
-  line-height: 1.55;
+
+/* Derniers libellés restés sous 12 px (Tombola, Statistiques, Journal, Conseil des Accès…). */
+html body:not(.on-entry) .hero-copy .eyebrow {
+  font-size: 12px;
 }
-main > .topbar ~ * :is(.text-link, .machine-history-filters label, .chart-column span) {
-  font-size: 12.5px;
-}
-main > .topbar ~ * :is(.split-donut small, .estate-quote span) {
-  font-size: 11px;
-}
-main > .topbar ~ * .member p {
+html
+  body:not(.on-entry)
+  #content
+  :is(
+    .night-stat-link,
+    .tombola-week-date,
+    .metric-label,
+    .journal-summary time,
+    .journal-outcome,
+    .list-pagination span,
+    .individual-status,
+    .individual-handle,
+    .individual-protected,
+    .access-matrix-heading span,
+    .navigation-order-panel span,
+    .access-controls span,
+    .individual-list-heading span
+  ),
+html body:not(.on-entry) #content .panel dt {
   font-size: 13px;
 }
-main
-  > .topbar
-  ~ *
-  :is(.individual-provider, .individual-field-label, .staff-grade-row legend span) {
-  font-size: 12px;
+html
+  body:not(.on-entry)
+  #content
+  :is(
+    .tombola-week-footer > div > span,
+    .tombola-week-footer summary,
+    .tombola-vehicle-identity div > span:not(.tombola-vehicle-number),
+    .record-actions span
+  ) {
+  font-size: 14px;
 }

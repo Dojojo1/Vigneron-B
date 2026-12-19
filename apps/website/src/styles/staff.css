@@ -301,17 +301,28 @@
   }
 }
 
-/* Fiche de compta : 12 colonnes, « À verser » doit rester visible sur un écran d'ordinateur. */
+/*
+ * Fiche de compta : 12 colonnes. Le nom (à gauche) et « À verser » (à droite) restent fixes ; les
+ * colonnes du milieu défilent sur le côté quand l'écran est trop étroit.
+ */
 .staff-sheet :is(th, td) {
-  padding-inline: 9px;
+  padding-inline: 10px;
 }
 .staff-sheet td:first-child .badge {
   display: flex;
   width: fit-content;
   margin-top: 5px;
 }
-@media (max-width: 1366px) {
-  .staff-sheet :is(th, td) {
-    padding-inline: 6px;
-  }
+.staff-sheet :is(th, td):is(:first-child, :last-child) {
+  position: sticky;
+  z-index: 1;
+  background: #0c1921;
+}
+.staff-sheet :is(th, td):first-child {
+  left: 0;
+  box-shadow: 1px 0 0 #c49d6252;
+}
+.staff-sheet :is(th, td):last-child {
+  right: 0;
+  box-shadow: -1px 0 0 #c49d6252;
 }

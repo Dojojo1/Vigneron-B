@@ -2,10 +2,12 @@
 
 ## 2026-12-19
 
-- Lisibilité de l'espace connecté : tableaux en 14 px (au lieu de 10), titres de colonnes et badges
-  en 11,5 px (au lieu de 7-8), notes en 14 px, boutons en 12,5 px, champs en 14-15 px. Couleurs,
-  polices et cadres inchangés ; l'accueil public n'est pas touché (`styles/legibility.css`, chargé
-  en dernier). La fiche de compta reste entière à l'écran, « À verser » compris.
+- Lisibilité de l'espace connecté : tableaux en 16 px et en clair (au lieu de 10 px ternes), titres de
+  colonnes et badges en 13 px (au lieu de 7-8), notes en 16 px, boutons en 14 px, champs en 15-16 px ;
+  plus aucun texte sous 12 px sur les 17 pages. Au survol, la photo du domaine ne passe plus devant
+  les grands cadres (elle rendait les tableaux illisibles) ; l'effet reste sur les petites cartes.
+  Fiche de compta : colonnes « Nom » et « À verser » fixes, le milieu défile sur le côté. Polices,
+  couleurs du thème et cadres inchangés ; l'accueil public n'est pas touché (`styles/legibility.css`).
 - Comptabilité : une partie à la fois, en onglets (Fiche de compta, Primes, Paie versée, Transferts,
   Factures, À vérifier s'il y a des logs non reconnus) avec le nombre de lignes de chacun ; les
   chiffres de la semaine restent en haut. L'onglet ouvert reste dans l'adresse (rechargement,
