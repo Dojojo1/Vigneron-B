@@ -2,6 +2,9 @@
 
 ## 2026-12-19
 
+- Déclaration : « Copier la preuve N » dans chaque onglet. Le site de la DOT ne prend les images
+  qu'une case à la fois : le bouton copie la preuve de la ligne en cours (surlignée dans le tableau)
+  puis passe à la suivante, dans l'ordre de « Tout copier ». Ligne sans capture : « passer ».
 - Preuves de la Déclaration, après essai du propriétaire : fenêtre « Ajouter des captures » (Ctrl+V
   ou clic pour choisir une image) au lieu du collage sur toute la page ; preuve réduite à la ligne
   seule, sans retouche ; clic sur la preuve = agrandie dans la page ; « Tout copier » emporte aussi

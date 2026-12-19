@@ -283,14 +283,24 @@ export function DeclarationPage({
       ? `${shots.captures} capture${shots.captures > 1 ? 's' : ''} · ${shots.proofs.size} ligne${shots.proofs.size > 1 ? 's' : ''} sur ${targets.length} retrouvée${shots.proofs.size > 1 ? 's' : ''}${shots.extra.length ? ` · ${shots.extra.length} sur les captures mais pas dans le relevé (voir Contrôle)` : ''}`
       : 'Aucune capture pour l’instant.';
 
-  const copyProof = async (proof: Proof) => {
+  const copyProof = async (
+    proof: Proof,
+    done = 'Preuve copiée : colle-la (Ctrl+V) dans la case « Preuve » du tableau.',
+  ) => {
     try {
       await navigator.clipboard.write([new ClipboardItem({ [proof.blob.type]: proof.blob })]);
-      toast('Preuve copiée : colle-la (Ctrl+V) dans la case « Preuve » du tableau.');
+      toast(done);
+      return true;
     } catch {
       toast('Copie de l’image refusée par le navigateur : utilise « Télécharger ».');
+      return false;
     }
   };
+
+  // « Copier la preuve suivante » : une preuve après l'autre, dans l'ordre de « Tout copier ».
+  const [steps, setSteps] = useState<Partial<Record<StatementTab, number>>>({});
+  const stepTo = (which: StatementTab, index: number) =>
+    setSteps((current) => ({ ...current, [which]: index }));
   const unchecked = live.filter((line) => !line.log && line.amount < 0).length;
   const count = (tab: StatementTab) => live.filter((line) => line.tab === tab).length;
   const { tab, panel, list, kept } = useTabs<DeclarationTab>('declaration', [
@@ -337,6 +347,58 @@ export function DeclarationPage({
     const removed = lines.filter((line) => line.deleted);
     const noCategory = which === 'deductible' ? shown.filter((line) => !line.category).length : 0;
     const total = shown.reduce((sum, line) => sum + Math.abs(line.amount), 0);
+    const step = Math.min(steps[which] ?? 0, shown.length);
+    const current = shots.captures && which !== 'salary' ? shown[step] : undefined;
+    const currentProof = current ? shots.proofs.get(current.id) : undefined;
+    const stepper =
+      shots.captures && which !== 'salary' && shown.length ? (
+        <div className="proof-stepper" role="status">
+          {current ? (
+            <>
+              <div>
+                <strong>
+                  Preuve {step + 1} / {shown.length}
+                </strong>
+                <span>
+                  {frenchDay(current.day)} · {current.label} · {money(Math.abs(current.amount))}
+                </span>
+              </div>
+              {currentProof ? (
+                <button
+                  className="button primary"
+                  type="button"
+                  onClick={async () => {
+                    const copied = await copyProof(
+                      currentProof,
+                      `Preuve ${step + 1} / ${shown.length} copiée : clique sa case dans le tableau, puis Ctrl+V.`,
+                    );
+                    if (copied) stepTo(which, step + 1);
+                  }}
+                >
+                  Copier la preuve {step + 1}
+                </button>
+              ) : (
+                <button
+                  className="button glass"
+                  type="button"
+                  onClick={() => stepTo(which, step + 1)}
+                >
+                  Pas sur les captures : passer
+                </button>
+              )}
+            </>
+          ) : (
+            <div>
+              <strong>Toutes les preuves de l’onglet sont passées.</strong>
+            </div>
+          )}
+          {step > 0 ? (
+            <button className="button glass" type="button" onClick={() => stepTo(which, 0)}>
+              Recommencer
+            </button>
+          ) : null}
+        </div>
+      ) : null;
     return (
       <section className="panel journal-panel" {...panel(which)}>
         <div className="staff-sheet-head">
@@ -361,9 +423,11 @@ export function DeclarationPage({
         ) : (
           <p className="form-note">
             « Tout copier » donne une ligne par opération, colonnes {TABS[which].columns}. La preuve
-            se copie ligne par ligne, colonne « Preuve », une fois les captures collées.
+            se copie ensuite une à une : « Copier la preuve », clic sur sa case dans le tableau,
+            Ctrl+V, et ainsi de suite.
           </p>
         )}
+        {stepper}
         {noCategory ? (
           <p className="staff-errors declaration-warning" role="status">
             {noCategory === 1
@@ -388,7 +452,7 @@ export function DeclarationPage({
               </thead>
               <tbody>
                 {shown.map((line) => (
-                  <tr key={line.id}>
+                  <tr key={line.id} className={line === current ? 'proof-current' : undefined}>
                     <td>{frenchDay(line.day)}</td>
                     <td className="declaration-label">
                       {line.label}

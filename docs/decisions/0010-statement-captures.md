@@ -28,7 +28,9 @@ jeu tient sur quelques écrans : quelques captures montrent toutes les lignes de
   captures ».
 - **« Tout copier »** met dans le presse-papiers le texte habituel et, s'il y a des preuves, le
   même tableau en HTML avec l'image en dernière colonne : un tableur qui accepte les images collées
-  les reçoit, sinon le texte seul est collé.
+  les reçoit, sinon le texte seul est collé. Le tableau de la DOT ne les prend pas : il veut une
+  image par case. D'où « Copier la preuve N » : une preuve après l'autre, dans l'ordre des lignes,
+  la ligne en cours surlignée.
 - **Contrôle** : lignes du relevé absentes des captures, opérations des captures absentes du relevé.
   Le texte collé reste la source ; la lecture d'image n'est qu'un second contrôle.
 
