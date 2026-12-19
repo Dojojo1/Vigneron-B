@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 
 import type { StaffRules } from '@heritage/contracts';
 
 import type { EmployeeInput, StaffResult } from '@/app/app/staff-actions';
 import type {
   AccountingView,
+  GradesView,
   QuotasView,
   RecruitmentView,
   StaffListView,
@@ -295,17 +296,14 @@ export function QuotasPage({
   data,
   promote,
   canPromote,
-  saveRules,
 }: {
   data: QuotasView;
   promote: (input: { week: string; gameId: string }) => Promise<StaffResult>;
   /** Propriétaire, ou rôle autorisé par la case « Valider les montées de grade » du Conseil. */
   canPromote: boolean;
-  saveRules: (rules: StaffRules) => Promise<StaffResult>;
 }) {
   const { viewer } = useShell();
   const submit = useSubmit();
-  const [settings, setSettings] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const missed = data.rows.filter((row) => row.status !== 'done');
   const proposals = data.rows.filter((row) => row.promoteTo !== null);
@@ -417,19 +415,10 @@ export function QuotasPage({
 
       {viewer.supreme ? (
         <div className="toolbar">
-          <button className="button glass" type="button" onClick={() => setSettings(true)}>
+          <Link className="button glass" href="/app/grades">
             Réglages des grades et des primes
-          </button>
+          </Link>
         </div>
-      ) : null}
-      {settings ? (
-        <RulesDialog
-          rules={data.rules}
-          roles={data.roles}
-          known={data.known}
-          onClose={() => setSettings(false)}
-          onSave={(rules) => submit(() => saveRules(rules), 'Réglages enregistrés.')}
-        />
       ) : null}
     </>
   );
@@ -447,153 +436,219 @@ const emptyGrade = (name = ''): GradeRow => ({
   perRecruit: 0,
 });
 
-function RulesDialog({
-  rules,
-  roles,
-  known,
-  onClose,
-  onSave,
+const letters = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[^\p{L}]/gu, '')
+    .toLowerCase();
+
+/**
+ * Page Réglages des grades (propriétaire) : un bloc par grade, nommé comme en jeu, avec son quota,
+ * sa prime, sa prime par recrutement et sa montée ; puis les réglages communs à tous les grades.
+ */
+export function GradesPage({
+  data,
+  save,
 }: {
-  rules: StaffRules;
-  roles: { id: string; name: string }[];
-  /** Grades en jeu des employés actifs : proposés quand rien n'est encore réglé. */
-  known: string[];
-  onClose(): void;
-  onSave(rules: StaffRules): Promise<boolean>;
+  data: GradesView;
+  save: (rules: StaffRules) => Promise<StaffResult>;
 }) {
+  const submit = useSubmit();
+  const { rules, roles, known, counts } = data;
   const [grades, setGrades] = useState<GradeRow[]>(
     rules.grades.length ? rules.grades : known.map((name) => emptyGrade(name)),
   );
-  const numberOf = (value: string | undefined) => Number((value ?? '').replace(/[\s.$]/g, '')) || 0;
-  const optional = (value: string | undefined) => (value?.trim() ? numberOf(value) : null);
+  const [busy, setBusy] = useState(false);
+  const held = (name: string) =>
+    counts
+      .filter((row) => name && letters(row.name) === letters(name))
+      .reduce((total, row) => total + row.count, 0);
+  const numberOf = (value: FormDataEntryValue | null) =>
+    Number(String(value ?? '').replace(/[\s.$]/g, '')) || 0;
+  const optional = (value: FormDataEntryValue | null) =>
+    String(value ?? '').trim() ? numberOf(value) : null;
+  const text = (value: FormDataEntryValue | null) => String(value ?? '').trim();
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const values = new FormData(form);
+    const next: StaffRules = {
+      grades: grades
+        .map((grade, i) => ({
+          name: text(values.get(`name-${i}`)) || grade.name,
+          roleId: text(values.get(`role-${i}`)) || null,
+          minimum: numberOf(values.get(`minimum-${i}`)),
+          promoteAt: optional(values.get(`promote-${i}`)),
+          next: text(values.get(`next-${i}`)) || null,
+          bonus: numberOf(values.get(`bonus-${i}`)),
+          perRecruit: numberOf(values.get(`recruit-${i}`)),
+        }))
+        .filter((grade) => grade.name),
+      bonus: {
+        perBottle: numberOf(values.get('perBottle')),
+        invoicePercent: Math.min(
+          100,
+          Number(text(values.get('invoicePercent')).replace(',', '.')) || 0,
+        ),
+      },
+      promotionChannelId: text(values.get('promotionChannelId')) || null,
+    };
+    setBusy(true);
+    try {
+      await submit(() => save(next), 'Réglages enregistrés.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <FormDialog
-      title="Grades, quotas et primes"
-      onClose={onClose}
-      onSubmit={(values) =>
-        onSave({
-          grades: grades
-            .map((grade, i) => ({
-              name: (values[`name-${i}`] ?? grade.name).trim(),
-              roleId: values[`role-${i}`] || null,
-              minimum: numberOf(values[`minimum-${i}`]),
-              promoteAt: optional(values[`promote-${i}`]),
-              next: values[`next-${i}`]?.trim() || null,
-              bonus: numberOf(values[`bonus-${i}`]),
-              perRecruit: numberOf(values[`recruit-${i}`]),
-            }))
-            .filter((grade) => grade.name),
-          bonus: {
-            perBottle: numberOf(values.perBottle),
-            invoicePercent: Math.min(
-              100,
-              Number((values.invoicePercent ?? '0').replace(',', '.')) || 0,
-            ),
-          },
-          promotionChannelId: values.promotionChannelId?.trim() || null,
-        })
-      }
-    >
-      <p className="form-note">
-        Un bloc par grade, avec le nom exact du grade en jeu (accents, majuscules et emojis
-        ignorés). « Prime » : versée si le quota est fait. « Par recrutement » : pour chaque recrue
-        de la semaine (RH…). « Palier » et « Grade suivant » : montée de grade proposée (vide :
-        aucune). Le rôle Discord ne sert qu’aux montées de grade.
-      </p>
-      <datalist id="staff-known-grades">
-        {[...new Set([...known, ...grades.map((grade) => grade.name)])].map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
-      {grades.map((grade, i) => (
-        <fieldset className="staff-grade-row" key={`${i}-${grade.name}`}>
-          <Field
-            label="Grade en jeu"
-            name={`name-${i}`}
-            list="staff-known-grades"
-            required
-            maxLength={60}
-            defaultValue={grade.name}
-          />
-          <label className="field">
-            Rôle Discord
-            <select name={`role-${i}`} defaultValue={grade.roleId ?? ''}>
-              <option value="">Aucun</option>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Field
-            label="Minimum (bout.)"
-            name={`minimum-${i}`}
-            inputMode="numeric"
-            defaultValue={grade.minimum}
-          />
-          <Field
-            label="Prime ($)"
-            name={`bonus-${i}`}
-            inputMode="numeric"
-            defaultValue={grade.bonus}
-          />
-          <Field
-            label="Par recrutement ($)"
-            name={`recruit-${i}`}
-            inputMode="numeric"
-            defaultValue={grade.perRecruit}
-          />
-          <Field
-            label="Palier (bout.)"
-            name={`promote-${i}`}
-            inputMode="numeric"
-            defaultValue={grade.promoteAt ?? ''}
-          />
-          <Field
-            label="Grade suivant"
-            name={`next-${i}`}
-            list="staff-known-grades"
-            maxLength={60}
-            defaultValue={grade.next ?? ''}
-          />
+    <form className="staff-grades" onSubmit={onSubmit}>
+      <section className="panel journal-panel">
+        <div className="staff-sheet-head">
+          <div>
+            <p className="eyebrow">LES GRADES</p>
+            <h2>Un bloc par grade</h2>
+          </div>
+          <Link className="button glass" href="/app/quotas">
+            Retour aux quotas
+          </Link>
+        </div>
+        <p className="form-note">
+          Le nom doit être celui du grade en jeu (accents, majuscules et emojis ignorés).{' '}
+          <strong>Prime</strong> : versée si le quota est fait. <strong>Par recrutement</strong> :
+          pour chaque recrue de la semaine (RH…). <strong>Palier</strong> et{' '}
+          <strong>grade suivant</strong> : montée proposée quand le palier est atteint (vide :
+          aucune). Le <strong>rôle Discord</strong> ne sert qu’aux montées de grade.
+        </p>
+        <datalist id="staff-known-grades">
+          {[...new Set([...known, ...grades.map((grade) => grade.name)])].map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+        <div className="staff-grade-list">
+          {grades.map((grade, i) => {
+            const count = held(grade.name);
+            return (
+              <fieldset className="staff-grade-row" key={`${i}-${grade.name}`}>
+                <legend>
+                  {grade.name || 'Nouveau grade'}
+                  <span>
+                    {count} employé{count > 1 ? 's' : ''}
+                  </span>
+                </legend>
+                <Field
+                  label="Grade en jeu"
+                  name={`name-${i}`}
+                  list="staff-known-grades"
+                  required
+                  maxLength={60}
+                  defaultValue={grade.name}
+                />
+                <label className="field">
+                  Rôle Discord
+                  <select name={`role-${i}`} defaultValue={grade.roleId ?? ''}>
+                    <option value="">Aucun</option>
+                    {roles.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Field
+                  label="Minimum (bout.)"
+                  name={`minimum-${i}`}
+                  inputMode="numeric"
+                  defaultValue={grade.minimum}
+                />
+                <Field
+                  label="Prime ($)"
+                  name={`bonus-${i}`}
+                  inputMode="numeric"
+                  defaultValue={grade.bonus}
+                />
+                <Field
+                  label="Par recrutement ($)"
+                  name={`recruit-${i}`}
+                  inputMode="numeric"
+                  defaultValue={grade.perRecruit}
+                />
+                <Field
+                  label="Palier (bout.)"
+                  name={`promote-${i}`}
+                  inputMode="numeric"
+                  defaultValue={grade.promoteAt ?? ''}
+                />
+                <Field
+                  label="Grade suivant"
+                  name={`next-${i}`}
+                  list="staff-known-grades"
+                  maxLength={60}
+                  defaultValue={grade.next ?? ''}
+                />
+                <button
+                  className="button glass staff-grade-remove"
+                  type="button"
+                  aria-label={`Retirer le grade ${grade.name || i + 1}`}
+                  onClick={() => setGrades(grades.filter((_, j) => j !== i))}
+                >
+                  Retirer
+                </button>
+              </fieldset>
+            );
+          })}
+        </div>
+        <div className="toolbar">
           <button
-            className="icon-button"
+            className="button glass"
             type="button"
-            aria-label={`Retirer le grade ${grade.name || i + 1}`}
-            onClick={() => setGrades(grades.filter((_, j) => j !== i))}
+            onClick={() => setGrades([...grades, emptyGrade()])}
           >
-            ×
+            Ajouter un grade
           </button>
-        </fieldset>
-      ))}
-      <button
-        className="button glass"
-        type="button"
-        onClick={() => setGrades([...grades, emptyGrade()])}
-      >
-        Ajouter un grade
-      </button>
-      <Field
-        label="Prime par bouteille, tous grades ($)"
-        name="perBottle"
-        inputMode="numeric"
-        defaultValue={rules.bonus.perBottle}
-      />
-      <Field
-        label="Part des factures, tous grades (%)"
-        name="invoicePercent"
-        inputMode="decimal"
-        defaultValue={rules.bonus.invoicePercent}
-      />
-      <Field
-        label="ID du salon d’annonce des grades (serveur de l’entreprise)"
-        name="promotionChannelId"
-        inputMode="numeric"
-        maxLength={20}
-        defaultValue={rules.promotionChannelId ?? ''}
-      />
-    </FormDialog>
+        </div>
+      </section>
+
+      <section className="panel journal-panel">
+        <p className="eyebrow">POUR TOUS LES GRADES</p>
+        <h2>Primes communes et annonces</h2>
+        <div className="staff-grade-common">
+          <Field
+            label="Prime par bouteille ($)"
+            name="perBottle"
+            inputMode="numeric"
+            defaultValue={rules.bonus.perBottle}
+          />
+          <Field
+            label="Part des factures (%)"
+            name="invoicePercent"
+            inputMode="decimal"
+            defaultValue={rules.bonus.invoicePercent}
+          />
+          <Field
+            label="ID du salon d’annonce des grades (serveur de l’entreprise)"
+            name="promotionChannelId"
+            inputMode="numeric"
+            maxLength={20}
+            defaultValue={rules.promotionChannelId ?? ''}
+          />
+        </div>
+      </section>
+
+      <div className="staff-grades-save">
+        <button
+          className="button primary"
+          type="submit"
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          {busy ? 'Enregistrement…' : 'Enregistrer les réglages'}
+        </button>
+      </div>
+    </form>
   );
 }
 

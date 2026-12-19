@@ -109,6 +109,14 @@ export const PAGES = [
     subtitle: 'Ventes, factures, transferts et primes de la semaine.',
   },
   {
+    id: 'grades',
+    label: 'Réglages des grades',
+    kind: 'supreme',
+    icon: 'gain',
+    title: ['Grades', 'et primes'],
+    subtitle: 'Les quotas, les primes et les montées de chaque grade.',
+  },
+  {
     id: 'team',
     label: 'Équipe',
     kind: 'private',

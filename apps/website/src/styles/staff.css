@@ -87,13 +87,69 @@
 
 .staff-grade-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)) auto;
-  gap: 10px;
+  grid-template-columns:
+    minmax(170px, 1.4fr) minmax(190px, 1.5fr) repeat(4, minmax(100px, 1fr))
+    minmax(150px, 1.2fr) auto;
+  gap: 12px;
   align-items: end;
   margin: 0;
-  padding: 12px;
+  padding: 14px 16px 16px;
   border: 1px solid rgb(255 255 255 / 8%);
   border-radius: 14px;
+  min-width: 0;
+}
+.staff-grade-row legend {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--gold, #c5a471);
+}
+.staff-grade-row legend span {
+  font-size: 10px;
+  color: #a99d85;
+  font-variant-numeric: tabular-nums;
+}
+.staff-grade-row .field {
+  margin: 0;
+  min-width: 0;
+}
+.staff-grade-row .field input,
+.staff-grade-row .field select {
+  width: 100%;
+}
+.staff-grade-list {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+.staff-grade-remove {
+  min-height: 44px;
+}
+.staff-grade-common {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.staff-grade-common .field {
+  margin: 8px 0 0;
+}
+.staff-grades {
+  display: grid;
+  gap: 18px;
+}
+.staff-grades-save {
+  position: sticky;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 1280px) {
+  .staff-grade-row {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
 }
 .checkbox-field {
   display: flex;

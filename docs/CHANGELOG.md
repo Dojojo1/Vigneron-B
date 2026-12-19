@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Grades : les réglages des grades et des primes ont leur propre page, « Réglages des grades »
+  (propriétaire seul), avec le nombre d'employés de chaque grade, au lieu d'une petite fenêtre.
 - Employés : la liste ne montre que les employés en poste ; les anciens s'affichent avec « Voir les
   anciens ».
 - Comptabilité : la fiche de compta du jeu se colle sur la page ; le site y ajoute quota, prime,

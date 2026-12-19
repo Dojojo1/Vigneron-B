@@ -160,6 +160,20 @@ export async function staffListPage(db: Database, now = new Date()) {
       .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'fr')),
   };
 }
+/** Page Réglages des grades : règles, rôles du serveur de l'entreprise, grades en jeu connus. */
+export async function gradesPage(db: Database) {
+  const rules = await readStaffRules(db);
+  const [{ roles, known }, held] = await Promise.all([
+    gradeNames(db, rules),
+    db.employee.groupBy({ by: ['gameGrade'], where: { active: true }, _count: { _all: true } }),
+  ]);
+  const counts = held.flatMap((row) =>
+    row.gameGrade ? [{ name: row.gameGrade, count: row._count._all }] : [],
+  );
+  return { rules, roles, known, counts };
+}
+export type GradesView = Awaited<ReturnType<typeof gradesPage>>;
+
 export type StaffListView = Awaited<ReturnType<typeof staffListPage>>;
 
 export async function quotasPage(db: Database, requested: string | undefined, now = new Date()) {

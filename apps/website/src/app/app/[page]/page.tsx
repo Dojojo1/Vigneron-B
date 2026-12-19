@@ -19,11 +19,18 @@ import { TeamPage } from '@/components/domain/team-page';
 import { TombolaPage } from '@/components/domain/tombola-page';
 import {
   AccountingPage,
+  GradesPage,
   QuotasPage,
   RecruitmentPage,
   StaffPage,
 } from '@/components/domain/staff-pages';
-import { accountingPage, quotasPage, recruitmentPage, staffListPage } from '@/server/staff/views';
+import {
+  accountingPage,
+  gradesPage,
+  quotasPage,
+  recruitmentPage,
+  staffListPage,
+} from '@/server/staff/views';
 import {
   promoteEmployee,
   saveAccountingSheet,
@@ -196,9 +203,10 @@ async function content(
           data={await quotasPage(db, one(search.week))}
           promote={promoteEmployee}
           canPromote={session.access.kind === 'owner' || canOpen(session.access, 'promote')}
-          saveRules={saveStaffRules}
         />
       );
+    case 'grades':
+      return <GradesPage data={await gradesPage(db)} save={saveStaffRules} />;
     case 'recruitment':
       return <RecruitmentPage data={await recruitmentPage(db, one(search.week))} />;
     case 'accounting':

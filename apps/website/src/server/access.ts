@@ -67,6 +67,9 @@ export type MemberAccess =
 /** Le rôle du code d'accès, comme dans le site actuel. */
 export const CODE_ROLE: RoleLike = { id: 'access-code', name: 'Accès individuel', position: 0 };
 
+/** Pages du seul propriétaire : jamais données par un rôle ou un accès individuel. */
+const OWNER_PAGES = new Set(['council', 'grades']);
+
 export function decideAccess(
   member: MemberAccessInput,
   rules: AccessRules,
@@ -87,7 +90,7 @@ export function decideAccess(
   if (account) {
     if (account.expiresAt && account.expiresAt <= now) return { allowed: false, reason: 'expired' };
     const pages = new Set<string>(['profile']);
-    for (const page of account.pages) if (page !== 'council') pages.add(page);
+    for (const page of account.pages) if (!OWNER_PAGES.has(page)) pages.add(page);
     return { allowed: true, kind: 'code', role: CODE_ROLE, pages };
   }
 
@@ -99,7 +102,7 @@ export function decideAccess(
   const role = highestRole(member.roles.filter((role) => role.active));
   const pages = new Set<string>(['profile']);
   // Seul le rôle prioritaire compte, et seulement s'il fait partie des rôles du domaine.
-  if (role?.inDomain) for (const page of role.pages) if (page !== 'council') pages.add(page);
+  if (role?.inDomain) for (const page of role.pages) if (!OWNER_PAGES.has(page)) pages.add(page);
   return { allowed: true, kind: 'discord', role, pages };
 }
 
