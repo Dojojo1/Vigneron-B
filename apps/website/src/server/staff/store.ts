@@ -11,6 +11,8 @@ import {
 } from './parse';
 
 const PARSER_KEY = 'gameLogParser';
+/** Grade d'une recrue dans le jeu, jusqu'à son premier changement de grade. */
+const NEW_HIRE_GRADE = 'Employé';
 
 type Transaction = Prisma.TransactionClient;
 
@@ -140,6 +142,7 @@ async function reparseIfNeeded(tx: Transaction) {
   // Les employés profitent aussi de la nouvelle lecture (un départ mal lu, par exemple).
   changed.sort((a, b) => a.at.getTime() - b.at.getTime());
   for (const { parsed, at } of changed) await applyToEmployees(tx, parsed, at);
+  await rebuildIdentityAndGrades(tx);
   await tx.setting.upsert({
     where: { key: PARSER_KEY },
     create: { key: PARSER_KEY, value: GAME_LOG_PARSER_VERSION },
@@ -194,29 +197,55 @@ async function employeesByName(tx: Transaction) {
   return map;
 }
 
-/** Crée l'employé s'il manque et complète ce que le log apprend (nom, compte Discord, pseudo). */
-async function remember(tx: Transaction, who: GamePerson, extra: Prisma.EmployeeUpdateInput = {}) {
+/**
+ * Crée l'employé s'il manque et complète ce que le log apprend (nom, compte Discord, pseudo). Un log
+ * plus ancien que le dernier pris en compte (`seenAt`) ne remplace pas ces informations.
+ */
+async function remember(
+  tx: Transaction,
+  who: GamePerson,
+  at: Date,
+  extra: Prisma.EmployeeUpdateInput = {},
+) {
   if (!who.gameId || !who.name) return;
-  const known = {
+  const current = await tx.employee.findUnique({
+    where: { gameId: who.gameId },
+    select: { seenAt: true },
+  });
+  const identity = {
     name: who.name,
     ...(who.discordId ? { discordId: who.discordId } : {}),
     ...(who.playerName ? { playerName: who.playerName } : {}),
+    seenAt: at,
   };
-  await tx.employee.upsert({
+  if (!current) {
+    await tx.employee.create({
+      data: {
+        ...(extra as Omit<Prisma.EmployeeCreateInput, 'gameId' | 'name'>),
+        gameId: who.gameId,
+        ...identity,
+      },
+    });
+    return;
+  }
+  const fresh = !current.seenAt || at >= current.seenAt;
+  await tx.employee.update({
     where: { gameId: who.gameId },
-    create: {
-      ...(extra as Omit<Prisma.EmployeeCreateInput, 'gameId' | 'name'>),
-      gameId: who.gameId,
-      ...known,
-    },
-    update: { ...known, ...extra },
+    data: { ...(fresh ? identity : {}), ...extra },
   });
+}
+
+/** Grade donné par ce log, s'il n'est pas plus ancien que le grade actuel (`gradeAt`). */
+async function gradeUpdate(tx: Transaction, gameId: string | null, grade: string, at: Date) {
+  if (!gameId) return {};
+  const current = await tx.employee.findUnique({ where: { gameId }, select: { gradeAt: true } });
+  return current?.gradeAt && current.gradeAt > at ? {} : { gameGrade: grade, gradeAt: at };
 }
 
 async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date) {
   switch (parsed.kind) {
     case 'hire': {
-      await remember(tx, parsed.actor);
+      await remember(tx, parsed.actor, at);
       const current = parsed.target.gameId
         ? await tx.employee.findUnique({ where: { gameId: parsed.target.gameId } })
         : null;
@@ -224,47 +253,114 @@ async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date
       // récent (historique rattrapé après coup).
       if (current?.hiredAt && current.hiredAt > at) return;
       if (current?.leftAt && current.leftAt > at) return;
-      await remember(tx, parsed.target, {
+      await remember(tx, parsed.target, at, {
         hiredAt: at,
         leftAt: null,
         active: true,
         ...(parsed.actor.gameId ? { recruitedById: parsed.actor.gameId } : {}),
+        // Une recrue repart au grade « Employé » jusqu'au prochain changement de grade.
+        ...(await gradeUpdate(tx, parsed.target.gameId, NEW_HIRE_GRADE, at)),
       });
       return;
     }
-    case 'grade': {
-      await remember(tx, parsed.actor);
-      // Un ancien changement de grade relu après coup ne remplace pas un plus récent.
-      const newer = parsed.target.gameId
-        ? await tx.gameLog.findFirst({
-            where: { kind: 'grade', targetGameId: parsed.target.gameId, eventAt: { gt: at } },
-            select: { sourceId: true },
-          })
-        : null;
-      if (newer) {
-        await remember(tx, parsed.target);
-        return;
-      }
-      await remember(tx, parsed.target, { gameGrade: String(parsed.details.grade) });
+    case 'grade':
+      await remember(tx, parsed.actor, at);
+      await remember(
+        tx,
+        parsed.target,
+        at,
+        await gradeUpdate(tx, parsed.target.gameId, String(parsed.details.grade), at),
+      );
       return;
-    }
     case 'fire': {
-      await remember(tx, parsed.actor);
+      await remember(tx, parsed.actor, at);
       const current = parsed.target.gameId
         ? await tx.employee.findUnique({ where: { gameId: parsed.target.gameId } })
         : null;
       if (current?.hiredAt && current.hiredAt > at) return;
       if (current?.leftAt && current.leftAt > at) return;
-      await remember(tx, parsed.target, { active: false, leftAt: at });
+      await remember(tx, parsed.target, at, { active: false, leftAt: at });
       return;
     }
     case 'service-start':
     case 'service-end':
     case 'invoice':
     case 'transfer':
-      await remember(tx, parsed.actor);
+      await remember(tx, parsed.actor, at);
       return;
     default:
       return;
+  }
+}
+
+/**
+ * Recalcule nom, compte Discord et grade de chaque employé d'après ses logs les plus récents (après
+ * un changement de lecture). Les présences (actif, départ) et les grades mis à la main sans log ne
+ * sont pas touchés.
+ */
+async function rebuildIdentityAndGrades(tx: Transaction) {
+  const logs = await tx.gameLog.findMany({
+    where: {
+      kind: {
+        in: ['hire', 'grade', 'fire', 'service-start', 'service-end', 'invoice', 'transfer'],
+      },
+    },
+    orderBy: [{ eventAt: 'asc' }, { sourceId: 'asc' }],
+    select: {
+      kind: true,
+      eventAt: true,
+      details: true,
+      actorGameId: true,
+      actorName: true,
+      actorDiscord: true,
+      targetGameId: true,
+      targetName: true,
+      targetDiscord: true,
+    },
+  });
+  const identity = new Map<string, { name: string; discordId: string | null; at: Date }>();
+  const grades = new Map<string, { grade: string; at: Date }>();
+  const see = (gameId: string | null, name: string | null, discordId: string | null, at: Date) => {
+    if (!gameId || !name) return;
+    identity.set(gameId, {
+      name,
+      discordId: discordId ?? identity.get(gameId)?.discordId ?? null,
+      at,
+    });
+  };
+  for (const log of logs) {
+    see(log.actorGameId, log.actorName, log.actorDiscord, log.eventAt);
+    if (log.kind === 'hire' || log.kind === 'grade' || log.kind === 'fire') {
+      see(log.targetGameId, log.targetName, log.targetDiscord, log.eventAt);
+    }
+    if (!log.targetGameId) continue;
+    if (log.kind === 'hire')
+      grades.set(log.targetGameId, { grade: NEW_HIRE_GRADE, at: log.eventAt });
+    if (log.kind === 'grade') {
+      const grade = (log.details as Record<string, unknown>).grade;
+      if (typeof grade === 'string' && grade)
+        grades.set(log.targetGameId, { grade, at: log.eventAt });
+    }
+  }
+  const known = new Set(
+    (await tx.employee.findMany({ select: { gameId: true } })).map((row) => row.gameId),
+  );
+  for (const gameId of new Set([...identity.keys(), ...grades.keys()])) {
+    if (!known.has(gameId)) continue;
+    const who = identity.get(gameId);
+    const grade = grades.get(gameId);
+    await tx.employee.update({
+      where: { gameId },
+      data: {
+        ...(who
+          ? {
+              name: who.name,
+              ...(who.discordId ? { discordId: who.discordId } : {}),
+              seenAt: who.at,
+            }
+          : {}),
+        ...(grade ? { gameGrade: grade.grade, gradeAt: grade.at } : {}),
+      },
+    });
   }
 }

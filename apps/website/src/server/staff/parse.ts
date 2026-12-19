@@ -39,10 +39,41 @@ export interface ParsedGameLog {
 const COMPANY = 'vigneron';
 
 /** À augmenter quand la lecture change : les logs déjà reçus sont alors relus (voir store.ts). */
-export const GAME_LOG_PARSER_VERSION = 3;
+export const GAME_LOG_PARSER_VERSION = 4;
+
+// Windows-1252 : caractères des octets 0x80 à 0x9F (les autres valent leur code).
+const CP1252 = new Map(
+  [...'€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ'].map((char, i) => [
+    char,
+    0x80 + i,
+  ]),
+);
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+
+/**
+ * Répare un texte encodé plusieurs fois par le jeu (« EmployÃƒÂ© » → « Employé ») : tant qu'il
+ * contient ces traces, il est relu comme de l'UTF-8 écrit en Windows-1252.
+ */
+export function repairText(text: string) {
+  let current = text;
+  for (let round = 0; round < 3 && /[ÃÂ]/.test(current); round++) {
+    const bytes: number[] = [];
+    for (const char of current) {
+      const code = CP1252.get(char) ?? char.codePointAt(0)!;
+      if (code > 0xff) return current;
+      bytes.push(code);
+    }
+    try {
+      current = utf8.decode(new Uint8Array(bytes));
+    } catch {
+      return current;
+    }
+  }
+  return current;
+}
 
 const clean = (value: string | undefined) => {
-  const text = value?.trim();
+  const text = value === undefined ? undefined : repairText(value).trim();
   return text ? text : null;
 };
 const discord = (value: string | undefined) => {
@@ -101,7 +132,7 @@ function unknown(): ParsedGameLog {
 export function parseGameLog(
   entry: Pick<GameLogEntry, 'channel' | 'description' | 'fields'>,
 ): ParsedGameLog {
-  const text = entry.description.replace(/\s+/g, ' ').trim();
+  const text = repairText(entry.description).replace(/\s+/g, ' ').trim();
   if (entry.channel === 'sales') return wineSale(text);
 
   const fields = entry.fields;
@@ -129,8 +160,8 @@ export function parseGameLog(
     const grade = /Modification du grade de (.+?)\s*:\s*(.+)$/i.exec(text);
     if (grade?.[2]) return { ...result, kind: 'grade', details: { grade: grade[2].trim() } };
     if (/^Recrutement de /i.test(text)) return { ...result, kind: 'hire' };
-    if (/licenci|renvoi|renvoy|exclu|d[ée]mission|quitt/i.test(text)) {
-      // « X a quitté l'entreprise » : pas de cible, c'est l'auteur du log qui part.
+    if (/licenci|renvoi|renvoy|exclu|d[ée]mission|quitt|wipe|ne fait plus partie/i.test(text)) {
+      // « X a quitté l'entreprise », « X a été wipe… » : pas de cible, c'est l'auteur qui part.
       const leaver = result.target.gameId ? result.target : result.actor;
       return { ...result, kind: 'fire', target: leaver };
     }

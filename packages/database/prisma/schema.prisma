@@ -472,8 +472,13 @@ model Employee {
   discordId     String?
   /// Pseudo du compte (playerName des logs).
   playerName    String?
-  /// Grade en jeu (dernière « Modification du grade »).
+  /// Grade en jeu (dernière « Modification du grade », ou « Employé » après un recrutement).
   gameGrade     String?
+  /// Date du log qui a donné le grade : un log plus ancien ne le remplace pas.
+  gradeAt       DateTime?
+  /// Date du dernier log qui a donné nom, compte Discord et pseudo : un log plus ancien ne les
+  /// remplace pas (historique relu après coup).
+  seenAt        DateTime?
   recruitedById String?
   hiredAt       DateTime?
   leftAt        DateTime?

@@ -350,4 +350,72 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       gameGrade: 'Vendeur',
     });
   });
+
+  it('puts a rehire back to Employé until the next grade change, and keeps the newest name', async () => {
+    const renamed = { ...recruit, targetPlayerCharacter: 'Milo Neuf' };
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        'Modification du grade de Milo Hart: Responsable runner',
+        { ...boss, ...recruit },
+        '2026-06-10T19:49:00+02:00',
+      ),
+      entry(
+        'recruitment',
+        "Recrutement de Milo Neuf dans l'entreprise Vigneron",
+        { ...boss, ...renamed },
+        '2026-12-17T07:12:00+01:00',
+      ),
+    ]);
+    expect(await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).toMatchObject({
+      name: 'Milo Neuf',
+      gameGrade: 'Employé',
+    });
+    // Un ancien log relu après coup ne rend ni l'ancien nom ni l'ancien grade.
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        'Modification du grade de Milo Hart: Chef de Culture',
+        { ...boss, ...recruit },
+        '2026-05-25T22:31:00+02:00',
+      ),
+    ]);
+    expect(await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).toMatchObject({
+      name: 'Milo Neuf',
+      gameGrade: 'Employé',
+    });
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        'Modification du grade de Milo Neuf: Vendeur',
+        { ...boss, ...renamed },
+        '2026-12-19T01:57:00+01:00',
+      ),
+    ]);
+    expect(
+      (await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).gameGrade,
+    ).toBe('Vendeur');
+  });
+
+  it('rebuilds names and grades from the newest logs when the reading changes', async () => {
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        'Modification du grade de Milo Hart: Vendeur',
+        { ...boss, ...recruit },
+        '2026-12-10T09:00:00+01:00',
+      ),
+    ]);
+    // Comme laissé par l'ancienne lecture : ancien nom et ancien grade.
+    await prisma.employee.update({
+      where: { gameId: '900102' },
+      data: { name: 'Ancien Nom', gameGrade: 'Saisonnier', gradeAt: null, seenAt: null },
+    });
+    await prisma.setting.update({ where: { key: 'gameLogParser' }, data: { value: 3 } });
+    await store.storeGameLogs(prisma, []);
+    expect(await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).toMatchObject({
+      name: 'Milo Hart',
+      gameGrade: 'Vendeur',
+    });
+  });
 });

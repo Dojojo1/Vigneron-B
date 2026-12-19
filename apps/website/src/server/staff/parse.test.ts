@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nameKey, parseGameLog } from './parse';
+import { nameKey, parseGameLog, repairText } from './parse';
 
 // Formats copiés des logs du jeu, avec de faux noms et de faux identifiants.
 const recruiter = {
@@ -126,6 +126,16 @@ describe('game logs', () => {
     expect(log.target.gameId).toBe('900102');
   });
 
+  it('reads a wipe as a departure of the author', () => {
+    const log = parseGameLog({
+      channel: 'recruitment',
+      description: "Milo Hart a été wipe et ne fait plus partie de l'entreprise Vigneron",
+      fields: { playerId: '900102', playerCharacter: 'Milo Hart', jobName: 'Vigneron' },
+    });
+    expect(log.kind).toBe('fire');
+    expect(log.target.gameId).toBe('900102');
+  });
+
   it('reads a withdrawal from the company account with its reason', () => {
     const log = parseGameLog({
       channel: 'company',
@@ -209,5 +219,18 @@ describe('game logs', () => {
 
   it('compares names without accents or case', () => {
     expect(nameKey('  Éloïse   DUPONT ')).toBe(nameKey('eloise dupont'));
+  });
+
+  it('repairs text encoded several times by the game', () => {
+    expect(repairText('EmployÃƒÂ©')).toBe('Employé');
+    expect(repairText('EmployÃ©')).toBe('Employé');
+    expect(repairText('Employé')).toBe('Employé');
+    expect(repairText('Âge du vin')).toBe('Âge du vin');
+    const log = parseGameLog({
+      channel: 'recruitment',
+      description: 'Modification du grade de Milo Hart: EmployÃƒÂ©',
+      fields: { ...recruiter, ...recruit },
+    });
+    expect(log.details).toEqual({ grade: 'Employé' });
   });
 });

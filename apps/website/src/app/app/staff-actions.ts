@@ -51,6 +51,8 @@ export async function saveEmployee(input: EmployeeInput): Promise<StaffResult> {
     name,
     discordId: discordId || null,
     gameGrade: gameGrade || null,
+    // Grade corrigé à la main : seul un log plus récent le remplacera.
+    ...((existing?.gameGrade ?? null) !== (gameGrade || null) ? { gradeAt: new Date() } : {}),
     note: note || null,
     active,
     ...(existing && existing.active !== active ? { leftAt: active ? null : new Date() } : {}),

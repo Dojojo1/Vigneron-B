@@ -27,6 +27,9 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
 - **Règles réglables** (grades avec quota minimum et palier, montants de prime, salon d'annonce) dans
   le réglage `staffRules`, validé par `staffRulesSchema`. Corrections de prime par semaine dans
   `BonusAdjustment`.
+- **Toujours le plus récent** : nom, compte Discord et grade viennent du log le plus récent (dates
+  `seenAt` et `gradeAt`) ; un recrutement remet le grade à « Employé ». Un wipe compte comme un
+  départ.
 - **Grade d'un employé** : son grade en jeu (logs « Modification du grade »), relié au rôle Discord
   du même nom (lettres seules, sans accents ni casse) ; inconnu sinon, corrigeable à la main sur la
   page Employés. Aucun membre du serveur n'est lu régulièrement.

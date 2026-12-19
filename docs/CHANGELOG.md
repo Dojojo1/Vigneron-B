@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Employés : le nom et le grade suivent toujours le log le plus récent (dates `seenAt`, `gradeAt`) ; un
+  recrutement remet le grade à « Employé » ; « a été wipe et ne fait plus partie de l'entreprise »
+  compte comme un départ ; textes mal encodés par le jeu réparés (« EmployÃƒÂ© »). Recalcul
+  automatique des noms et grades au déploiement.
 - Grades et compta : départ en cours de semaine = « Démission · 0 % », gardé dans la compta (qui liste
   désormais tous les employés de la semaine) ; grade en jeu corrigeable à la main ; droit « Valider
   les montées de grade » dans le Conseil des Accès ; plus de lecture horaire des membres Discord.
