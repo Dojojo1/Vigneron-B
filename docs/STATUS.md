@@ -77,26 +77,29 @@ Fait le 2026-12-19 :
   relance plus aucun déploiement (vérifié par le propriétaire).
 - **Ancien site Python** retiré ; ancien dossier local `Desktop\GitHub\Vigneron` supprimé.
 
-## Dernières vérifications (2026-12-18)
+## Dernières vérifications (2026-12-19)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` : 58 tests réussis, 16 sautés sans base de test ; avec `TEST_DATABASE_URL` sur une
-  base locale jetable vide : 74 tests réussis (dont la liaison du bot).
-- Image Docker du bot pas construite sur ce PC (Docker absent) : Coolify la construira. Les nouvelles règles métier n'ont pas encore
-  leurs propres tests automatiques (à ajouter).
-- Essai des pages du domaine en local avec de fausses données, dans un vrai navigateur : les 11
+- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 140 tests réussis. Les règles
+  métier ont leurs tests : primes (grade, bouteilles, recrutements, part des factures, moitié à
+  85 %), démission à 0 %, montées de grade, fiche de compta et « Tout copier », comptes Discord
+  choisis à la main, employé supprimé, réembauche, départs signalés, historique rattrapé, découpage
+  des semaines à Bruxelles (changements d'heure compris).
+- vinbot (dépôt à part) : 48 tests réussis (`npm test`), départs, fiches récap et tickets compris.
+- Image Docker du bot pas construite sur ce PC (Docker absent) : Coolify la construit.
+- 2026-12-18 : essai des pages du domaine en local avec de fausses données, dans un vrai navigateur : les 11
   pages s'ouvrent sans erreur ; un clic « Paiement en attente » sur la tombola est bien enregistré
   (base, journal, demande au bot) et la page se met à jour seule. Conseil des Accès essayé en
   propriétaire : rôle retenu, droit enregistré, compte par code créé puis révoqué, sans erreur.
-- Essai réel en local avec de fausses valeurs Discord (aucun appel à Discord), dans un vrai
+- 2026-12-18 : essai réel en local avec de fausses valeurs Discord (aucun appel à Discord), dans un vrai
   navigateur : captures de l'accueil et de l'espace connecté comparées à celles du site actuel ;
   menu du profil, recherche, Échap, page refusée (message du site actuel), page inconnue (404),
   menu mobile et bouton de l'accueil une fois connecté vérifiés.
 
 ## Prochaine étape
 
-Tout est en service (site, bot Héritage, vinbot, sauvegarde). Reste : écrire les tests automatiques
-des nouvelles règles métier (primes, grades, départs, comptes Discord liés à la main).
+Tout est en service (site, bot Héritage, vinbot, sauvegarde) et testé. Rien en attente : suite selon
+les demandes du propriétaire.
 
 ## Questions pour le propriétaire
 

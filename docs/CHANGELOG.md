@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Tests : découpage des semaines (lundi 00:00 à Bruxelles, dimanche 23:59, semaine passée,
+  future ou illisible, changements d'heure de mars et d'octobre).
 - Doc : état du projet mis à jour (sauvegarde quotidienne active, chemins surveillés Coolify,
   ancien dossier supprimé, pas de serveur Discord de test).
 - Employés : le compte Discord d'une recrue (ou un compte changé dans les logs) est vérifié par
