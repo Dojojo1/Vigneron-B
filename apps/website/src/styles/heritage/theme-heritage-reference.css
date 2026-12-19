@@ -19,7 +19,7 @@ html { scrollbar-color: #856437 #09131a; }
 
 html .sidebar {
   width: 220px;
-  background: url('assets/dashboard-glass-drops-tall.svg') center / 100% 100% no-repeat,
+  background: url('assets/dashboard-glass-drops-tall.svg') center top / 220px 452px repeat-y,
     radial-gradient(ellipse at 0% 12%, #d9eff10e, transparent 42%),
     linear-gradient(112deg, #e8f7ff0d, transparent 28% 78%, #ffdfaa0b),
     linear-gradient(180deg, #061018f0 0%, #081117ed 63%, #0c1112ec 100%);

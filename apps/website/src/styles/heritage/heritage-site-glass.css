@@ -26,7 +26,7 @@ html body:not(.on-entry) :is(#form-dialog, #profile-dialog, #sales-reset-dialog)
   border: 1px solid #d4a96880;
   border-radius: 22px;
   background:
-    url('assets/dashboard-glass-drops-wide.svg') center / 100% 100% no-repeat,
+    /* Pas de gouttes ici : étirées sur un grand cadre, elles faisaient des traits sur les tableaux. */
     radial-gradient(ellipse at 3% 7%, #d9eff130, transparent 36%),
     radial-gradient(ellipse at 96% 85%, #eeb86324, transparent 43%),
     linear-gradient(112deg, #e8f7ff1b, transparent 21% 77%, #ffdfaa18),

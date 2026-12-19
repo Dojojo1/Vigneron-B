@@ -2,6 +2,9 @@
 
 ## 2026-12-19
 
+- Plus de traits blancs sur les tableaux : les gouttes d'eau du verre, dessinées pour un cadre large,
+  étaient étirées sur toute la hauteur des grands cadres. Retirées des grands cadres (le verre reste),
+  gardées à leurs proportions dans le menu de gauche et sur les cartes du tableau de bord.
 - Employés classés par grade partout (Employés, Quotas & grades, Primes, fiche de compta et son
   « Tout copier ») : Patron, Co-Patron, DRH, RH, puis les grades des Réglages du plus haut au plus
   bas, puis les grades inconnus. À grade égal, l'ordre de la fiche du jeu est gardé.
