@@ -74,6 +74,19 @@ export const staffRulesSchema = z.object({
   grades: z.array(gradeRuleSchema).max(30).default([]),
   /** Salon du serveur de l'entreprise où vinbot annonce les montées de grade. */
   promotionChannelId: snowflake.nullable().default(null),
+  /** Départs signalés dans le ticket perso de l'employé, sur le serveur de l'entreprise. */
+  departures: z
+    .object({
+      /** Rôles mentionnés (RH, DRH…). */
+      roleIds: z.array(snowflake).max(5).default([]),
+      /** Salon de secours quand le ticket est introuvable ; null : aucun. */
+      fallbackChannelId: snowflake.nullable().default(null),
+      /** Catégorie où le ticket est déplacé après le signalement ; null : il reste en place. */
+      archiveCategoryId: snowflake.nullable().default(null),
+    })
+    .prefault({}),
+  /** Catégories de tickets que vinbot garde rangées par ordre alphabétique (runners…). */
+  sortedCategoryIds: z.array(snowflake).max(20).default([]),
 });
 export type StaffRules = z.infer<typeof staffRulesSchema>;
 
@@ -100,15 +113,49 @@ export const gameRoleSchema = z.object({
   color: z.number().int().min(0).max(0xffffff),
 });
 
+/** Catégorie de salons du serveur de l'entreprise, envoyée par vinbot. */
+export const gameCategorySchema = z.object({
+  id: snowflake,
+  name: z.string().max(100),
+  position: z.number().int().min(0).max(10_000),
+});
+export type GameCategory = z.infer<typeof gameCategorySchema>;
+
+/** Demande du site à vinbot : signaler un départ dans le ticket perso de l'employé. */
+export const staffNoticeSchema = z.object({
+  employeeName: z.string().min(1).max(100),
+  discordId: snowflake.nullable(),
+  /** « company » : départ de l'entreprise (log du jeu) ; « discord » : départ du serveur. */
+  reason: z.enum(['company', 'discord']),
+  /** Heure du départ (ISO). */
+  at: z.string().max(40),
+  roleIds: z.array(snowflake).max(5),
+  fallbackChannelId: snowflake.nullable(),
+  archiveCategoryId: snowflake.nullable().default(null),
+});
+export type StaffNotice = z.infer<typeof staffNoticeSchema>;
+
 const requestId = z.string().regex(/^\d{1,20}$/);
 
 /**
- * Passage de vinbot (ADR 0008) : il rend compte des montées de grade faites, envoie les rôles de son
- * serveur quand ils changent, et attend les montées à faire. Avec `wait`, le site garde la demande
+ * Passage de vinbot (ADR 0008) : il rend compte des montées de grade et des signalements faits,
+ * envoie les rôles et catégories de son serveur quand ils changent, les départs et retours de
+ * membres, et attend les montées et signalements à faire. Avec `wait`, le site garde la demande
  * ouverte jusqu'à 25 s et répond dès qu'une montée est validée.
  */
 export const gameStaffRequestSchema = z.object({
   roles: z.array(gameRoleSchema).max(250).optional(),
+  categories: z.array(gameCategorySchema).max(250).optional(),
+  /** Réponse à `watch` : employés présents et absents du serveur de l'entreprise. */
+  members: z
+    .object({
+      present: z.array(snowflake).max(1000),
+      absent: z.array(snowflake).max(1000),
+    })
+    .optional(),
+  /** Membres partis du serveur de l'entreprise, ou revenus, depuis le dernier passage. */
+  left: z.array(snowflake).max(200).default([]),
+  joined: z.array(snowflake).max(200).default([]),
   done: z.array(requestId).max(50).default([]),
   failed: z
     .array(z.object({ id: requestId, error: z.string().min(1).max(300) }))
@@ -121,5 +168,10 @@ export type GameStaffRequest = z.infer<typeof gameStaffRequestSchema>;
 export const gameStaffResponseSchema = z.object({
   status: z.literal('ok'),
   promotions: z.array(z.object({ id: requestId, request: promotionRequestSchema })),
+  notices: z.array(z.object({ id: requestId, notice: staffNoticeSchema })).default([]),
+  /** Comptes Discord des employés en poste : vinbot dit lesquels sont sur le serveur. */
+  watch: z.array(snowflake).max(1000).optional(),
+  /** Catégories de tickets à garder rangées par ordre alphabétique. */
+  sortedCategoryIds: z.array(snowflake).max(20).default([]),
 });
 export type GameStaffResponse = z.infer<typeof gameStaffResponseSchema>;

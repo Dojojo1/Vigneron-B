@@ -51,6 +51,13 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   dans le salon réglé. vinbot garde une demande ouverte vers `/api/bot/game-staff` (même clé que les
   logs) ; le site y répond dès la validation, sinon au bout de 25 s. Il y envoie aussi la liste des
   rôles du serveur (`GameRole`) au démarrage et quand un rôle change.
+- **Départs signalés** : un départ de l'entreprise (log du jeu de moins de 48 h, employé en poste)
+  ou du serveur de l'entreprise (vu par vinbot, employé en poste encore présent) crée une demande
+  `staff-notice` ; vinbot poste dans le ticket perso (salon au nom de l'employé) en mentionnant les
+  rôles réglés, puis le déplace dans la catégorie des départs. Ticket introuvable : salon de
+  secours, sinon erreur. Au démarrage de vinbot, le site lui donne les comptes des employés en poste
+  et vinbot dit lesquels sont sur le serveur (lus un par un). vinbot range aussi par ordre
+  alphabétique les tickets des catégories choisies.
 - **Logs** : vinbot les envoie dès qu'un message arrive dans un salon suivi, avec un tour de sécurité
   toutes les 5 minutes.
 

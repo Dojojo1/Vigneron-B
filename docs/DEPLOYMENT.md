@@ -108,8 +108,11 @@ la copie locale des données : toutes les tables identiques.
    Sans `SITE_URL` ou `SITE_API_TOKEN`, le relais reste éteint ; le Google Sheets n'est jamais
    touché. Au premier démarrage, vinbot rattrape l'historique depuis `SITE_START_DATE`.
 
-4. Sur la page Quotas & grades, « Réglages des grades et des primes » : grades du plus bas au plus
-   haut (rôles du serveur de l'entreprise, envoyés par vinbot), quotas, paliers, montants, salon
-   d'annonce (sur le serveur de l'entreprise). Sur ce serveur, vinbot doit avoir la permission
-   **Gérer les rôles** et son rôle doit être **au-dessus** des rôles de grade, sinon la montée de
-   grade échoue (l'erreur s'affiche sur la page).
+4. Page « Réglages des grades » (propriétaire) : grades du plus haut au plus bas, quotas, primes,
+   paliers, rôles (envoyés par vinbot), salon d'annonce ; rôles mentionnés aux départs, salon de
+   secours, catégorie des tickets après un départ, catégories rangées par ordre alphabétique. Sur
+   le serveur de l'entreprise, vinbot doit avoir **Gérer les rôles** (rôle au-dessus des grades),
+   **Gérer les salons** (déplacer et ranger les tickets) et voir les tickets perso. Pour voir les
+   départs du serveur, activer **Server Members Intent** pour vinbot sur le portail des
+   développeurs Discord, puis le redémarrer (sans cette option, il démarre quand même, sans
+   suivre ces départs).

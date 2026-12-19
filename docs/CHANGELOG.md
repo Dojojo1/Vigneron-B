@@ -2,6 +2,11 @@
 
 ## 2026-12-19
 
+- Départs : quand un employé quitte l'entreprise (log du jeu) ou le serveur Discord de l'entreprise,
+  vinbot le signale dans son ticket perso en mentionnant les rôles choisis (RH, DRH…) et déplace le
+  ticket dans la catégorie des départs. Présence des employés sur le serveur relue au démarrage de
+  vinbot (le badge « Absent du serveur » n'était plus à jour). vinbot range les tickets des
+  catégories choisies par ordre alphabétique.
 - Comptabilité : « Tout copier » suit les colonnes du tableau de paie (Salarié, Grade, Facture, Run,
   Vente, Salaires quart d'heures, CA total, Salaire, Prime, Total salaire), sans titres ni total ;
   CA total et Total salaire restent vides (calculés par le tableau).

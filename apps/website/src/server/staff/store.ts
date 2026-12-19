@@ -9,7 +9,18 @@ import {
   type GamePerson,
   type ParsedGameLog,
 } from './parse';
+import { announce } from '../live';
+import { noticeRequest } from './game-sync';
+import { readStaffRules } from './views';
 
+/** Un départ plus ancien (historique rattrapé après coup) n'est pas signalé dans le ticket. */
+const NOTICE_MAX_AGE_MS = 48 * 3_600_000;
+
+interface Departure {
+  name: string;
+  discordId: string | null;
+  at: Date;
+}
 const PARSER_KEY = 'gameLogParser';
 /** Grade d'une recrue dans le jeu, jusqu'à son premier changement de grade. */
 const NEW_HIRE_GRADE = 'Employé';
@@ -25,7 +36,8 @@ export async function storeGameLogs(
   logs: readonly GameLogEntry[],
   now = new Date(),
 ) {
-  return prisma.$transaction(
+  let noticed = 0;
+  const stored = await prisma.$transaction(
     async (tx) => {
       const known = new Set(
         (
@@ -43,7 +55,19 @@ export async function storeGameLogs(
         .map((log) => ({ log, parsed: parseGameLog(log), at: new Date(log.eventAt) }))
         .sort((a, b) => a.at.getTime() - b.at.getTime());
       // Les employés d'abord : une vente de vin retrouve ainsi son vendeur, même recruté dans le lot.
-      for (const { parsed, at } of fresh) await applyToEmployees(tx, parsed, at);
+      const departures: Departure[] = [];
+      for (const { parsed, at } of fresh) await applyToEmployees(tx, parsed, at, true, departures);
+      // Départ récent d'un employé en poste : vinbot le signale dans son ticket perso.
+      const recent = departures.filter(
+        (row) => now.getTime() - row.at.getTime() <= NOTICE_MAX_AGE_MS,
+      );
+      if (recent.length) {
+        const rules = await readStaffRules(tx);
+        await tx.botRequest.createMany({
+          data: recent.map((row) => noticeRequest(rules, row, 'company', row.at)),
+        });
+        noticed = recent.length;
+      }
       const byName = await employeesByName(tx);
 
       if (fresh.length)
@@ -82,6 +106,8 @@ export async function storeGameLogs(
     },
     { timeout: 60_000 },
   );
+  if (noticed) announce('grades');
+  return stored;
 }
 
 /**
@@ -261,7 +287,13 @@ async function gradeUpdate(tx: Transaction, gameId: string | null, grade: string
   return current?.gradeAt && current.gradeAt > at ? {} : { gameGrade: grade, gradeAt: at };
 }
 
-async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date, create = true) {
+async function applyToEmployees(
+  tx: Transaction,
+  parsed: ParsedGameLog,
+  at: Date,
+  create = true,
+  departures: Departure[] = [],
+) {
   const remember = (who: GamePerson, when: Date, extra: Prisma.EmployeeUpdateInput = {}) =>
     rememberPerson(tx, who, when, extra, create);
   switch (parsed.kind) {
@@ -300,6 +332,13 @@ async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date
       if (current?.hiredAt && current.hiredAt > at) return;
       if (current?.leftAt && current.leftAt > at) return;
       await remember(parsed.target, at, { active: false, leftAt: at });
+      if (current?.active) {
+        departures.push({
+          name: current.name,
+          discordId: current.discordId ?? parsed.target.discordId,
+          at,
+        });
+      }
       return;
     }
     case 'service-start':

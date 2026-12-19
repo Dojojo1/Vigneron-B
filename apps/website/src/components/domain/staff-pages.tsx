@@ -460,7 +460,7 @@ export function GradesPage({
   save: (rules: StaffRules) => Promise<StaffResult>;
 }) {
   const submit = useSubmit();
-  const { rules, roles, known, counts } = data;
+  const { rules, roles, known, counts, categories } = data;
   // Clé stable par ligne : déplacer un grade garde ce qui a déjà été tapé.
   const [rows, setRows] = useState(() =>
     (rules.grades.length ? rules.grades : known.map((name) => emptyGrade(name))).map(keyed),
@@ -508,6 +508,14 @@ export function GradesPage({
         }))
         .filter((grade) => grade.name),
       promotionChannelId: text(values.get('promotionChannelId')) || null,
+      departures: {
+        roleIds: [
+          ...new Set([0, 1, 2].map((n) => text(values.get(`departureRole-${n}`))).filter(Boolean)),
+        ],
+        fallbackChannelId: text(values.get('fallbackChannelId')) || null,
+        archiveCategoryId: text(values.get('archiveCategoryId')) || null,
+      },
+      sortedCategoryIds: values.getAll('sortedCategory').map(String),
     };
     setBusy(true);
     try {
@@ -672,6 +680,79 @@ export function GradesPage({
             defaultValue={rules.promotionChannelId ?? ''}
           />
         </div>
+      </section>
+
+      <section className="panel journal-panel">
+        <p className="eyebrow">LES TICKETS PERSO</p>
+        <h2>Départs et rangement</h2>
+        <p className="form-note">
+          Quand un employé quitte l’entreprise (log du jeu) ou le serveur Discord, vinbot le signale
+          dans son ticket perso (salon à son nom, par exemple « 🧺┆albert-dupont ») en mentionnant
+          les rôles choisis, puis déplace le ticket dans la catégorie des départs. Ticket
+          introuvable : message dans le salon de secours.
+        </p>
+        <div className="staff-grade-common">
+          {[0, 1, 2].map((n) => (
+            <label className="field" key={n}>
+              Rôle mentionné {n + 1}
+              <select name={`departureRole-${n}`} defaultValue={rules.departures.roleIds[n] ?? ''}>
+                <option value="">Aucun</option>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <Field
+            label="ID du salon de secours (ticket introuvable)"
+            name="fallbackChannelId"
+            inputMode="numeric"
+            maxLength={20}
+            defaultValue={rules.departures.fallbackChannelId ?? ''}
+          />
+          <label className="field">
+            Catégorie des tickets après un départ
+            <select
+              name="archiveCategoryId"
+              defaultValue={rules.departures.archiveCategoryId ?? ''}
+            >
+              <option value="">Le ticket reste en place</option>
+              {rules.departures.archiveCategoryId &&
+              !categories.some((c) => c.id === rules.departures.archiveCategoryId) ? (
+                <option value={rules.departures.archiveCategoryId}>
+                  {rules.departures.archiveCategoryId}
+                </option>
+              ) : null}
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <h3 className="staff-subtitle">Catégories rangées par ordre alphabétique</h3>
+        {categories.length ? (
+          <div className="staff-category-list">
+            {categories.map((category) => (
+              <label className="checkbox-field" key={category.id}>
+                <input
+                  type="checkbox"
+                  name="sortedCategory"
+                  value={category.id}
+                  defaultChecked={rules.sortedCategoryIds.includes(category.id)}
+                />
+                {category.name}
+              </label>
+            ))}
+          </div>
+        ) : (
+          <p className="form-note">
+            La liste des catégories arrive au prochain démarrage de vinbot.
+          </p>
+        )}
       </section>
 
       <div className="staff-grades-save">

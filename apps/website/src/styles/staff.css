@@ -191,3 +191,21 @@
   resize: vertical;
   color-scheme: dark;
 }
+
+.staff-subtitle {
+  margin: 22px 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.staff-category-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 4px 16px;
+}
+.staff-category-list .checkbox-field {
+  min-height: 40px;
+  font-size: 12px;
+}
+.staff-category-list input {
+  width: auto;
+}

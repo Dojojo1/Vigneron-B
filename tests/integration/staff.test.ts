@@ -61,7 +61,8 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     await prisma.gameLog.deleteMany();
     await prisma.employee.deleteMany();
     await prisma.setting.deleteMany({ where: { key: 'gameLogParser' } });
-    await prisma.botRequest.deleteMany({ where: { kind: 'promote' } });
+    await prisma.botRequest.deleteMany({ where: { kind: { in: ['promote', 'staff-notice'] } } });
+    await prisma.setting.deleteMany({ where: { key: { in: ['staffRules', 'gameCategories'] } } });
     await prisma.gameRole.deleteMany();
     await prisma.setting.deleteMany({ where: { key: { startsWith: 'accountingSheet:' } } });
   });
@@ -213,6 +214,8 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
 
     const first = await sync.gameStaffSync(prisma, {
       roles: [{ id: '900000000000000301', name: 'Saisonnier', position: 3, color: 0 }],
+      left: [],
+      joined: [],
       done: [],
       failed: [],
       wait: false,
@@ -221,9 +224,21 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     expect(await prisma.gameRole.count()).toBe(1);
 
     // Réservée : pas renvoyée au passage suivant, puis confirmée.
-    const second = await sync.gameStaffSync(prisma, { done: [], failed: [], wait: false });
+    const second = await sync.gameStaffSync(prisma, {
+      left: [],
+      joined: [],
+      done: [],
+      failed: [],
+      wait: false,
+    });
     expect(second.promotions).toEqual([]);
-    await sync.gameStaffSync(prisma, { done: [String(request.id)], failed: [], wait: false });
+    await sync.gameStaffSync(prisma, {
+      left: [],
+      joined: [],
+      done: [String(request.id)],
+      failed: [],
+      wait: false,
+    });
     expect(
       (await prisma.botRequest.findUniqueOrThrow({ where: { id: request.id } })).doneAt,
     ).not.toBeNull();
@@ -234,7 +249,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     const started = Date.now();
     const waiting = sync.gameStaffSync(
       prisma,
-      { done: [], failed: [], wait: true },
+      { left: [], joined: [], done: [], failed: [], wait: true },
       undefined,
       10_000,
     );
@@ -276,8 +291,10 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
         },
       },
     });
-    await sync.gameStaffSync(prisma, { done: [], failed: [], wait: false });
+    await sync.gameStaffSync(prisma, { left: [], joined: [], done: [], failed: [], wait: false });
     await sync.gameStaffSync(prisma, {
+      left: [],
+      joined: [],
       done: [],
       failed: [{ id: String(request.id), error: 'Employé absent du serveur Discord.' }],
       wait: false,
@@ -285,7 +302,15 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     const row = await prisma.botRequest.findUniqueOrThrow({ where: { id: request.id } });
     expect(row.error).toBe('Employé absent du serveur Discord.');
     expect(
-      (await sync.gameStaffSync(prisma, { done: [], failed: [], wait: false })).promotions,
+      (
+        await sync.gameStaffSync(prisma, {
+          left: [],
+          joined: [],
+          done: [],
+          failed: [],
+          wait: false,
+        })
+      ).promotions,
     ).toEqual([]);
   });
 
@@ -482,5 +507,91 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       ['Nora Vale', 'no-service', true],
     ]);
     expect(page.sheet.text.split('\n')[0]).toBe('Ancien Gars\t-\t0\t1000\t0\t50\t\t2000\t0\t');
+  });
+
+  it('asks vinbot to flag a recent departure in the ticket, never an old one', async () => {
+    await prisma.setting.create({
+      data: {
+        key: 'staffRules',
+        value: { grades: [], departures: { roleIds: ['900000000000000301'] } },
+      },
+    });
+    const now = new Date('2026-12-19T12:00:00+01:00');
+    const hire = (iso: string) =>
+      entry(
+        'recruitment',
+        "Recrutement de Milo Hart dans l'entreprise Vigneron",
+        { ...boss, ...recruit },
+        iso,
+      );
+    const quit = (iso: string) =>
+      entry(
+        'recruitment',
+        "Milo Hart a quitté l'entreprise",
+        {
+          playerId: '900102',
+          playerCharacter: 'Milo Hart',
+          playerDiscord: '900000000000000102',
+          jobName: 'Vigneron',
+        },
+        iso,
+      );
+    // Départ rattrapé après coup (plus de 48 h) : pas de signalement.
+    await store.storeGameLogs(
+      prisma,
+      [hire('2026-12-01T09:00:00+01:00'), quit('2026-12-02T09:00:00+01:00')],
+      now,
+    );
+    expect(await prisma.botRequest.count({ where: { kind: 'staff-notice' } })).toBe(0);
+    // Réembauché puis parti ce matin : signalé une fois.
+    await store.storeGameLogs(
+      prisma,
+      [hire('2026-12-18T09:00:00+01:00'), quit('2026-12-19T10:00:00+01:00')],
+      now,
+    );
+    const response = await sync.gameStaffSync(prisma, {
+      left: [],
+      joined: [],
+      done: [],
+      failed: [],
+      wait: false,
+    });
+    expect(response.notices).toHaveLength(1);
+    expect(response.notices[0]!.notice).toMatchObject({
+      employeeName: 'Milo Hart',
+      discordId: '900000000000000102',
+      reason: 'company',
+      roleIds: ['900000000000000301'],
+    });
+  });
+
+  it('flags an employee leaving the Discord server once, and tracks who is on it', async () => {
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        "Recrutement de Milo Hart dans l'entreprise Vigneron",
+        { ...boss, ...recruit },
+        '2026-12-15T09:00:00+01:00',
+      ),
+    ]);
+    const base = { left: [], joined: [], done: [], failed: [], wait: false };
+    // Démarrage de vinbot : il envoie ses rôles, le site lui demande qui est sur le serveur.
+    const start = await sync.gameStaffSync(prisma, { ...base, roles: [] });
+    expect(start.watch?.sort()).toEqual(['900000000000000101', '900000000000000102']);
+    await sync.gameStaffSync(prisma, {
+      ...base,
+      members: { present: ['900000000000000102'], absent: ['900000000000000101'] },
+    });
+    expect(
+      (await prisma.employee.findMany({ orderBy: { gameId: 'asc' } })).map((row) => row.onServer),
+    ).toEqual([false, true]);
+    // Milo quitte le serveur : signalé ; un second départ annoncé ne double rien.
+    const first = await sync.gameStaffSync(prisma, { ...base, left: ['900000000000000102'] });
+    expect(first.notices.map((row) => row.notice.reason)).toEqual(['discord']);
+    await sync.gameStaffSync(prisma, { ...base, left: ['900000000000000102'] });
+    expect(await prisma.botRequest.count({ where: { kind: 'staff-notice' } })).toBe(1);
+    // Nora, déjà absente, ne déclenche rien.
+    await sync.gameStaffSync(prisma, { ...base, left: ['900000000000000101'] });
+    expect(await prisma.botRequest.count({ where: { kind: 'staff-notice' } })).toBe(1);
   });
 });

@@ -1,5 +1,5 @@
 import 'server-only';
-import { staffRulesSchema, type StaffRules } from '@heritage/contracts';
+import { gameCategorySchema, staffRulesSchema, type StaffRules } from '@heritage/contracts';
 import type { Database, Prisma, Transaction } from '@heritage/database';
 
 import {
@@ -173,14 +173,20 @@ export async function staffListPage(db: Database, now = new Date()) {
 /** Page Réglages des grades : règles, rôles du serveur de l'entreprise, grades en jeu connus. */
 export async function gradesPage(db: Database) {
   const rules = await readStaffRules(db);
-  const [{ roles, known }, held] = await Promise.all([
+  const [{ roles, known }, held, stored] = await Promise.all([
     gradeNames(db, rules),
     db.employee.groupBy({ by: ['gameGrade'], where: { active: true }, _count: { _all: true } }),
+    db.setting.findUnique({ where: { key: 'gameCategories' } }),
   ]);
+  // Catégories du serveur de l'entreprise (envoyées par vinbot), dans l'ordre du serveur.
+  const parsed = gameCategorySchema.array().safeParse(stored?.value ?? []);
+  const categories = (parsed.success ? parsed.data : [])
+    .sort((a, b) => a.position - b.position)
+    .map(({ id, name }) => ({ id, name }));
   const counts = held.flatMap((row) =>
     row.gameGrade ? [{ name: row.gameGrade, count: row._count._all }] : [],
   );
-  return { rules, roles, known, counts };
+  return { rules, roles, known, counts, categories };
 }
 export type GradesView = Awaited<ReturnType<typeof gradesPage>>;
 

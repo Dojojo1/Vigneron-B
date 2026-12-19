@@ -1,12 +1,41 @@
 import 'server-only';
 import {
   promotionRequestSchema,
+  staffNoticeSchema,
   type GameStaffRequest,
   type GameStaffResponse,
+  type StaffRules,
 } from '@heritage/contracts';
-import type { Database } from '@heritage/database';
+import type { Database, Prisma } from '@heritage/database';
 
 import { listen } from '../live';
+import { readStaffRules } from './views';
+
+/** Demandes faites par vinbot : montées de grade et signalements de départ. */
+export const VINBOT_KINDS = ['promote', 'staff-notice'];
+export const NOTICE_KIND = 'staff-notice';
+export const CATEGORIES_KEY = 'gameCategories';
+
+/** Demande de signalement d'un départ, avec les réglages en cours (rôles, salon de secours). */
+export function noticeRequest(
+  rules: StaffRules,
+  employee: { name: string; discordId: string | null },
+  reason: 'company' | 'discord',
+  at: Date,
+): Prisma.BotRequestCreateManyInput {
+  return {
+    kind: NOTICE_KIND,
+    payload: staffNoticeSchema.parse({
+      employeeName: employee.name,
+      discordId: employee.discordId,
+      reason,
+      at: at.toISOString(),
+      roleIds: rules.departures.roleIds,
+      fallbackChannelId: rules.departures.fallbackChannelId,
+      archiveCategoryId: rules.departures.archiveCategoryId,
+    }),
+  };
+}
 
 /** Une montée réservée mais non confirmée est rendue à vinbot après ce délai. */
 const CLAIM_TIMEOUT_MS = 2 * 60_000;
@@ -37,8 +66,8 @@ export async function gameStaffSync(
   });
   try {
     await report(prisma, data, now());
-    let promotions = await claim(prisma, now());
-    if (!promotions.length && data.wait && !signalled) {
+    let work = await claim(prisma, now());
+    if (!work.promotions.length && !work.notices.length && data.wait && !signalled) {
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, waitMs);
         wake = () => {
@@ -46,9 +75,24 @@ export async function gameStaffSync(
           resolve();
         };
       });
-      promotions = await claim(prisma, now());
+      work = await claim(prisma, now());
     }
-    return { status: 'ok', promotions };
+    const rules = await readStaffRules(prisma);
+    // Au démarrage de vinbot (il envoie ses rôles) : il dit quels employés sont sur le serveur.
+    const watch = data.roles
+      ? (
+          await prisma.employee.findMany({
+            where: { active: true, discordId: { not: null } },
+            select: { discordId: true },
+          })
+        ).map((row) => row.discordId!)
+      : undefined;
+    return {
+      status: 'ok',
+      ...work,
+      ...(watch ? { watch } : {}),
+      sortedCategoryIds: rules.sortedCategoryIds,
+    };
   } finally {
     stop();
   }
@@ -60,13 +104,13 @@ async function report(prisma: Database, data: GameStaffRequest, at: Date) {
       const done = data.done.map(BigInt);
       if (done.length) {
         await tx.botRequest.updateMany({
-          where: { id: { in: done }, kind: 'promote', doneAt: null },
+          where: { id: { in: done }, kind: { in: VINBOT_KINDS }, doneAt: null },
           data: { doneAt: at, error: null },
         });
       }
       for (const failure of data.failed) {
         await tx.botRequest.updateMany({
-          where: { id: BigInt(failure.id), kind: 'promote', doneAt: null },
+          where: { id: BigInt(failure.id), kind: { in: VINBOT_KINDS }, doneAt: null },
           data: { claimedAt: null, error: failure.error },
         });
       }
@@ -78,16 +122,57 @@ async function report(prisma: Database, data: GameStaffRequest, at: Date) {
           await tx.gameRole.upsert({ where: { id }, create: role, update: rest });
         }
       }
+      if (data.categories) {
+        const value = data.categories as unknown as Prisma.InputJsonArray;
+        await tx.setting.upsert({
+          where: { key: CATEGORIES_KEY },
+          create: { key: CATEGORIES_KEY, value },
+          update: { value },
+        });
+      }
+      if (data.members) {
+        await tx.employee.updateMany({
+          where: { discordId: { in: data.members.present } },
+          data: { onServer: true },
+        });
+        await tx.employee.updateMany({
+          where: { discordId: { in: data.members.absent } },
+          data: { onServer: false },
+        });
+      }
+      if (data.joined.length) {
+        await tx.employee.updateMany({
+          where: { discordId: { in: data.joined } },
+          data: { onServer: true },
+        });
+      }
+      if (data.left.length) {
+        // Un employé en poste quitte le serveur : signalé une fois dans son ticket.
+        const leaving = await tx.employee.findMany({
+          where: { discordId: { in: data.left }, active: true, onServer: { not: false } },
+          select: { name: true, discordId: true },
+        });
+        if (leaving.length) {
+          const rules = await readStaffRules(tx);
+          await tx.botRequest.createMany({
+            data: leaving.map((employee) => noticeRequest(rules, employee, 'discord', at)),
+          });
+        }
+        await tx.employee.updateMany({
+          where: { discordId: { in: data.left } },
+          data: { onServer: false },
+        });
+      }
     },
     { timeout: 30_000 },
   );
 }
 
-/** Réserve les montées en attente pour vinbot. */
+/** Réserve les montées et signalements en attente pour vinbot. */
 async function claim(prisma: Database, at: Date) {
   const pending = await prisma.botRequest.findMany({
     where: {
-      kind: 'promote',
+      kind: { in: VINBOT_KINDS },
       doneAt: null,
       error: null,
       attempts: { lt: MAX_ATTEMPTS },
@@ -96,13 +181,22 @@ async function claim(prisma: Database, at: Date) {
     orderBy: { id: 'asc' },
     take: 10,
   });
-  if (!pending.length) return [];
-  await prisma.botRequest.updateMany({
-    where: { id: { in: pending.map((row) => row.id) } },
-    data: { claimedAt: at, attempts: { increment: 1 } },
-  });
-  return pending.flatMap((row) => {
-    const request = promotionRequestSchema.safeParse(row.payload);
-    return request.success ? [{ id: String(row.id), request: request.data }] : [];
-  });
+  if (pending.length) {
+    await prisma.botRequest.updateMany({
+      where: { id: { in: pending.map((row) => row.id) } },
+      data: { claimedAt: at, attempts: { increment: 1 } },
+    });
+  }
+  return {
+    promotions: pending.flatMap((row) => {
+      if (row.kind !== 'promote') return [];
+      const request = promotionRequestSchema.safeParse(row.payload);
+      return request.success ? [{ id: String(row.id), request: request.data }] : [];
+    }),
+    notices: pending.flatMap((row) => {
+      if (row.kind !== NOTICE_KIND) return [];
+      const notice = staffNoticeSchema.safeParse(row.payload);
+      return notice.success ? [{ id: String(row.id), notice: notice.data }] : [];
+    }),
+  };
 }
