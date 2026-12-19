@@ -85,6 +85,22 @@ export async function storeGameLogs(
 }
 
 /**
+ * Relecture après un déploiement : appelée une fois au démarrage du site (instrumentation.ts), sans
+ * attendre un nouveau log ni vinbot. Ne fait rien si la lecture n'a pas changé.
+ */
+export async function refreshStoredLogs(prisma: Database) {
+  const row = await prisma.setting.findUnique({ where: { key: PARSER_KEY } });
+  if (row?.value === GAME_LOG_PARSER_VERSION) return;
+  await prisma.$transaction(
+    async (tx) => {
+      await reparseIfNeeded(tx);
+      await linkByName(tx);
+    },
+    { timeout: 60_000 },
+  );
+}
+
+/**
  * Relit les logs déjà rangés quand la lecture a changé (GAME_LOG_PARSER_VERSION) : un format ajouté
  * après coup s'applique aussi à l'historique, sans rien demander à vinbot.
  */

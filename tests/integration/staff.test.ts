@@ -412,7 +412,8 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       data: { name: 'Ancien Nom', gameGrade: 'Saisonnier', gradeAt: null, seenAt: null },
     });
     await prisma.setting.update({ where: { key: 'gameLogParser' }, data: { value: 3 } });
-    await store.storeGameLogs(prisma, []);
+    // Au démarrage du site, sans nouveau log ni vinbot.
+    await store.refreshStoredLogs(prisma);
     expect(await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).toMatchObject({
       name: 'Milo Hart',
       gameGrade: 'Vendeur',
