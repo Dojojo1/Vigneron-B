@@ -40,6 +40,8 @@ export function noticeRequest(
       fallbackChannelId: rules.departures.fallbackChannelId,
       archiveCategoryId: rules.departures.archiveCategoryId,
       recapChannelId: rules.departures.recapChannelId,
+      stripRoles: rules.departures.stripRoles,
+      keepRoleIds: rules.departures.keepRoleIds,
       gameId: employee.gameId ?? null,
       grade: employee.gameGrade ?? null,
       hiredAt: employee.hiredAt?.toISOString() ?? null,

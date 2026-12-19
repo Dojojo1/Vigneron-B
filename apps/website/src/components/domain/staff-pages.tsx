@@ -515,6 +515,10 @@ export function GradesPage({
         fallbackChannelId: text(values.get('fallbackChannelId')) || null,
         archiveCategoryId: text(values.get('archiveCategoryId')) || null,
         recapChannelId: text(values.get('recapChannelId')) || null,
+        stripRoles: values.get('stripRoles') === 'on',
+        keepRoleIds: [
+          ...new Set([0, 1].map((n) => text(values.get(`keepRole-${n}`))).filter(Boolean)),
+        ],
       },
       sortedCategoryIds: values.getAll('sortedCategory').map(String),
     };
@@ -689,9 +693,10 @@ export function GradesPage({
         <p className="form-note">
           Quand un employé quitte l’entreprise (log du jeu) ou le serveur Discord, vinbot le signale
           dans son ticket perso (salon à son nom, par exemple « 🧺┆albert-dupont ») en mentionnant
-          les rôles choisis, poste une fiche récap (nom, ID en jeu, téléphone, RIB, pièces relus
-          dans le ticket) dans le salon des fiches, puis déplace le ticket dans la catégorie des
-          départs. Ticket introuvable : message dans le salon de secours.
+          les rôles choisis, lui retire ses rôles (sauf ceux gardés), poste une fiche récap (nom, ID
+          en jeu, téléphone, RIB, pièces relus dans le ticket) dans le salon des fiches, puis
+          déplace le ticket dans la catégorie des départs. Ticket introuvable : message dans le
+          salon de secours.
         </p>
         <div className="staff-grade-common">
           {[0, 1, 2].map((n) => (
@@ -741,6 +746,25 @@ export function GradesPage({
               ))}
             </select>
           </label>
+        </div>
+        <label className="checkbox-field staff-strip">
+          <input type="checkbox" name="stripRoles" defaultChecked={rules.departures.stripRoles} />
+          Retirer ses rôles Discord au partant, sauf les rôles gardés ci-dessous
+        </label>
+        <div className="staff-grade-common">
+          {[0, 1].map((n) => (
+            <label className="field" key={n}>
+              Rôle gardé {n + 1}
+              <select name={`keepRole-${n}`} defaultValue={rules.departures.keepRoleIds[n] ?? ''}>
+                <option value="">Aucun</option>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
         </div>
         <h3 className="staff-subtitle">Catégories rangées par ordre alphabétique</h3>
         {categories.length ? (

@@ -56,7 +56,9 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   `staff-notice` ; vinbot poste dans le ticket perso (salon au nom de l'employé) en mentionnant les
   rôles réglés, poste une fiche récap dans le salon des fiches (nom, ID en jeu, téléphone, RIB et
   photos relus dans la présentation du ticket, sans IA : étiquettes, sinon format du jeu, marqué « à
-  vérifier »), puis déplace le ticket dans la catégorie des départs. Ticket introuvable : salon de
+  vérifier »), lui retire ses rôles sauf ceux gardés (Citoyen), puis déplace le ticket dans la
+  catégorie des départs. Chaque étape est tentée même si une autre échoue ; un échec part dans le
+  salon d'alertes de vinbot. Ticket introuvable : salon de
   secours, sinon erreur. Au démarrage de vinbot, le site lui donne les comptes des employés en poste
   et vinbot dit lesquels sont sur le serveur (lus un par un). vinbot range aussi par ordre
   alphabétique les tickets des catégories choisies.

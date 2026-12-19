@@ -2,6 +2,9 @@
 
 ## 2026-12-19
 
+- Départs : vinbot retire ses rôles Discord au partant, sauf les rôles gardés (Citoyen) ; la fiche
+  ne garde que les photos de la présentation (3 au plus) et plus de lien vers le ticket ; une étape
+  ratée est signalée dans le salon d'alertes.
 - Départs : vinbot poste aussi une fiche récap du partant (nom, ID en jeu, téléphone, RIB, photos
   relus dans son ticket ; valeurs devinées marquées « à vérifier ») dans le salon des fiches.
 - Départs : quand un employé quitte l'entreprise (log du jeu) ou le serveur Discord de l'entreprise,

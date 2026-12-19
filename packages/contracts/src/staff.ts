@@ -85,6 +85,9 @@ export const staffRulesSchema = z.object({
       archiveCategoryId: snowflake.nullable().default(null),
       /** Salon où vinbot poste la fiche récap du partant (infos relues dans son ticket). */
       recapChannelId: snowflake.nullable().default(null),
+      /** Retirer au partant ses rôles du serveur, sauf ceux de `keepRoleIds` (Citoyen…). */
+      stripRoles: z.boolean().default(false),
+      keepRoleIds: z.array(snowflake).max(5).default([]),
     })
     .prefault({}),
   /** Catégories de tickets que vinbot garde rangées par ordre alphabétique (runners…). */
@@ -135,6 +138,8 @@ export const staffNoticeSchema = z.object({
   fallbackChannelId: snowflake.nullable(),
   archiveCategoryId: snowflake.nullable().default(null),
   recapChannelId: snowflake.nullable().default(null),
+  stripRoles: z.boolean().default(false),
+  keepRoleIds: z.array(snowflake).max(5).default([]),
   /** Ce que le site sait de l'employé, repris dans la fiche récap. */
   gameId: z.string().max(20).nullable().default(null),
   grade: z.string().max(100).nullable().default(null),
