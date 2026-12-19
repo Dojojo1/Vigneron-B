@@ -31,14 +31,20 @@ export interface WeekLog {
   quantity: number | null;
 }
 
-/** « left » : parti pendant la semaine (démission ou renvoi), quota et prime à 0 %. */
-export type QuotaStatus = 'done' | 'missed' | 'no-service' | 'left';
+/**
+ * « partial » : au moins 85 % du minimum, prime à moitié. « left » : parti pendant la semaine
+ * (démission ou renvoi), quota et prime à 0 %.
+ */
+export type QuotaStatus = 'done' | 'partial' | 'missed' | 'no-service' | 'left';
+
+/** Part du minimum qui donne la moitié de la prime. */
+export const PARTIAL_QUOTA = 0.85;
 
 export interface EmployeeWeek {
   gameId: string;
   name: string;
   discordId: string | null;
-  /** Rang du grade dans les règles (0 = plus bas) ; null : aucun grade reconnu. */
+  /** Rang du grade dans les règles (0 = plus haut) ; null : aucun grade reconnu. */
   gradeIndex: number | null;
   bottles: number;
   companyMoney: number;
@@ -61,6 +67,8 @@ export interface WeekInput {
   employees: readonly WeekEmployee[];
   logs: readonly WeekLog[];
   rules: StaffRules;
+  /** Colonne « Factures » de la fiche du jeu collée, par employé. */
+  sales?: ReadonlyMap<string, number>;
   adjustments: ReadonlyMap<string, number>;
 }
 
@@ -142,7 +150,9 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
           ? 'no-service'
           : bottles >= minimum
             ? 'done'
-            : 'missed';
+            : bottles >= minimum * PARTIAL_QUOTA
+              ? 'partial'
+              : 'missed';
       const next = grade?.next ? findGrade(rules, grade.next) : null;
       const promoteTo =
         grade &&
@@ -153,13 +163,15 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
         next !== gradeIndex
           ? next
           : null;
-      // Prime du grade si le quota est fait, plus ses recrutements ; rien pour un départ.
-      const computed = left
-        ? 0
-        : (status === 'done' ? (grade?.bonus ?? 0) : 0) +
-          recruits * (grade?.perRecruit ?? 0) +
-          bottles * rules.bonus.perBottle +
-          Math.round((invoiceTotal * rules.bonus.invoicePercent) / 100);
+      // Prime du grade : entière si le quota est fait, moitié à 85 %, rien sinon ni pour un départ.
+      const sales = input.sales?.get(employee.gameId) ?? 0;
+      const full = grade
+        ? grade.bonus +
+          recruits * grade.perRecruit +
+          bottles * grade.perBottle +
+          (sales * grade.salesPercent) / 100
+        : 0;
+      const computed = Math.round(full * (status === 'done' ? 1 : status === 'partial' ? 0.5 : 0));
       const adjustment = input.adjustments.get(employee.gameId) ?? 0;
       return {
         gameId: employee.gameId,
@@ -181,7 +193,7 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
     })
     .sort(
       (a, b) =>
-        (b.gradeIndex ?? -1) - (a.gradeIndex ?? -1) ||
+        (a.gradeIndex ?? Infinity) - (b.gradeIndex ?? Infinity) ||
         b.bottles - a.bottles ||
         a.name.localeCompare(b.name, 'fr'),
     );

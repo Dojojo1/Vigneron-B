@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Primes : réglées par grade — prime fixe, par bouteille (runners), par recrutement (RH) et % de la
+  colonne « Factures » de la fiche du jeu (vendeurs). Entière si le minimum est atteint, moitié à
+  partir de 85 % (« Quota à 85 % · prime 50 % »), rien en dessous. Grades rangés du plus haut au plus
+  bas, déplaçables avec des flèches. Les primes communes à tous les grades disparaissent.
 - Grades : les réglages des grades et des primes ont leur propre page, « Réglages des grades »
   (propriétaire seul), avec le nombre d'employés de chaque grade, au lieu d'une petite fenêtre.
 - Employés : la liste ne montre que les employés en poste ; les anciens s'affichent avec « Voir les

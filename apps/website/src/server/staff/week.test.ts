@@ -21,6 +21,7 @@ const rules = staffRulesSchema.parse({
       next: 'Vendeur',
       bonus: 20000,
       perRecruit: 5000,
+      perBottle: 10,
     },
     {
       name: 'Vendeur',
@@ -33,7 +34,6 @@ const rules = staffRulesSchema.parse({
     },
     { name: 'Chef de Culture', roleId: CHIEF, minimum: 0, promoteAt: null, bonus: 20000 },
   ],
-  bonus: { perBottle: 10, invoicePercent: 10 },
 });
 const GAME_GRADE: Record<string, string> = {
   [SEASONAL]: 'Saisonnier',
@@ -118,7 +118,7 @@ describe('staff week', () => {
       recruits: 1,
       gradeIndex: 0,
       promoteTo: 1,
-      bonus: { computed: 3200 + 5000 + 20000 + 100, adjustment: -2000, total: 26300 },
+      bonus: { computed: 3200 + 5000 + 20000, adjustment: -2000, total: 26200 },
     });
   });
 
@@ -232,5 +232,43 @@ describe('staff week', () => {
     );
     // Saisonnier quota fait : 10 000 ; RH : 30 000 + 2 × 2 500 ; Saisonnier sous le minimum : 0.
     expect(rows).toEqual({ '1': 10000, '2': 35000, '3': 0 });
+  });
+
+  it('pays half the prime from 85 % of the minimum, and sellers a share of the sheet invoices', () => {
+    const shop = staffRulesSchema.parse({
+      grades: [
+        { name: 'Vendeur', minimum: 100, promoteAt: null, salesPercent: 30 },
+        { name: 'Saisonnier', minimum: 100, promoteAt: null, perBottle: 10 },
+      ],
+    });
+    const rows = Object.fromEntries(
+      staffWeek({
+        start,
+        end,
+        now,
+        employees: [
+          employee('1', [], { gameGrade: 'Vendeur' }),
+          employee('2', [], { gameGrade: 'Saisonnier' }),
+          employee('3', [], { gameGrade: 'Saisonnier' }),
+        ],
+        logs: [
+          log('service-start', '1', '2026-12-14T10:00:00Z'),
+          log('wine-sale', '1', '2026-12-14T11:00:00Z', { quantity: 100 }),
+          log('service-start', '2', '2026-12-14T10:00:00Z'),
+          log('wine-sale', '2', '2026-12-14T11:00:00Z', { quantity: 90 }),
+          log('service-start', '3', '2026-12-14T10:00:00Z'),
+          log('wine-sale', '3', '2026-12-14T11:00:00Z', { quantity: 84 }),
+        ],
+        rules: shop,
+        sales: new Map([['1', 50000]]),
+        adjustments: new Map(),
+      }).map((row) => [row.gameId, [row.status, row.bonus.computed]]),
+    );
+    // Vendeur : 30 % de 50 000 ; 90 bouteilles sur 100 : moitié de 900 ; 84 sur 100 : rien.
+    expect(rows).toEqual({
+      '1': ['done', 15000],
+      '2': ['partial', 450],
+      '3': ['missed', 0],
+    });
   });
 });

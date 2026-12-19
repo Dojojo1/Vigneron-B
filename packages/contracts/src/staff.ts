@@ -54,24 +54,24 @@ export const gradeRuleSchema = z.object({
   promoteAt: z.number().int().min(0).max(1_000_000).nullable(),
   /** Nom du grade suivant (montée de grade) ; null : aucun. */
   next: z.string().trim().max(60).nullable().default(null),
-  /** Prime de la semaine si le quota est fait. */
+  /** Prime fixe de la semaine. */
   bonus: money.default(0),
   /** Prime par recrutement de la semaine (RH…). */
   perRecruit: money.default(0),
+  /** Prime par bouteille vendue (runners…). */
+  perBottle: money.default(0),
+  /** Part de la colonne « Factures » de la fiche du jeu, en pour cent (vendeurs…). */
+  salesPercent: z.number().min(0).max(100).default(0),
 });
 export type GradeRule = z.infer<typeof gradeRuleSchema>;
 
-/** Règles réglées sur la page Quotas & grades. */
+/**
+ * Règles réglées sur la page Réglages des grades. Prime de la semaine : fixe + recrutements +
+ * bouteilles + part des factures ; entière si le quota est fait, moitié à partir de 85 %.
+ */
 export const staffRulesSchema = z.object({
+  /** Grades du plus haut au plus bas. */
   grades: z.array(gradeRuleSchema).max(30).default([]),
-  bonus: z
-    .object({
-      /** Prime par bouteille vendue, pour tous les grades. */
-      perBottle: money.default(0),
-      /** Part des factures émises, en pour cent, pour tous les grades. */
-      invoicePercent: z.number().min(0).max(100).default(0),
-    })
-    .prefault({}),
   /** Salon du serveur de l'entreprise où vinbot annonce les montées de grade. */
   promotionChannelId: snowflake.nullable().default(null),
 });

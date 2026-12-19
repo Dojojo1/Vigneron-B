@@ -288,6 +288,7 @@ export function StaffPage({
 const STATUS = {
   done: { label: 'Quota fait', className: 'badge done' },
   missed: { label: 'Quota non fait', className: 'badge wait' },
+  partial: { label: 'Quota à 85 % · prime 50 %', className: 'badge wait' },
   'no-service': { label: 'Pas de service', className: 'badge wait' },
   left: { label: 'Démission · 0 %', className: 'badge wait' },
 } as const;
@@ -434,7 +435,12 @@ const emptyGrade = (name = ''): GradeRow => ({
   next: null,
   bonus: 0,
   perRecruit: 0,
+  perBottle: 0,
+  salesPercent: 0,
 });
+
+let rowSeed = 0;
+const keyed = (grade: GradeRow) => ({ key: ++rowSeed, grade });
 
 const letters = (name: string) =>
   name
@@ -455,9 +461,18 @@ export function GradesPage({
 }) {
   const submit = useSubmit();
   const { rules, roles, known, counts } = data;
-  const [grades, setGrades] = useState<GradeRow[]>(
-    rules.grades.length ? rules.grades : known.map((name) => emptyGrade(name)),
+  // Clé stable par ligne : déplacer un grade garde ce qui a déjà été tapé.
+  const [rows, setRows] = useState(() =>
+    (rules.grades.length ? rules.grades : known.map((name) => emptyGrade(name))).map(keyed),
   );
+  const grades = rows.map((row) => row.grade);
+  const move = (index: number, offset: number) => {
+    const target = index + offset;
+    if (target < 0 || target >= rows.length) return;
+    const next = [...rows];
+    [next[index], next[target]] = [next[target]!, next[index]!];
+    setRows(next);
+  };
   const [busy, setBusy] = useState(false);
   const held = (name: string) =>
     counts
@@ -485,15 +500,13 @@ export function GradesPage({
           next: text(values.get(`next-${i}`)) || null,
           bonus: numberOf(values.get(`bonus-${i}`)),
           perRecruit: numberOf(values.get(`recruit-${i}`)),
+          perBottle: numberOf(values.get(`bottle-${i}`)),
+          salesPercent: Math.min(
+            100,
+            Number(text(values.get(`sales-${i}`)).replace(',', '.')) || 0,
+          ),
         }))
         .filter((grade) => grade.name),
-      bonus: {
-        perBottle: numberOf(values.get('perBottle')),
-        invoicePercent: Math.min(
-          100,
-          Number(text(values.get('invoicePercent')).replace(',', '.')) || 0,
-        ),
-      },
       promotionChannelId: text(values.get('promotionChannelId')) || null,
     };
     setBusy(true);
@@ -517,11 +530,14 @@ export function GradesPage({
           </Link>
         </div>
         <p className="form-note">
-          Le nom doit être celui du grade en jeu (accents, majuscules et emojis ignorés).{' '}
-          <strong>Prime</strong> : versée si le quota est fait. <strong>Par recrutement</strong> :
-          pour chaque recrue de la semaine (RH…). <strong>Palier</strong> et{' '}
-          <strong>grade suivant</strong> : montée proposée quand le palier est atteint (vide :
-          aucune). Le <strong>rôle Discord</strong> ne sert qu’aux montées de grade.
+          Du plus haut au plus bas grade (flèches pour déplacer). Le nom doit être celui du grade en
+          jeu (accents, majuscules et emojis ignorés). Prime de la semaine ={' '}
+          <strong>prime fixe</strong> + <strong>par bouteille</strong> × bouteilles vendues +{' '}
+          <strong>par recrutement</strong> × recrues + <strong>% des factures</strong> de la colonne
+          « Factures » de la fiche du jeu collée en Comptabilité. Entière si le minimum est atteint,{' '}
+          <strong>moitié à partir de 85 %</strong>, rien en dessous. <strong>Palier</strong> et{' '}
+          <strong>grade suivant</strong> : montée proposée (vide : aucune). Le{' '}
+          <strong>rôle Discord</strong> ne sert qu’aux montées de grade.
         </p>
         <datalist id="staff-known-grades">
           {[...new Set([...known, ...grades.map((grade) => grade.name)])].map((name) => (
@@ -529,10 +545,10 @@ export function GradesPage({
           ))}
         </datalist>
         <div className="staff-grade-list">
-          {grades.map((grade, i) => {
+          {rows.map(({ key, grade }, i) => {
             const count = held(grade.name);
             return (
-              <fieldset className="staff-grade-row" key={`${i}-${grade.name}`}>
+              <fieldset className="staff-grade-row" key={key}>
                 <legend>
                   {grade.name || 'Nouveau grade'}
                   <span>
@@ -565,7 +581,19 @@ export function GradesPage({
                   defaultValue={grade.minimum}
                 />
                 <Field
-                  label="Prime ($)"
+                  label="Par bouteille ($)"
+                  name={`bottle-${i}`}
+                  inputMode="numeric"
+                  defaultValue={grade.perBottle}
+                />
+                <Field
+                  label="% des factures"
+                  name={`sales-${i}`}
+                  inputMode="decimal"
+                  defaultValue={grade.salesPercent}
+                />
+                <Field
+                  label="Prime fixe ($)"
                   name={`bonus-${i}`}
                   inputMode="numeric"
                   defaultValue={grade.bonus}
@@ -589,14 +617,34 @@ export function GradesPage({
                   maxLength={60}
                   defaultValue={grade.next ?? ''}
                 />
-                <button
-                  className="button glass staff-grade-remove"
-                  type="button"
-                  aria-label={`Retirer le grade ${grade.name || i + 1}`}
-                  onClick={() => setGrades(grades.filter((_, j) => j !== i))}
-                >
-                  Retirer
-                </button>
+                <div className="staff-grade-tools">
+                  <button
+                    className="button glass"
+                    type="button"
+                    aria-label={`Monter le grade ${grade.name || i + 1}`}
+                    disabled={i === 0}
+                    onClick={() => move(i, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    className="button glass"
+                    type="button"
+                    aria-label={`Descendre le grade ${grade.name || i + 1}`}
+                    disabled={i === rows.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    className="button glass"
+                    type="button"
+                    aria-label={`Retirer le grade ${grade.name || i + 1}`}
+                    onClick={() => setRows(rows.filter((_, j) => j !== i))}
+                  >
+                    Retirer
+                  </button>
+                </div>
               </fieldset>
             );
           })}
@@ -605,7 +653,7 @@ export function GradesPage({
           <button
             className="button glass"
             type="button"
-            onClick={() => setGrades([...grades, emptyGrade()])}
+            onClick={() => setRows([...rows, keyed(emptyGrade())])}
           >
             Ajouter un grade
           </button>
@@ -613,21 +661,9 @@ export function GradesPage({
       </section>
 
       <section className="panel journal-panel">
-        <p className="eyebrow">POUR TOUS LES GRADES</p>
-        <h2>Primes communes et annonces</h2>
+        <p className="eyebrow">LES ANNONCES</p>
+        <h2>Montées de grade</h2>
         <div className="staff-grade-common">
-          <Field
-            label="Prime par bouteille ($)"
-            name="perBottle"
-            inputMode="numeric"
-            defaultValue={rules.bonus.perBottle}
-          />
-          <Field
-            label="Part des factures (%)"
-            name="invoicePercent"
-            inputMode="decimal"
-            defaultValue={rules.bonus.invoicePercent}
-          />
           <Field
             label="ID du salon d’annonce des grades (serveur de l’entreprise)"
             name="promotionChannelId"

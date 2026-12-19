@@ -10,6 +10,7 @@ import {
   mondayOf,
   parseIsoDay,
 } from '../domain/time';
+import { nameKey } from './parse';
 import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
 import { staffWeek, type EmployeeWeek, type WeekLog } from './week';
 
@@ -92,6 +93,14 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     readStaffRules(db),
     db.bonusAdjustment.findMany({ where: { weekStart: week.key } }),
   ]);
+  // Colonne « Factures » de la fiche du jeu collée, rattachée aux employés par leur nom.
+  const sheet = await readAccountingSheet(db, week.key);
+  const invoicesByName = new Map(sheet.rows.map((row) => [nameKey(row.name), row.invoices]));
+  const sales = new Map<string, number>();
+  for (const employee of employees) {
+    const value = invoicesByName.get(nameKey(employee.name));
+    if (value !== undefined) sales.set(employee.gameId, value);
+  }
   const rows = staffWeek({
     start: week.start,
     end: week.end,
@@ -99,9 +108,10 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     employees,
     logs: logs.map((log): WeekLog => ({ ...log, amount: num(log.amount) })),
     rules,
+    sales,
     adjustments: new Map(adjustments.map((row) => [row.gameId, Number(row.amount)])),
   });
-  return { employees, rows, rules, adjustments };
+  return { employees, rows, rules, adjustments, sheet };
 }
 
 async function gradeNames(db: Database, rules: StaffRules) {
@@ -280,8 +290,7 @@ export async function accountingPage(
   now = new Date(),
 ) {
   const week = weekBounds(requested, now);
-  const { rows, rules, employees } = await weekData(db, week, now);
-  const stored = await readAccountingSheet(db, week.key);
+  const { rows, rules, employees, sheet: stored } = await weekData(db, week, now);
   const gameGrades = new Map(employees.map((employee) => [employee.gameId, employee.gameGrade]));
   const sheetLines = mergeSheet(
     stored.rows,

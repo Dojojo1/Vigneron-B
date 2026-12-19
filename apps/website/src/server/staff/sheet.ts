@@ -146,6 +146,7 @@ export function mergeSheet(sheet: readonly SheetRow[], week: readonly WeekRowFor
 export const STATUS_TEXT: Record<QuotaStatus, string> = {
   done: 'Quota fait',
   missed: 'Quota non fait',
+  partial: 'Quota à 85 % · prime 50 %',
   'no-service': 'Pas de service',
   left: 'Démission · 0 %',
 };
