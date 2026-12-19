@@ -71,15 +71,9 @@ describe('accounting sheet', () => {
       ['Absent Fiche', 'no-service', 0, true],
     ]);
     const text = sheetText(lines).split('\n');
-    expect(text[0]).toBe(
-      'Nom\tRang\tFactures\tRuns\tVentes\tTotal entreprise\tPart employé\tSalaires\tQuota\tPrime\tCorrection\tÀ verser',
-    );
-    expect(text[2]).toBe(
-      'Milo Hart\tSaisonnier\t0\t82490\t0\t82490\t164980\t146\tQuota fait\t10000\t-500\t9500',
-    );
-    expect(text[4]).toBe('Absent Fiche\tSaisonnier\t0\t0\t0\t0\t0\t0\tPas de service\t0\t0\t0');
-    expect(text.at(-1)).toBe(
-      'TOTAL\t\t78960\t92615\t0\t171575\t219070\t53566\t\t10000\t-500\t9500',
-    );
+    expect(text).toHaveLength(4);
+    // Salarié, Grade, Facture, Run, Vente, Salaires ¼ h, CA total (vide), Salaire, Prime, Total (vide).
+    expect(text[1]).toBe('Milo Hart\tSaisonnier\t0\t82490\t0\t146\t\t164980\t9500\t');
+    expect(text[3]).toBe('Absent Fiche\tSaisonnier\t0\t0\t0\t0\t\t0\t0\t');
   });
 });

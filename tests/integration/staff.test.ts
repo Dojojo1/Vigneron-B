@@ -481,8 +481,6 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       ['Milo Hart', 'no-service', true],
       ['Nora Vale', 'no-service', true],
     ]);
-    expect(page.sheet.text.split('\n').at(-1)).toBe(
-      'TOTAL\t\t0\t1000\t0\t1000\t2000\t50\t\t0\t0\t0',
-    );
+    expect(page.sheet.text.split('\n')[0]).toBe('Ancien Gars\t-\t0\t1000\t0\t50\t\t2000\t0\t');
   });
 });

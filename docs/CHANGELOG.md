@@ -2,6 +2,9 @@
 
 ## 2026-12-19
 
+- Comptabilité : « Tout copier » suit les colonnes du tableau de paie (Salarié, Grade, Facture, Run,
+  Vente, Salaires quart d'heures, CA total, Salaire, Prime, Total salaire), sans titres ni total ;
+  CA total et Total salaire restent vides (calculés par le tableau).
 - Primes : réglées par grade — prime fixe, par bouteille (runners), par recrutement (RH) et % de la
   colonne « Factures » de la fiche du jeu (vendeurs). Entière si le minimum est atteint, moitié à
   partir de 85 % (« Quota à 85 % · prime 50 % »), rien en dessous. Grades rangés du plus haut au plus

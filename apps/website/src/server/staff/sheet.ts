@@ -143,61 +143,41 @@ export function mergeSheet(sheet: readonly SheetRow[], week: readonly WeekRowFor
   return lines;
 }
 
-export const STATUS_TEXT: Record<QuotaStatus, string> = {
-  done: 'Quota fait',
-  missed: 'Quota non fait',
-  partial: 'Quota à 85 % · prime 50 %',
-  'no-service': 'Pas de service',
-  left: 'Démission · 0 %',
-};
-
-const SHEET_HEADER = [
-  'Nom',
-  'Rang',
-  'Factures',
-  'Runs',
-  'Ventes',
-  'Total entreprise',
-  'Part employé',
-  'Salaires',
-  'Quota',
+/**
+ * Colonnes du tableau de paie du propriétaire, dans son ordre : Salarié, Grade, Facture, Run, Vente,
+ * Salaires quart d'heures, CA total, Salaire, Prime, Total salaire. « CA total » et « Total salaire »
+ * sont calculés par ce tableau : laissés vides. « Salaire » = part employé du jeu ; « Prime » = prime
+ * du site, correction comprise.
+ */
+export const PAY_COLUMNS = [
+  'Salarié',
+  'Grade',
+  'Facture',
+  'Run',
+  'Vente',
+  'Salaires quart d’heures',
+  'CA total',
+  'Salaire',
   'Prime',
-  'Correction',
-  'À verser',
+  'Total salaire',
 ];
 
-/** Texte à copier : colonnes séparées par des tabulations (se colle dans un tableur), avec le total. */
+/** Texte à coller dans le tableau de paie : une ligne par employé, sans titres ni total. */
 export function sheetText(lines: readonly SheetLine[]) {
-  const sum = (pick: (line: SheetLine) => number) => lines.reduce((t, line) => t + pick(line), 0);
-  const body = lines.map((line) =>
-    [
-      line.name,
-      line.rank || '-',
-      line.invoices,
-      line.runs,
-      line.sales,
-      line.company,
-      line.share,
-      line.salaries,
-      line.status ? STATUS_TEXT[line.status] : '-',
-      line.prime,
-      line.adjustment,
-      line.total,
-    ].join('\t'),
-  );
-  const total = [
-    'TOTAL',
-    '',
-    sum((l) => l.invoices),
-    sum((l) => l.runs),
-    sum((l) => l.sales),
-    sum((l) => l.company),
-    sum((l) => l.share),
-    sum((l) => l.salaries),
-    '',
-    sum((l) => l.prime),
-    sum((l) => l.adjustment),
-    sum((l) => l.total),
-  ].join('\t');
-  return [SHEET_HEADER.join('\t'), ...body, total].join('\n');
+  return lines
+    .map((line) =>
+      [
+        line.name,
+        line.rank || '-',
+        line.invoices,
+        line.runs,
+        line.sales,
+        line.salaries,
+        '',
+        line.share,
+        line.total,
+        '',
+      ].join('\t'),
+    )
+    .join('\n');
 }

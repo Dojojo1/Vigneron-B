@@ -32,7 +32,9 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   départ. Plus le salon d'annonce. Corrections de prime par semaine dans `BonusAdjustment`.
 - **Fiche de compta du jeu** : collée sur la page Comptabilité (réglage `accountingSheet:<semaine>`,
   sans les heures). Le site y ajoute quota, prime, correction et montant à verser, ajoute à la fin les
-  employés absents de la fiche, et rend le tout à copier (colonnes séparées par des tabulations). Les
+  employés absents de la fiche, et rend le tout à copier dans l'ordre du tableau de paie du propriétaire (Salarié, Grade, Facture,
+  Run, Vente, Salaires quart d'heures, CA total, Salaire, Prime, Total salaire ; les colonnes
+  calculées par ce tableau restent vides). Les
   salaires automatiques du jeu (au quart d'heure de service) viennent de cette fiche : les logs ne
   les donnent pas.
 - **Toujours le plus récent** : nom, compte Discord et grade viennent du log le plus récent (dates

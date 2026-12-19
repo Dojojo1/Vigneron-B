@@ -840,8 +840,11 @@ export function AccountingPage({
           {data.sheet.savedAt
             ? `Fiche collée le ${clock.format(data.sheet.savedAt)}. `
             : 'Aucune fiche collée pour cette semaine : seuls les employés du site sont listés. '}
-          « Tout copier » donne la fiche avec le quota, la prime et le montant à verser, sans les
-          heures ; les employés absents de la fiche sont ajoutés à la fin.
+          « Tout copier » donne une ligne par employé, dans l’ordre de ton tableau de paie :
+          Salarié, Grade, Facture, Run, Vente, Salaires quart d’heures, CA total (vide), Salaire
+          (part employé), Prime (correction comprise), Total salaire (vide). Pas de titres ni de
+          total : colle sous la ligne des titres. Les employés absents de la fiche sont ajoutés à la
+          fin.
         </p>
         {data.sheet.lines.length ? (
           <div className="table-wrap">
