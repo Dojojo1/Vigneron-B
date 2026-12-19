@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Employés : la liste ne montre que les employés en poste ; les anciens s'affichent avec « Voir les
+  anciens ».
 - Comptabilité : la fiche de compta du jeu se colle sur la page ; le site y ajoute quota, prime,
   correction et montant à verser, ajoute les employés absents de la fiche et rend le tout à copier
   (« Tout copier », sans les heures). Primes réglables par grade (prime si quota fait, prime par

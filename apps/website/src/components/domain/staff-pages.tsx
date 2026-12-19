@@ -101,7 +101,10 @@ export function StaffPage({
 }) {
   const [editing, setEditing] = useState<StaffRow | 'new' | null>(null);
   const submit = useSubmit();
+  const [showLeft, setShowLeft] = useState(false);
   const active = data.employees.filter((employee) => employee.active);
+  const leftCount = data.employees.length - active.length;
+  const shown = showLeft ? data.employees : active;
   const unlinked = active.filter((employee) => !employee.discordId).length;
   return (
     <>
@@ -119,8 +122,18 @@ export function StaffPage({
           <button className="button glass" type="button" onClick={() => setEditing('new')}>
             Ajouter un employé
           </button>
+          {leftCount ? (
+            <button
+              className="button glass"
+              type="button"
+              aria-pressed={showLeft}
+              onClick={() => setShowLeft((value) => !value)}
+            >
+              {showLeft ? 'Masquer les anciens' : `Voir les anciens (${leftCount})`}
+            </button>
+          ) : null}
         </div>
-        {data.employees.length ? (
+        {shown.length ? (
           <div className="table-wrap">
             <table className="history-table staff-table">
               <thead>
@@ -136,7 +149,7 @@ export function StaffPage({
                 </tr>
               </thead>
               <tbody>
-                {data.employees.map((employee) => (
+                {shown.map((employee) => (
                   <tr key={employee.gameId} className={employee.active ? undefined : 'staff-left'}>
                     <td>
                       <strong>{employee.name}</strong>
