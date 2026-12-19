@@ -10,6 +10,7 @@ import {
   mondayOf,
   parseIsoDay,
 } from '../domain/time';
+import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
 import { staffWeek, type EmployeeWeek, type WeekLog } from './week';
 
 /** Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). */
@@ -29,6 +30,19 @@ export async function writeStaffRules(tx: Transaction, rules: StaffRules) {
     create: { key: STAFF_RULES_KEY, value },
     update: { value },
   });
+}
+
+/** Fiche de compta du jeu collée pour une semaine (lignes lues, sans les heures). */
+export const sheetKey = (week: string) => `accountingSheet:${week}`;
+
+export async function readAccountingSheet(db: Database | Transaction, week: string) {
+  const row = await db.setting.findUnique({ where: { key: sheetKey(week) } });
+  const value = row?.value as { rows?: unknown } | undefined;
+  const parsed = sheetRowSchema.array().safeParse(value?.rows ?? []);
+  return {
+    rows: parsed.success ? parsed.data : ([] as SheetRow[]),
+    savedAt: row?.updatedAt ?? null,
+  };
 }
 
 export interface WeekBounds {
@@ -59,7 +73,7 @@ export function weekBounds(requested: string | undefined, now = new Date()): Wee
 const num = (value: bigint | null) => (value === null ? null : Number(value));
 
 async function weekData(db: Database, week: WeekBounds, now: Date) {
-  const [employees, logs, rules, adjustments, roles] = await Promise.all([
+  const [employees, logs, rules, adjustments] = await Promise.all([
     db.employee.findMany(),
     db.gameLog.findMany({
       where: {
@@ -77,9 +91,7 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     }),
     readStaffRules(db),
     db.bonusAdjustment.findMany({ where: { weekStart: week.key } }),
-    db.gameRole.findMany({ select: { id: true, name: true } }),
   ]);
-  const roleNames = new Map(roles.map((role) => [role.id, role.name]));
   const rows = staffWeek({
     start: week.start,
     end: week.end,
@@ -88,20 +100,26 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     logs: logs.map((log): WeekLog => ({ ...log, amount: num(log.amount) })),
     rules,
     adjustments: new Map(adjustments.map((row) => [row.gameId, Number(row.amount)])),
-    gradeNames: rules.grades.map((grade) => roleNames.get(grade.roleId) ?? null),
   });
   return { employees, rows, rules, adjustments };
 }
 
 async function gradeNames(db: Database, rules: StaffRules) {
-  // Les grades sont des rôles du serveur de l'entreprise, envoyés par vinbot.
-  const roles = await db.gameRole.findMany({ select: { id: true, name: true, position: true } });
-  const byId = new Map(roles.map((role) => [role.id, role.name]));
+  // Rôles du serveur de l'entreprise (envoyés par vinbot) pour les montées, grades en jeu connus.
+  const [roles, held] = await Promise.all([
+    db.gameRole.findMany({ select: { id: true, name: true, position: true } }),
+    db.employee.findMany({
+      where: { active: true, gameGrade: { not: null } },
+      select: { gameGrade: true },
+      distinct: ['gameGrade'],
+    }),
+  ]);
   return {
     roles: roles
-      .sort((a, b) => a.position - b.position)
+      .sort((a, b) => b.position - a.position)
       .map((role) => ({ id: role.id, name: role.name })),
-    grades: rules.grades.map((grade) => byId.get(grade.roleId) ?? 'Rôle supprimé'),
+    grades: rules.grades.map((grade) => grade.name),
+    known: held.map((row) => row.gameGrade!).sort((a, b) => a.localeCompare(b, 'fr')),
   };
 }
 
@@ -146,8 +164,9 @@ export type StaffListView = Awaited<ReturnType<typeof staffListPage>>;
 
 export async function quotasPage(db: Database, requested: string | undefined, now = new Date()) {
   const week = weekBounds(requested, now);
-  const { rows, rules } = await weekData(db, week, now);
-  const { roles, grades } = await gradeNames(db, rules);
+  const { rows, rules, employees } = await weekData(db, week, now);
+  const { roles, grades, known } = await gradeNames(db, rules);
+  const gameGrades = new Map(employees.map((employee) => [employee.gameId, employee.gameGrade]));
   // Ventes dont le vendeur n'a pas été reconnu : à relier à la main.
   const orphanSales = await db.gameLog.groupBy({
     by: ['actorName'],
@@ -165,9 +184,14 @@ export async function quotasPage(db: Database, requested: string | undefined, no
     rules,
     roles,
     grades,
+    known,
     rows: rows.map((row) => ({
       ...row,
-      grade: row.gradeIndex === null ? null : (grades[row.gradeIndex] ?? null),
+      // Grade en jeu absent des réglages : affiché tel quel, sans quota ni prime.
+      grade:
+        row.gradeIndex === null
+          ? (gameGrades.get(row.gameId) ?? null)
+          : (grades[row.gradeIndex] ?? null),
       nextGrade: row.promoteTo === null ? null : (grades[row.promoteTo] ?? null),
     })),
     orphanSales: orphanSales
@@ -242,7 +266,19 @@ export async function accountingPage(
   now = new Date(),
 ) {
   const week = weekBounds(requested, now);
-  const { rows } = await weekData(db, week, now);
+  const { rows, rules, employees } = await weekData(db, week, now);
+  const stored = await readAccountingSheet(db, week.key);
+  const gameGrades = new Map(employees.map((employee) => [employee.gameId, employee.gameGrade]));
+  const sheetLines = mergeSheet(
+    stored.rows,
+    rows.map((row) => ({
+      ...row,
+      grade:
+        (row.gradeIndex !== null ? rules.grades[row.gradeIndex]?.name : null) ??
+        gameGrades.get(row.gameId) ??
+        null,
+    })),
+  );
   const logs = await db.gameLog.findMany({
     where: {
       eventAt: { gte: week.start, lt: week.end },
@@ -328,6 +364,11 @@ export async function accountingPage(
       total: row.bonus.total,
       paid: paid.get(row.gameId) ?? 0,
     })),
+    sheet: {
+      savedAt: stored.savedAt?.getTime() ?? null,
+      lines: sheetLines,
+      text: sheetText(sheetLines),
+    },
     salaries: salaries.map((log) => ({
       id: log.sourceId,
       at: log.eventAt.getTime(),

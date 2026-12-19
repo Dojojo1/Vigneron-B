@@ -26,6 +26,7 @@ import {
 import { accountingPage, quotasPage, recruitmentPage, staffListPage } from '@/server/staff/views';
 import {
   promoteEmployee,
+  saveAccountingSheet,
   saveBonusAdjustment,
   saveEmployee,
   saveStaffRules,
@@ -205,6 +206,7 @@ async function content(
         <AccountingPage
           data={await accountingPage(db, one(search.week))}
           adjust={saveBonusAdjustment}
+          saveSheet={saveAccountingSheet}
         />
       );
     case 'logs':

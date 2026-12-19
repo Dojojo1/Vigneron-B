@@ -62,22 +62,17 @@ export interface WeekInput {
   logs: readonly WeekLog[];
   rules: StaffRules;
   adjustments: ReadonlyMap<string, number>;
-  /** Nom du rôle Discord de chaque grade des règles (même ordre), pour le relier au grade en jeu. */
-  gradeNames?: readonly (string | null)[];
 }
 
 /** Nom de grade comparable : lettres seules, sans accents ni casse (« 🍇 Saisonnier » = « saisonnier »). */
 const gradeKey = (name: string) => nameKey(name).replace(/[^\p{L}]/gu, '');
 
-/** Grade de l'employé : son grade en jeu, relié au rôle Discord du même nom ; null s'il est inconnu. */
-function gradeOf(employee: WeekEmployee, names: readonly (string | null)[]) {
-  if (!employee.gameGrade) return null;
-  const wanted = gradeKey(employee.gameGrade);
-  const keys = names.map((name) => (name ? gradeKey(name) : ''));
-  const exact = keys.findIndex((key) => key !== '' && key === wanted);
-  if (exact !== -1) return exact;
-  const close = keys.findIndex((key) => key !== '' && wanted !== '' && key.includes(wanted));
-  return close === -1 ? null : close;
+/** Rang d'un nom de grade dans les règles (nom identique, sans accents, casse ni emojis). */
+export function findGrade(rules: StaffRules, name: string | null) {
+  const wanted = name ? gradeKey(name) : '';
+  if (!wanted) return null;
+  const index = rules.grades.findIndex((grade) => gradeKey(grade.name) === wanted);
+  return index === -1 ? null : index;
 }
 
 /** Durée de service : chaque prise jusqu'à la fin suivante, bornée à la semaine et à maintenant. */
@@ -117,7 +112,7 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
     list.push(log);
     byActor.set(log.actorGameId, list);
   }
-  const lowest = rules.grades[0]?.minimum ?? 0;
+  const gradeIndexOf = (employee: WeekEmployee) => findGrade(rules, employee.gameGrade);
 
   return input.employees
     .filter((employee) => inWeek(employee, input.start, input.end))
@@ -132,9 +127,9 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
       const recruits = own.filter((log) => log.kind === 'hire').length;
       const services = own.filter((log) => log.kind.startsWith('service-'));
       const serviceTaken = services.length > 0;
-      const gradeIndex = gradeOf(employee, input.gradeNames ?? []);
+      const gradeIndex = gradeIndexOf(employee);
       const grade = gradeIndex === null ? null : rules.grades[gradeIndex];
-      const minimum = grade?.minimum ?? lowest;
+      const minimum = grade?.minimum ?? 0;
       // Parti pendant la semaine : « Démission », 0 %, mais gardé dans la compta de la semaine.
       const left =
         !employee.active &&
@@ -148,21 +143,22 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
           : bottles >= minimum
             ? 'done'
             : 'missed';
-      const next = gradeIndex === null ? null : gradeIndex + 1;
+      const next = grade?.next ? findGrade(rules, grade.next) : null;
       const promoteTo =
         grade &&
         grade.promoteAt !== null &&
         status === 'done' &&
         bottles >= grade.promoteAt &&
         next !== null &&
-        next < rules.grades.length
+        next !== gradeIndex
           ? next
           : null;
+      // Prime du grade si le quota est fait, plus ses recrutements ; rien pour un départ.
       const computed = left
         ? 0
-        : bottles * rules.bonus.perBottle +
-          recruits * rules.bonus.perRecruit +
-          (status === 'done' ? rules.bonus.quotaReached : 0) +
+        : (status === 'done' ? (grade?.bonus ?? 0) : 0) +
+          recruits * (grade?.perRecruit ?? 0) +
+          bottles * rules.bonus.perBottle +
           Math.round((invoiceTotal * rules.bonus.invoicePercent) / 100);
       const adjustment = input.adjustments.get(employee.gameId) ?? 0;
       return {

@@ -13,15 +13,28 @@ const at = (iso: string) => new Date(iso);
 
 const rules = staffRulesSchema.parse({
   grades: [
-    { roleId: SEASONAL, minimum: 100, promoteAt: 300 },
-    { roleId: SELLER, minimum: 200, promoteAt: 600 },
-    { roleId: CHIEF, minimum: 0, promoteAt: null },
+    {
+      name: '🍇 Saisonnier',
+      roleId: SEASONAL,
+      minimum: 100,
+      promoteAt: 300,
+      next: 'Vendeur',
+      bonus: 20000,
+      perRecruit: 5000,
+    },
+    {
+      name: 'Vendeur',
+      roleId: SELLER,
+      minimum: 200,
+      promoteAt: 600,
+      next: 'Chef de Culture',
+      bonus: 20000,
+      perRecruit: 5000,
+    },
+    { name: 'Chef de Culture', roleId: CHIEF, minimum: 0, promoteAt: null, bonus: 20000 },
   ],
-  bonus: { perBottle: 10, perRecruit: 5000, quotaReached: 20000, invoicePercent: 10 },
+  bonus: { perBottle: 10, invoicePercent: 10 },
 });
-
-// Nom du rôle Discord de chaque grade des règles : le grade en jeu s'y relie par le nom.
-const GRADE_NAMES = ['🍇 Saisonnier', 'Vendeur', 'Chef de Culture'];
 const GAME_GRADE: Record<string, string> = {
   [SEASONAL]: 'Saisonnier',
   [SELLER]: 'Vendeur',
@@ -71,7 +84,6 @@ const week = (
       logs,
       rules,
       adjustments,
-      gradeNames: GRADE_NAMES,
     }).map((row) => [row.gameId, row]),
   );
 
@@ -124,14 +136,14 @@ describe('staff week', () => {
     expect(rows['2']).toMatchObject({ status: 'done', promoteTo: null });
   });
 
-  it('takes the grade from the game, matched to the role of the same name', () => {
+  it('takes the grade from the game, matched by name to the grade rules', () => {
     const rows = Object.fromEntries(
       staffWeek({
         start,
         end,
         now,
         employees: [
-          // « Vendeur » en jeu : relié au rôle du même nom.
+          // « vendeur » en jeu : relié au grade « Vendeur ».
           employee('1', [], { gameGrade: 'vendeur' }),
           // Aucun log de grade : grade inconnu.
           employee('2', []),
@@ -143,7 +155,6 @@ describe('staff week', () => {
         logs: [],
         rules,
         adjustments: new Map(),
-        gradeNames: GRADE_NAMES,
       }).map((row) => [row.gameId, row.gradeIndex]),
     );
     expect(rows).toEqual({ '1': 1, '2': null, '3': null, '4': 0 });
@@ -187,5 +198,39 @@ describe('staff week', () => {
       promoteTo: null,
       bonus: { computed: 0, total: 0 },
     });
+  });
+
+  it('pays each grade its own prime and the RH their recruitments', () => {
+    const rh = staffRulesSchema.parse({
+      grades: [
+        { name: 'Saisonnier', minimum: 100, promoteAt: null, bonus: 10000 },
+        { name: 'RH', minimum: 0, promoteAt: null, bonus: 30000, perRecruit: 2500 },
+      ],
+    });
+    const rows = Object.fromEntries(
+      staffWeek({
+        start,
+        end,
+        now,
+        employees: [
+          employee('1', [], { gameGrade: 'Saisonnier' }),
+          employee('2', [], { gameGrade: 'RH' }),
+          employee('3', [], { gameGrade: 'Saisonnier' }),
+        ],
+        logs: [
+          log('service-start', '1', '2026-12-14T10:00:00Z'),
+          log('wine-sale', '1', '2026-12-14T11:00:00Z', { quantity: 150 }),
+          log('service-start', '2', '2026-12-14T10:00:00Z'),
+          log('hire', '2', '2026-12-14T12:00:00Z'),
+          log('hire', '2', '2026-12-15T12:00:00Z'),
+          log('service-start', '3', '2026-12-14T10:00:00Z'),
+          log('wine-sale', '3', '2026-12-14T11:00:00Z', { quantity: 50 }),
+        ],
+        rules: rh,
+        adjustments: new Map(),
+      }).map((row) => [row.gameId, row.bonus.computed]),
+    );
+    // Saisonnier quota fait : 10 000 ; RH : 30 000 + 2 × 2 500 ; Saisonnier sous le minimum : 0.
+    expect(rows).toEqual({ '1': 10000, '2': 35000, '3': 0 });
   });
 });

@@ -5,6 +5,7 @@ import { createDatabase } from '@heritage/database';
 
 import type * as GameSync from '../../apps/website/src/server/staff/game-sync';
 import type * as StaffStore from '../../apps/website/src/server/staff/store';
+import type * as StaffViews from '../../apps/website/src/server/staff/views';
 
 // Base jetable uniquement (jamais une vraie base) : sans TEST_DATABASE_URL, ces tests sont sautés.
 const url = process.env.TEST_DATABASE_URL;
@@ -49,10 +50,12 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
   const { prisma } = database;
   let store: typeof StaffStore;
   let sync: typeof GameSync;
+  let views: typeof StaffViews;
 
   beforeAll(async () => {
     store = await import('../../apps/website/src/server/staff/store');
     sync = await import('../../apps/website/src/server/staff/game-sync');
+    views = await import('../../apps/website/src/server/staff/views');
   });
   beforeEach(async () => {
     await prisma.gameLog.deleteMany();
@@ -60,6 +63,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     await prisma.setting.deleteMany({ where: { key: 'gameLogParser' } });
     await prisma.botRequest.deleteMany({ where: { kind: 'promote' } });
     await prisma.gameRole.deleteMany();
+    await prisma.setting.deleteMany({ where: { key: { startsWith: 'accountingSheet:' } } });
   });
   afterAll(() => database.close());
 
@@ -445,5 +449,40 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       ),
     ]);
     expect(await prisma.employee.findUnique({ where: { gameId: '900102' } })).not.toBeNull();
+  });
+
+  it('merges the pasted game sheet with the week and adds the employees missing from it', async () => {
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        "Recrutement de Milo Hart dans l'entreprise Vigneron",
+        { ...boss, ...recruit },
+        '2026-12-15T09:00:00+01:00',
+      ),
+    ]);
+    const sheet = [
+      'Nom\tRang\tFactures\tRuns\tVentes\tTotal entreprise\tPart employé\tSalaires\tHeures de service',
+      'Ancien Gars\t-\t0\t1000\t0\t1000\t2000\t50\t1h',
+    ].join('\n');
+    const { parseAccountingSheet } = await import('../../apps/website/src/server/staff/sheet');
+    await prisma.setting.create({
+      data: {
+        key: views.sheetKey('2026-12-14'),
+        value: { rows: parseAccountingSheet(sheet).rows },
+      },
+    });
+    const page = await views.accountingPage(
+      prisma,
+      '2026-12-14',
+      new Date('2026-12-19T12:00:00+01:00'),
+    );
+    expect(page.sheet.lines.map((line) => [line.name, line.status, line.added])).toEqual([
+      ['Ancien Gars', 'left', false],
+      ['Milo Hart', 'no-service', true],
+      ['Nora Vale', 'no-service', true],
+    ]);
+    expect(page.sheet.text.split('\n').at(-1)).toBe(
+      'TOTAL\t\t0\t1000\t0\t1000\t2000\t50\t\t0\t0\t0',
+    );
   });
 });

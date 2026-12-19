@@ -7,7 +7,14 @@ import { canOpen } from '@/server/access';
 import { audit } from '@/server/audit';
 import { announce } from '@/server/live';
 import { requireDatabase, requireMember } from '@/server/session';
-import { quotasPage, readStaffRules, weekBounds, writeStaffRules } from '@/server/staff/views';
+import { parseAccountingSheet } from '@/server/staff/sheet';
+import {
+  quotasPage,
+  readStaffRules,
+  sheetKey,
+  weekBounds,
+  writeStaffRules,
+} from '@/server/staff/views';
 
 /** Actions des pages Employés, Quotas & grades et Comptabilité (ADR 0008). */
 
@@ -93,7 +100,7 @@ export async function saveStaffRules(input: unknown): Promise<StaffResult> {
   if (access.kind !== 'owner') return { ok: false, error: OWNER_ONLY };
   const parsed = staffRulesSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'Réglages invalides : vérifie les nombres.' };
-  const roles = parsed.data.grades.map((grade) => grade.roleId);
+  const roles = parsed.data.grades.flatMap((grade) => (grade.roleId ? [grade.roleId] : []));
   if (new Set(roles).size !== roles.length) {
     return { ok: false, error: 'Un même rôle est choisi pour deux grades.' };
   }
@@ -171,6 +178,40 @@ export async function saveBonusAdjustment(input: {
   return { ok: true };
 }
 
+/** Fiche de compta du jeu collée pour une semaine ; une fiche vide l'efface. */
+export async function saveAccountingSheet(input: {
+  week: string;
+  text: string;
+}): Promise<StaffResult> {
+  const { member } = await requireMember('accounting');
+  const week = weekBounds(text(input?.week, 10));
+  if (week.key !== text(input?.week, 10)) return { ok: false, error: 'Semaine invalide.' };
+  const raw = typeof input?.text === 'string' ? input.text.slice(0, 200_000) : '';
+  const { rows, skipped } = parseAccountingSheet(raw);
+  if (raw.trim() && !rows.length) {
+    return { ok: false, error: 'Aucune ligne reconnue : colle la fiche avec ses colonnes.' };
+  }
+  const db = requireDatabase();
+  const key = sheetKey(week.key);
+  await db.$transaction(async (tx) => {
+    if (rows.length) {
+      const value = { rows } as unknown as Prisma.InputJsonObject;
+      await tx.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+    } else {
+      await tx.setting.deleteMany({ where: { key } });
+    }
+    await audit(tx, {
+      actorId: member.id,
+      kind: 'accounting_sheet_saved',
+      page: 'accounting',
+      result: 'success',
+      detail: { week: week.key, rows: rows.length, skipped },
+    });
+  });
+  announce('domain');
+  return { ok: true };
+}
+
 /**
  * Montée de grade validée : le site vérifie la proposition, puis demande au bot de changer les
  * rôles et d'annoncer. Propriétaire, ou rôle autorisé dans le Conseil des Accès.
@@ -194,10 +235,19 @@ export async function promoteEmployee(input: {
   }
   if (!row.discordId) return { ok: false, error: 'Compte Discord à relier d’abord.' };
   const rules = view.rules;
+  const target = rules.grades[row.promoteTo]!;
+  if (!target.roleId) {
+    return {
+      ok: false,
+      error: `Choisis le rôle Discord du grade « ${target.name} » dans les réglages.`,
+    };
+  }
   const request: PromotionRequest = {
     discordId: row.discordId,
-    removeRoleIds: rules.grades.map((grade) => grade.roleId).filter((_, i) => i !== row.promoteTo),
-    addRoleId: rules.grades[row.promoteTo]!.roleId,
+    removeRoleIds: rules.grades
+      .filter((grade) => grade !== target && grade.roleId)
+      .map((grade) => grade.roleId!),
+    addRoleId: target.roleId,
     channelId: rules.promotionChannelId,
     employeeName: row.name,
     fromGrade: row.grade ?? '',

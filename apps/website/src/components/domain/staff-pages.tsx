@@ -413,6 +413,7 @@ export function QuotasPage({
         <RulesDialog
           rules={data.rules}
           roles={data.roles}
+          known={data.known}
           onClose={() => setSettings(false)}
           onSave={(rules) => submit(() => saveRules(rules), 'Réglages enregistrés.')}
         />
@@ -421,34 +422,56 @@ export function QuotasPage({
   );
 }
 
+type GradeRow = StaffRules['grades'][number];
+
+const emptyGrade = (name = ''): GradeRow => ({
+  name,
+  roleId: null,
+  minimum: 0,
+  promoteAt: null,
+  next: null,
+  bonus: 0,
+  perRecruit: 0,
+});
+
 function RulesDialog({
   rules,
   roles,
+  known,
   onClose,
   onSave,
 }: {
   rules: StaffRules;
   roles: { id: string; name: string }[];
+  /** Grades en jeu des employés actifs : proposés quand rien n'est encore réglé. */
+  known: string[];
   onClose(): void;
   onSave(rules: StaffRules): Promise<boolean>;
 }) {
-  const [grades, setGrades] = useState(rules.grades.length ? rules.grades : []);
+  const [grades, setGrades] = useState<GradeRow[]>(
+    rules.grades.length ? rules.grades : known.map((name) => emptyGrade(name)),
+  );
   const numberOf = (value: string | undefined) => Number((value ?? '').replace(/[\s.$]/g, '')) || 0;
+  const optional = (value: string | undefined) => (value?.trim() ? numberOf(value) : null);
   return (
     <FormDialog
       title="Grades, quotas et primes"
       onClose={onClose}
       onSubmit={(values) =>
         onSave({
-          grades: grades.map((grade, i) => ({
-            roleId: values[`role-${i}`] ?? grade.roleId,
-            minimum: numberOf(values[`minimum-${i}`]),
-            promoteAt: values[`promote-${i}`]?.trim() ? numberOf(values[`promote-${i}`]) : null,
-          })),
+          grades: grades
+            .map((grade, i) => ({
+              name: (values[`name-${i}`] ?? grade.name).trim(),
+              roleId: values[`role-${i}`] || null,
+              minimum: numberOf(values[`minimum-${i}`]),
+              promoteAt: optional(values[`promote-${i}`]),
+              next: values[`next-${i}`]?.trim() || null,
+              bonus: numberOf(values[`bonus-${i}`]),
+              perRecruit: numberOf(values[`recruit-${i}`]),
+            }))
+            .filter((grade) => grade.name),
           bonus: {
             perBottle: numberOf(values.perBottle),
-            perRecruit: numberOf(values.perRecruit),
-            quotaReached: numberOf(values.quotaReached),
             invoicePercent: Math.min(
               100,
               Number((values.invoicePercent ?? '0').replace(',', '.')) || 0,
@@ -459,22 +482,30 @@ function RulesDialog({
       }
     >
       <p className="form-note">
-        Du grade le plus bas au plus haut. « Palier » : bouteilles de la semaine pour être proposé
-        au grade suivant (vide : pas de montée). Le grade en jeu de chaque employé est relié au rôle
-        du même nom ; sans grade en jeu connu, son rôle Discord sert de secours.
+        Un bloc par grade, avec le nom exact du grade en jeu (accents, majuscules et emojis
+        ignorés). « Prime » : versée si le quota est fait. « Par recrutement » : pour chaque recrue
+        de la semaine (RH…). « Palier » et « Grade suivant » : montée de grade proposée (vide :
+        aucune). Le rôle Discord ne sert qu’aux montées de grade.
       </p>
-      {roles.length ? null : (
-        <p className="form-note">
-          Aucun rôle reçu pour l’instant : vinbot envoie ceux du serveur de l’entreprise à son
-          prochain passage.
-        </p>
-      )}
+      <datalist id="staff-known-grades">
+        {[...new Set([...known, ...grades.map((grade) => grade.name)])].map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
       {grades.map((grade, i) => (
-        <div className="staff-grade-row" key={`${i}-${grade.roleId}`}>
+        <fieldset className="staff-grade-row" key={`${i}-${grade.name}`}>
+          <Field
+            label="Grade en jeu"
+            name={`name-${i}`}
+            list="staff-known-grades"
+            required
+            maxLength={60}
+            defaultValue={grade.name}
+          />
           <label className="field">
-            Grade {i + 1}
-            <select name={`role-${i}`} defaultValue={grade.roleId} required>
-              <option value="">Choisir le rôle</option>
+            Rôle Discord
+            <select name={`role-${i}`} defaultValue={grade.roleId ?? ''}>
+              <option value="">Aucun</option>
               {roles.map((role) => (
                 <option key={role.id} value={role.id}>
                   {role.name}
@@ -483,59 +514,61 @@ function RulesDialog({
             </select>
           </label>
           <Field
-            label="Minimum"
+            label="Minimum (bout.)"
             name={`minimum-${i}`}
             inputMode="numeric"
             defaultValue={grade.minimum}
           />
           <Field
-            label="Palier"
+            label="Prime ($)"
+            name={`bonus-${i}`}
+            inputMode="numeric"
+            defaultValue={grade.bonus}
+          />
+          <Field
+            label="Par recrutement ($)"
+            name={`recruit-${i}`}
+            inputMode="numeric"
+            defaultValue={grade.perRecruit}
+          />
+          <Field
+            label="Palier (bout.)"
             name={`promote-${i}`}
             inputMode="numeric"
             defaultValue={grade.promoteAt ?? ''}
           />
+          <Field
+            label="Grade suivant"
+            name={`next-${i}`}
+            list="staff-known-grades"
+            maxLength={60}
+            defaultValue={grade.next ?? ''}
+          />
           <button
             className="icon-button"
             type="button"
-            aria-label={`Retirer le grade ${i + 1}`}
+            aria-label={`Retirer le grade ${grade.name || i + 1}`}
             onClick={() => setGrades(grades.filter((_, j) => j !== i))}
           >
             ×
           </button>
-        </div>
+        </fieldset>
       ))}
       <button
         className="button glass"
         type="button"
-        onClick={() =>
-          setGrades([
-            ...grades,
-            { roleId: '', minimum: 0, promoteAt: null } as StaffRules['grades'][number],
-          ])
-        }
+        onClick={() => setGrades([...grades, emptyGrade()])}
       >
         Ajouter un grade
       </button>
       <Field
-        label="Prime par bouteille ($)"
+        label="Prime par bouteille, tous grades ($)"
         name="perBottle"
         inputMode="numeric"
         defaultValue={rules.bonus.perBottle}
       />
       <Field
-        label="Prime par recrutement ($)"
-        name="perRecruit"
-        inputMode="numeric"
-        defaultValue={rules.bonus.perRecruit}
-      />
-      <Field
-        label="Bonus quota fait ($)"
-        name="quotaReached"
-        inputMode="numeric"
-        defaultValue={rules.bonus.quotaReached}
-      />
-      <Field
-        label="Part des factures (%)"
+        label="Part des factures, tous grades (%)"
         name="invoicePercent"
         inputMode="decimal"
         defaultValue={rules.bonus.invoicePercent}
@@ -634,6 +667,7 @@ export function RecruitmentPage({ data }: { data: RecruitmentView }) {
 export function AccountingPage({
   data,
   adjust,
+  saveSheet,
 }: {
   data: AccountingView;
   adjust: (input: {
@@ -642,9 +676,20 @@ export function AccountingPage({
     amount: string;
     note: string;
   }) => Promise<StaffResult>;
+  saveSheet: (input: { week: string; text: string }) => Promise<StaffResult>;
 }) {
   const submit = useSubmit();
+  const { toast } = useShell();
   const [editing, setEditing] = useState<AccountingView['bonuses'][number] | null>(null);
+  const [pasting, setPasting] = useState(false);
+  const copySheet = async () => {
+    try {
+      await navigator.clipboard.writeText(data.sheet.text);
+      toast('Fiche copiée : colle-la dans le tableur.');
+    } catch {
+      toast('Copie refusée par le navigateur.');
+    }
+  };
   const { totals } = data;
   const cards: [string, string][] = [
     [
@@ -670,6 +715,85 @@ export function AccountingPage({
             </div>
           ))}
         </dl>
+      </section>
+
+      <section className="panel journal-panel">
+        <div className="staff-sheet-head">
+          <div>
+            <p className="eyebrow">LA FICHE DU JEU</p>
+            <h2>Fiche de compta</h2>
+          </div>
+          <div className="staff-sheet-actions">
+            <button className="button glass" type="button" onClick={() => setPasting(true)}>
+              {data.sheet.savedAt ? 'Remplacer la fiche' : 'Coller la fiche du jeu'}
+            </button>
+            <button className="button primary" type="button" onClick={copySheet}>
+              Tout copier
+            </button>
+          </div>
+        </div>
+        <p className="form-note">
+          {data.sheet.savedAt
+            ? `Fiche collée le ${clock.format(data.sheet.savedAt)}. `
+            : 'Aucune fiche collée pour cette semaine : seuls les employés du site sont listés. '}
+          « Tout copier » donne la fiche avec le quota, la prime et le montant à verser, sans les
+          heures ; les employés absents de la fiche sont ajoutés à la fin.
+        </p>
+        {data.sheet.lines.length ? (
+          <div className="table-wrap">
+            <table className="history-table staff-sheet">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Rang</th>
+                  <th>Factures</th>
+                  <th>Runs</th>
+                  <th>Ventes</th>
+                  <th>Total entreprise</th>
+                  <th>Part employé</th>
+                  <th>Salaires</th>
+                  <th>Quota</th>
+                  <th>Prime</th>
+                  <th>Correction</th>
+                  <th>À verser</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.sheet.lines.map((line, index) => (
+                  <tr key={`${line.gameId ?? line.name}-${index}`}>
+                    <td>
+                      {line.name}{' '}
+                      {line.added ? <span className="badge wait">absent de la fiche</span> : null}
+                    </td>
+                    <td>{line.rank || '—'}</td>
+                    <td>{money(line.invoices)}</td>
+                    <td>{money(line.runs)}</td>
+                    <td>{money(line.sales)}</td>
+                    <td>{money(line.company)}</td>
+                    <td>{money(line.share)}</td>
+                    <td>{money(line.salaries)}</td>
+                    <td>
+                      {line.status ? (
+                        <span className={STATUS[line.status].className}>
+                          {STATUS[line.status].label}
+                        </span>
+                      ) : (
+                        <span className="badge wait">inconnu du site</span>
+                      )}
+                    </td>
+                    <td>{money(line.prime)}</td>
+                    <td>{line.adjustment ? money(line.adjustment) : '—'}</td>
+                    <td>
+                      <strong>{money(line.total)}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="empty">Aucun employé cette semaine.</p>
+        )}
       </section>
 
       <section className="panel journal-panel">
@@ -853,6 +977,33 @@ export function AccountingPage({
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {pasting ? (
+        <FormDialog
+          title="Coller la fiche du jeu"
+          submitLabel="Enregistrer la fiche"
+          onClose={() => setPasting(false)}
+          onSubmit={(values) =>
+            submit(
+              () => saveSheet({ week: data.week.key, text: values.sheet ?? '' }),
+              values.sheet?.trim() ? 'Fiche enregistrée.' : 'Fiche effacée.',
+            )
+          }
+        >
+          <label className="field staff-sheet-input">
+            Fiche de la semaine du {frenchWeek(data.week.key)}
+            <textarea
+              name="sheet"
+              rows={10}
+              spellCheck={false}
+              placeholder="Copie tout le tableau du jeu (avec la ligne Nom, Rang…) et colle-le ici."
+            />
+          </label>
+          <p className="form-note">
+            Les heures de service sont ignorées. Laisse vide puis enregistre pour effacer la fiche.
+          </p>
+        </FormDialog>
       ) : null}
 
       {editing ? (

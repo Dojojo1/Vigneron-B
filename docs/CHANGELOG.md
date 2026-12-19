@@ -2,6 +2,11 @@
 
 ## 2026-12-19
 
+- Comptabilité : la fiche de compta du jeu se colle sur la page ; le site y ajoute quota, prime,
+  correction et montant à verser, ajoute les employés absents de la fiche et rend le tout à copier
+  (« Tout copier », sans les heures). Primes réglables par grade (prime si quota fait, prime par
+  recrutement pour les RH) ; chaque grade se nomme comme en jeu, avec son grade suivant ; le rôle
+  Discord n'est plus obligatoire que pour les montées.
 - Employés : un employé supprimé du site ne revient que par un nouveau log du jeu, jamais par la relecture
   de l'historique (faite une fois au démarrage du site quand la lecture change).
 - Employés : le nom et le grade suivent toujours le log le plus récent (dates `seenAt`, `gradeAt`) ; un

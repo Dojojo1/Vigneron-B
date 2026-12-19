@@ -40,25 +40,35 @@ export type GameLogsResponse = z.infer<typeof gameLogsResponseSchema>;
 
 const money = z.number().int().min(0).max(1_000_000_000);
 
-/** Un grade de l'entreprise : rôle Discord, quota de la semaine et palier pour passer au suivant. */
+/**
+ * Un grade de l'entreprise, repéré par son nom en jeu : quota de la semaine, montée de grade et
+ * primes. Le rôle Discord (serveur de l'entreprise) ne sert qu'aux montées de grade.
+ */
 export const gradeRuleSchema = z.object({
-  roleId: snowflake,
+  /** Nom du grade en jeu (« Saisonnier »), comparé sans accents, casse ni emojis. */
+  name: z.string().trim().min(1).max(60),
+  roleId: snowflake.nullable().default(null),
   /** Bouteilles minimum de la semaine ; en dessous, « quota non fait ». */
   minimum: z.number().int().min(0).max(1_000_000),
   /** Bouteilles de la semaine pour être proposé au grade suivant ; null : pas de montée. */
   promoteAt: z.number().int().min(0).max(1_000_000).nullable(),
+  /** Nom du grade suivant (montée de grade) ; null : aucun. */
+  next: z.string().trim().max(60).nullable().default(null),
+  /** Prime de la semaine si le quota est fait. */
+  bonus: money.default(0),
+  /** Prime par recrutement de la semaine (RH…). */
+  perRecruit: money.default(0),
 });
 export type GradeRule = z.infer<typeof gradeRuleSchema>;
 
-/** Règles réglées dans le Conseil des Accès. Les grades vont du plus bas au plus haut. */
+/** Règles réglées sur la page Quotas & grades. */
 export const staffRulesSchema = z.object({
-  grades: z.array(gradeRuleSchema).max(20).default([]),
+  grades: z.array(gradeRuleSchema).max(30).default([]),
   bonus: z
     .object({
+      /** Prime par bouteille vendue, pour tous les grades. */
       perBottle: money.default(0),
-      perRecruit: money.default(0),
-      quotaReached: money.default(0),
-      /** Part des factures émises, en pour cent. */
+      /** Part des factures émises, en pour cent, pour tous les grades. */
       invoicePercent: z.number().min(0).max(100).default(0),
     })
     .prefault({}),

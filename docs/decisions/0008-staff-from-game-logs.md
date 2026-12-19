@@ -24,9 +24,16 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   est présent dans les logs de recrutement et de service ; une vente de vin, qui ne donne que le nom,
   retrouve son vendeur par le nom (sans accents ni casse). Le propriétaire complète à la main ce qui
   manque, une fois.
-- **Règles réglables** (grades avec quota minimum et palier, montants de prime, salon d'annonce) dans
-  le réglage `staffRules`, validé par `staffRulesSchema`. Corrections de prime par semaine dans
-  `BonusAdjustment`.
+- **Règles réglables** dans le réglage `staffRules`, validé par `staffRulesSchema` : chaque grade porte
+  son nom en jeu (comparé lettres seules), son rôle Discord (facultatif, requis pour une montée), son
+  quota minimum, son palier, le grade suivant, sa prime (versée si le quota est fait) et une prime par
+  recrutement (pour les RH) ; en plus, prime par bouteille, part des factures et salon d'annonce.
+  Corrections de prime par semaine dans `BonusAdjustment`.
+- **Fiche de compta du jeu** : collée sur la page Comptabilité (réglage `accountingSheet:<semaine>`,
+  sans les heures). Le site y ajoute quota, prime, correction et montant à verser, ajoute à la fin les
+  employés absents de la fiche, et rend le tout à copier (colonnes séparées par des tabulations). Les
+  salaires automatiques du jeu (au quart d'heure de service) viennent de cette fiche : les logs ne
+  les donnent pas.
 - **Toujours le plus récent** : nom, compte Discord et grade viennent du log le plus récent (dates
   `seenAt` et `gradeAt`) ; un recrutement remet le grade à « Employé ». Un wipe compte comme un
   départ.
