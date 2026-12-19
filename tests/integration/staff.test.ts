@@ -54,6 +54,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
   beforeEach(async () => {
     await prisma.gameLog.deleteMany();
     await prisma.employee.deleteMany();
+    await prisma.setting.deleteMany({ where: { key: 'gameLogParser' } });
   });
   afterAll(() => database.close());
 
@@ -98,6 +99,54 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     // Le même lot renvoyé après une coupure ne double rien.
     expect(await store.storeGameLogs(prisma, logs)).toBe(0);
     expect(await prisma.gameLog.count()).toBe(4);
+  });
+
+  it('links sales that arrived before the seller was known', async () => {
+    await store.storeGameLogs(prisma, [
+      entry(
+        'sales',
+        'Vente de 5x Vin pour 50$ par Milo Hart. 25$ pour la société',
+        {},
+        '2026-12-18T10:00:00+01:00',
+      ),
+    ]);
+    expect((await prisma.gameLog.findFirstOrThrow()).actorGameId).toBeNull();
+
+    await store.storeGameLogs(prisma, [
+      entry(
+        'service',
+        'prise de service (Vigneron)',
+        {
+          playerId: '900102',
+          playerCharacter: 'Milo Hart',
+          playerDiscord: '900000000000000102',
+          jobName: 'Vigneron',
+        },
+        '2026-12-19T10:00:00+01:00',
+      ),
+    ]);
+    const sale = await prisma.gameLog.findFirstOrThrow({ where: { kind: 'wine-sale' } });
+    expect(sale.actorGameId).toBe('900102');
+  });
+
+  it('rereads stored logs when the parser learns a new format', async () => {
+    const salary = entry(
+      'company',
+      'Nora Vale a versé un salaire/prime de 25000$ à Milo Hart',
+      boss,
+      '2026-12-19T10:00:00+01:00',
+    );
+    await store.storeGameLogs(prisma, [salary]);
+    // Simule une ligne rangée par une ancienne version de la lecture.
+    await prisma.gameLog.update({
+      where: { sourceId: salary.sourceId },
+      data: { kind: 'other-company', details: {}, targetName: null },
+    });
+    await prisma.setting.update({ where: { key: 'gameLogParser' }, data: { value: 1 } });
+
+    await store.storeGameLogs(prisma, []);
+    const row = await prisma.gameLog.findUniqueOrThrow({ where: { sourceId: salary.sourceId } });
+    expect(row).toMatchObject({ kind: 'salary', amount: 25000n, targetName: 'Milo Hart' });
   });
 
   it('marks a departure but lets a later rehire win', async () => {

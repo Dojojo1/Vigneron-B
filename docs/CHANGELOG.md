@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Logs du jeu : les ventes arrivées avant que le vendeur soit connu sont rattachées dès qu'il apparaît ;
+  lecture des salaires/primes versés et des factures d'entreprise ; les transcriptions de tickets du salon
+  Recrutements sont rangées à part. Les logs déjà reçus sont relus automatiquement quand la lecture
+  change. La Comptabilité montre la paie versée (total, liste, « déjà versé » par employé).
 - vinbot a sa propre clé (`GAME_LOGS_API_TOKEN` sur le site), valable seulement pour l'envoi des logs
   du jeu : la clé du bot Héritage n'a pas à être recopiée ni partagée.
 - Gestion des employés, étapes 2 à 5 (ADR 0008) : vinbot relaie les logs du jeu au site (Google

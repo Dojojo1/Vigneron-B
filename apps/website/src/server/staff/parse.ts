@@ -15,6 +15,8 @@ export type GameLogKind =
   | 'service-end'
   | 'invoice'
   | 'transfer'
+  | 'salary'
+  | 'ticket'
   | 'other-company'
   | 'unknown';
 
@@ -35,6 +37,9 @@ export interface ParsedGameLog {
 }
 
 const COMPANY = 'vigneron';
+
+/** À augmenter quand la lecture change : les logs déjà reçus sont alors relus (voir store.ts). */
+export const GAME_LOG_PARSER_VERSION = 2;
 
 const clean = (value: string | undefined) => {
   const text = value?.trim();
@@ -110,6 +115,17 @@ export function parseGameLog(
   if (job && job.toLocaleLowerCase('fr') !== COMPANY) return { ...result, details: { job } };
 
   if (entry.channel === 'recruitment') {
+    // Transcription d'un ticket (candidature…) : rangée à part, ce n'est pas un log du jeu.
+    const panel = clean(fields['Panel Name']);
+    if (panel) {
+      const owner = /\d{17,20}/.exec(fields['Ticket Owner'] ?? '')?.[0];
+      return {
+        ...result,
+        kind: 'ticket',
+        target: owner ? { ...nobody, discordId: owner } : nobody,
+        details: { panel, ticket: clean(fields['Ticket Name']) ?? '' },
+      };
+    }
     const grade = /Modification du grade de (.+?)\s*:\s*(.+)$/i.exec(text);
     if (grade?.[2]) return { ...result, kind: 'grade', details: { grade: grade[2].trim() } };
     if (/^Recrutement de /i.test(text)) return { ...result, kind: 'hire' };
@@ -125,18 +141,19 @@ export function parseGameLog(
   }
   if (entry.channel === 'invoice') {
     const invoice =
-      /facture de\s+([\d\s.,]+?)\s*\$?\s*(?:\(taxes\s*(\d+(?:[.,]\d+)?)\s*%\))?\s*par\s+(.+)$/i.exec(
+      /facture( d['’]entreprise)? de\s+([\d\s.,]+?)\s*\$?\s*(?:\(taxes\s*(\d+(?:[.,]\d+)?)\s*%\))?\s*par\s+(.+)$/i.exec(
         text,
       );
-    const amount = integer(invoice?.[1]);
+    const amount = integer(invoice?.[2]);
     if (!invoice || amount === null) return result;
     return {
       ...result,
       kind: 'invoice',
       amount,
       details: {
-        ...(invoice[2] ? { taxPercent: Number(invoice[2].replace(',', '.')) } : {}),
-        payer: invoice[3]?.trim() ?? '',
+        ...(invoice[1] ? { business: 1 } : {}),
+        ...(invoice[3] ? { taxPercent: Number(invoice[3].replace(',', '.')) } : {}),
+        payer: invoice[4]?.trim() ?? '',
       },
     };
   }
@@ -157,6 +174,21 @@ export function parseGameLog(
         reason: transfer[4]?.trim() ?? '',
         ...(toJob ? { toJob } : {}),
       },
+    };
+  }
+  // « X a versé un salaire/prime de 5000$ à Y » : paie sortie du compte de l'entreprise.
+  const salary =
+    /a vers[ée] (?:un |une )?(salaire|prime|salaire\/prime)\s+de\s+([\d\s.,]+)\$\s*à\s+(.+)$/i.exec(
+      text,
+    );
+  if (salary) {
+    const recipient = salary[3]?.trim() ?? '';
+    return {
+      ...result,
+      kind: 'salary',
+      amount: integer(salary[2]),
+      target: result.target.name ? result.target : { ...nobody, name: recipient },
+      details: { recipient },
     };
   }
   const amount = integer(/([\d\s.,]+)\s*\$/.exec(text)?.[1]);

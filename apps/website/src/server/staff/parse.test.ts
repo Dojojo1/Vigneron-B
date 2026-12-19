@@ -82,6 +82,51 @@ describe('game logs', () => {
     expect(log.target.gameId).toBe('900200');
   });
 
+  it('files ticket transcripts apart from game logs', () => {
+    const log = parseGameLog({
+      channel: 'recruitment',
+      description: '',
+      fields: {
+        'Panel Name': 'Candidature',
+        'Ticket Name': 'closed-0001',
+        'Ticket Owner': '<@900000000000000102>',
+      },
+    });
+    expect(log).toMatchObject({
+      kind: 'ticket',
+      details: { panel: 'Candidature', ticket: 'closed-0001' },
+    });
+    expect(log.target.discordId).toBe('900000000000000102');
+  });
+
+  it('reads a company invoice and marks it as such', () => {
+    const log = parseGameLog({
+      channel: 'invoice',
+      description: "paiement d'une facture d'entreprise de 1919137 (taxes 5%) par Client Test",
+      fields: { ...recruiter, jobName: 'Vigneron' },
+    });
+    expect(log).toMatchObject({
+      kind: 'invoice',
+      amount: 1919137,
+      details: { business: 1, taxPercent: 5, payer: 'Client Test' },
+    });
+  });
+
+  it('reads a salary paid from the company account', () => {
+    const log = parseGameLog({
+      channel: 'company',
+      description: 'Nora Vale a versé un salaire/prime de 25000$ à Milo Hart',
+      fields: { ...recruiter, jobName: 'Vigneron' },
+    });
+    expect(log).toMatchObject({
+      kind: 'salary',
+      amount: 25000,
+      details: { recipient: 'Milo Hart' },
+    });
+    expect(log.actor.name).toBe('Nora Vale');
+    expect(log.target.name).toBe('Milo Hart');
+  });
+
   it('reads a company transfer with its reason and balance', () => {
     const log = parseGameLog({
       channel: 'company',

@@ -242,7 +242,7 @@ export async function accountingPage(
   const logs = await db.gameLog.findMany({
     where: {
       eventAt: { gte: week.start, lt: week.end },
-      kind: { in: ['transfer', 'invoice', 'wine-sale', 'other-company', 'unknown'] },
+      kind: { in: ['transfer', 'invoice', 'wine-sale', 'salary', 'other-company', 'unknown'] },
     },
     orderBy: { eventAt: 'desc' },
     select: {
@@ -252,6 +252,7 @@ export async function accountingPage(
       eventAt: true,
       actorName: true,
       targetName: true,
+      targetGameId: true,
       amount: true,
       quantity: true,
       details: true,
@@ -269,7 +270,16 @@ export async function accountingPage(
   };
   const transfers = logs.filter((log) => log.kind === 'transfer');
   const balance = transfers[0] ? detail(transfers[0], 'balance') : null;
-  const bonuses = rows.filter((row) => row.bonus.total !== 0 || row.bottles > 0);
+  const salaries = logs.filter((log) => log.kind === 'salary');
+  const paid = new Map<string, number>();
+  for (const log of salaries) {
+    if (log.targetGameId) {
+      paid.set(log.targetGameId, (paid.get(log.targetGameId) ?? 0) + Number(log.amount ?? 0));
+    }
+  }
+  const bonuses = rows.filter(
+    (row) => row.bonus.total !== 0 || row.bottles > 0 || paid.has(row.gameId),
+  );
   return {
     week,
     totals: {
@@ -279,6 +289,7 @@ export async function accountingPage(
         .reduce((total, log) => total + (log.quantity ?? 0), 0),
       invoices: sum('invoice'),
       transfers: sum('transfer'),
+      salaries: sum('salary'),
       bonuses: bonuses.reduce((total, row) => total + row.bonus.total, 0),
       balance: typeof balance === 'number' ? balance : null,
     },
@@ -298,6 +309,7 @@ export async function accountingPage(
         at: log.eventAt.getTime(),
         seller: log.actorName ?? '?',
         client: log.targetName ?? String(detail(log, 'payer') ?? '?'),
+        business: detail(log, 'business') === 1,
         amount: Number(log.amount ?? 0),
         sourceUrl: log.sourceUrl,
       })),
@@ -311,6 +323,15 @@ export async function accountingPage(
       computed: row.bonus.computed,
       adjustment: row.bonus.adjustment,
       total: row.bonus.total,
+      paid: paid.get(row.gameId) ?? 0,
+    })),
+    salaries: salaries.map((log) => ({
+      id: log.sourceId,
+      at: log.eventAt.getTime(),
+      by: log.actorName ?? '?',
+      to: log.targetName ?? String(detail(log, 'recipient') ?? '?'),
+      amount: Number(log.amount ?? 0),
+      sourceUrl: log.sourceUrl,
     })),
     toCheck: logs
       .filter((log) => log.kind === 'unknown' || log.kind === 'other-company')

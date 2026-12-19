@@ -635,7 +635,8 @@ export function AccountingPage({
     ],
     ['Factures des vendeurs', money(totals.invoices)],
     ['Transferts sortants', money(totals.transfers)],
-    ['Primes de la semaine', money(totals.bonuses)],
+    ['Salaires et primes versés', money(totals.salaries)],
+    ['Primes calculées', money(totals.bonuses)],
     ['Dernier solde connu', totals.balance === null ? '—' : money(totals.balance)],
   ];
   return (
@@ -668,6 +669,7 @@ export function AccountingPage({
                   <th>Calculée</th>
                   <th>Correction</th>
                   <th>À verser</th>
+                  <th>Déjà versé</th>
                   <th />
                 </tr>
               </thead>
@@ -688,6 +690,7 @@ export function AccountingPage({
                     <td>
                       <strong>{money(row.total)}</strong>
                     </td>
+                    <td>{row.paid ? money(row.paid) : '—'}</td>
                     <td>
                       <button
                         className="button glass"
@@ -704,6 +707,41 @@ export function AccountingPage({
           </div>
         ) : (
           <p className="empty">Aucune prime cette semaine.</p>
+        )}
+      </section>
+
+      <section className="panel journal-panel">
+        <p className="eyebrow">LA PAIE</p>
+        <h2>Salaires et primes versés</h2>
+        {data.salaries.length ? (
+          <div className="table-wrap">
+            <table className="history-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Versé par</th>
+                  <th>À</th>
+                  <th>Montant</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.salaries.map((row) => (
+                  <tr key={row.id}>
+                    <td>{clock.format(row.at)}</td>
+                    <td>{row.by}</td>
+                    <td>{row.to}</td>
+                    <td>{money(row.amount)}</td>
+                    <td>
+                      <SourceLink url={row.sourceUrl} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="empty">Aucun salaire versé cette semaine.</p>
         )}
       </section>
 
@@ -764,7 +802,9 @@ export function AccountingPage({
                   <tr key={row.id}>
                     <td>{clock.format(row.at)}</td>
                     <td>{row.seller}</td>
-                    <td>{row.client}</td>
+                    <td>
+                      {row.client} {row.business ? <span className="badge">entreprise</span> : null}
+                    </td>
                     <td>{money(row.amount)}</td>
                     <td>
                       <SourceLink url={row.sourceUrl} />

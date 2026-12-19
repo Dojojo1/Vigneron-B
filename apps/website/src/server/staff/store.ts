@@ -2,7 +2,15 @@ import 'server-only';
 import type { GameLogEntry } from '@heritage/contracts';
 import type { Database, Prisma } from '@heritage/database';
 
-import { nameKey, parseGameLog, type GamePerson, type ParsedGameLog } from './parse';
+import {
+  GAME_LOG_PARSER_VERSION,
+  nameKey,
+  parseGameLog,
+  type GamePerson,
+  type ParsedGameLog,
+} from './parse';
+
+const PARSER_KEY = 'gameLogParser';
 
 type Transaction = Prisma.TransactionClient;
 
@@ -15,59 +23,156 @@ export async function storeGameLogs(
   logs: readonly GameLogEntry[],
   now = new Date(),
 ) {
-  return prisma.$transaction(async (tx) => {
-    const known = new Set(
-      (
-        await tx.gameLog.findMany({
-          where: { sourceId: { in: logs.map((log) => log.sourceId) } },
-          select: { sourceId: true },
-        })
-      ).map((row) => row.sourceId),
-    );
-    const fresh = [
-      ...new Map(
-        logs.filter((log) => !known.has(log.sourceId)).map((log) => [log.sourceId, log]),
-      ).values(),
-    ]
-      .map((log) => ({ log, parsed: parseGameLog(log), at: new Date(log.eventAt) }))
-      .sort((a, b) => a.at.getTime() - b.at.getTime());
-    if (!fresh.length) return 0;
+  return prisma.$transaction(
+    async (tx) => {
+      const known = new Set(
+        (
+          await tx.gameLog.findMany({
+            where: { sourceId: { in: logs.map((log) => log.sourceId) } },
+            select: { sourceId: true },
+          })
+        ).map((row) => row.sourceId),
+      );
+      const fresh = [
+        ...new Map(
+          logs.filter((log) => !known.has(log.sourceId)).map((log) => [log.sourceId, log]),
+        ).values(),
+      ]
+        .map((log) => ({ log, parsed: parseGameLog(log), at: new Date(log.eventAt) }))
+        .sort((a, b) => a.at.getTime() - b.at.getTime());
+      // Les employés d'abord : une vente de vin retrouve ainsi son vendeur, même recruté dans le lot.
+      for (const { parsed, at } of fresh) await applyToEmployees(tx, parsed, at);
+      const byName = await employeesByName(tx);
 
-    // Les employés d'abord : une vente de vin retrouve ainsi son vendeur, même recruté dans le lot.
-    for (const { parsed, at } of fresh) await applyToEmployees(tx, parsed, at);
-    const byName = await employeesByName(tx);
+      if (fresh.length)
+        await tx.gameLog.createMany({
+          data: fresh.map(({ log, parsed, at }): Prisma.GameLogCreateManyInput => {
+            const actorGameId =
+              parsed.actor.gameId ??
+              (parsed.actor.name ? (byName.get(nameKey(parsed.actor.name)) ?? null) : null);
+            return {
+              sourceId: log.sourceId,
+              messageId: log.messageId,
+              channel: log.channel,
+              eventAt: at,
+              kind: parsed.kind,
+              title: log.title,
+              description: log.description,
+              fields: log.fields,
+              actorGameId,
+              actorName: parsed.actor.name,
+              actorDiscord: parsed.actor.discordId,
+              targetGameId: parsed.target.gameId,
+              targetName: parsed.target.name,
+              targetDiscord: parsed.target.discordId,
+              amount: parsed.amount === null ? null : BigInt(parsed.amount),
+              quantity: parsed.quantity,
+              details: parsed.details,
+              sourceUrl: log.sourceUrl,
+              receivedAt: now,
+            };
+          }),
+          skipDuplicates: true,
+        });
+      await reparseIfNeeded(tx);
+      await linkByName(tx);
+      return fresh.length;
+    },
+    { timeout: 60_000 },
+  );
+}
 
-    await tx.gameLog.createMany({
-      data: fresh.map(({ log, parsed, at }): Prisma.GameLogCreateManyInput => {
-        const actorGameId =
-          parsed.actor.gameId ??
-          (parsed.actor.name ? (byName.get(nameKey(parsed.actor.name)) ?? null) : null);
-        return {
-          sourceId: log.sourceId,
-          messageId: log.messageId,
-          channel: log.channel,
-          eventAt: at,
-          kind: parsed.kind,
-          title: log.title,
-          description: log.description,
-          fields: log.fields,
-          actorGameId,
-          actorName: parsed.actor.name,
-          actorDiscord: parsed.actor.discordId,
-          targetGameId: parsed.target.gameId,
-          targetName: parsed.target.name,
-          targetDiscord: parsed.target.discordId,
-          amount: parsed.amount === null ? null : BigInt(parsed.amount),
-          quantity: parsed.quantity,
-          details: parsed.details,
-          sourceUrl: log.sourceUrl,
-          receivedAt: now,
-        };
-      }),
-      skipDuplicates: true,
-    });
-    return fresh.length;
+/**
+ * Relit les logs déjà rangés quand la lecture a changé (GAME_LOG_PARSER_VERSION) : un format ajouté
+ * après coup s'applique aussi à l'historique, sans rien demander à vinbot.
+ */
+async function reparseIfNeeded(tx: Transaction) {
+  const row = await tx.setting.findUnique({ where: { key: PARSER_KEY } });
+  if (row?.value === GAME_LOG_PARSER_VERSION) return;
+  const logs = await tx.gameLog.findMany({
+    select: {
+      sourceId: true,
+      channel: true,
+      description: true,
+      fields: true,
+      kind: true,
+      amount: true,
+      quantity: true,
+      details: true,
+      actorGameId: true,
+      targetGameId: true,
+    },
   });
+  for (const log of logs) {
+    const parsed = parseGameLog({
+      channel: log.channel as GameLogEntry['channel'],
+      description: log.description,
+      fields: log.fields as Record<string, string>,
+    });
+    const amount = parsed.amount === null ? null : BigInt(parsed.amount);
+    const same =
+      parsed.kind === log.kind &&
+      amount === log.amount &&
+      parsed.quantity === log.quantity &&
+      JSON.stringify(parsed.details) === JSON.stringify(log.details);
+    if (same) continue;
+    await tx.gameLog.update({
+      where: { sourceId: log.sourceId },
+      data: {
+        kind: parsed.kind,
+        amount,
+        quantity: parsed.quantity,
+        details: parsed.details,
+        actorGameId: parsed.actor.gameId ?? log.actorGameId,
+        actorName: parsed.actor.name,
+        actorDiscord: parsed.actor.discordId,
+        targetGameId: parsed.target.gameId ?? log.targetGameId,
+        targetName: parsed.target.name,
+        targetDiscord: parsed.target.discordId,
+      },
+    });
+  }
+  await tx.setting.upsert({
+    where: { key: PARSER_KEY },
+    create: { key: PARSER_KEY, value: GAME_LOG_PARSER_VERSION },
+    update: { value: GAME_LOG_PARSER_VERSION },
+  });
+}
+
+/**
+ * Ventes de vin et paies ne donnent que des noms : on les rattache à l'employé dès qu'il est connu,
+ * même si la vente est arrivée avant la prise de service qui l'a fait connaître.
+ */
+async function linkByName(tx: Transaction) {
+  const kinds = ['wine-sale', 'salary'];
+  const [actors, targets] = await Promise.all([
+    tx.gameLog.groupBy({
+      by: ['actorName'],
+      where: { kind: { in: kinds }, actorGameId: null, actorName: { not: null } },
+    }),
+    tx.gameLog.groupBy({
+      by: ['targetName'],
+      where: { kind: 'salary', targetGameId: null, targetName: { not: null } },
+    }),
+  ]);
+  if (!actors.length && !targets.length) return;
+  const byName = await employeesByName(tx);
+  for (const { actorName } of actors) {
+    const gameId = actorName ? byName.get(nameKey(actorName)) : undefined;
+    if (!gameId) continue;
+    await tx.gameLog.updateMany({
+      where: { kind: { in: kinds }, actorGameId: null, actorName },
+      data: { actorGameId: gameId },
+    });
+  }
+  for (const { targetName } of targets) {
+    const gameId = targetName ? byName.get(nameKey(targetName)) : undefined;
+    if (!gameId) continue;
+    await tx.gameLog.updateMany({
+      where: { kind: 'salary', targetGameId: null, targetName },
+      data: { targetGameId: gameId },
+    });
+  }
 }
 
 /** Nom en jeu (comparable) → ID en jeu, pour les ventes de vin qui ne donnent que le nom. */
