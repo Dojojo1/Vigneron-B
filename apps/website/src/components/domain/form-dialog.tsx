@@ -13,6 +13,8 @@ export function FormDialog({
   raffle = false,
   readOnly = false,
   submitLabel,
+  eyebrow = 'LE DOMAINE · NOUVELLE OPÉRATION',
+  note = 'Les opérations sont enregistrées sur le site, puis Discord est mis à jour par le bot.',
   onSubmit,
   onClose,
   onInput,
@@ -22,6 +24,10 @@ export function FormDialog({
   raffle?: boolean;
   readOnly?: boolean;
   submitLabel?: ReactNode;
+  /** Surtitre de la fenêtre. */
+  eyebrow?: string;
+  /** Note sous les champs ; null : aucune. */
+  note?: ReactNode;
   /** Valeurs du formulaire ; renvoie vrai si l'opération est enregistrée. */
   onSubmit(values: Record<string, string>): Promise<boolean>;
   onClose(): void;
@@ -87,7 +93,7 @@ export function FormDialog({
       >
         <div className="dialog-heading">
           <div>
-            <p className="eyebrow">LE DOMAINE · NOUVELLE OPÉRATION</p>
+            <p className="eyebrow">{eyebrow}</p>
             <h2 id="dialog-title">{title}</h2>
           </div>
           <button
@@ -107,9 +113,7 @@ export function FormDialog({
         >
           {children}
         </fieldset>
-        <p className="form-note">
-          Les opérations sont enregistrées sur le site, puis Discord est mis à jour par le bot.
-        </p>
+        {note ? <p className="form-note">{note}</p> : null}
         {readOnly ? null : (
           <button
             className="button primary submit"

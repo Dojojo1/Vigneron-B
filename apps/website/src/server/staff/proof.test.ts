@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { captureDay, captureDays, headerOf, matchCaptures, type CaptureLine } from './proof';
+import { captureDay, captureDays, matchCaptures, type CaptureLine } from './proof';
 
 let top = 0;
 const read = (text: string, capture = 0): CaptureLine => {
@@ -53,8 +53,6 @@ describe('statement captures', () => {
     expect(found.get('d')).toBe(lines[3]);
     expect(found.has('e')).toBe(false);
     expect(extra).toEqual([lines[5]]);
-    expect(headerOf(lines, 0)).toBe(lines[0]);
-    expect(headerOf(lines, 1)).toBeNull();
   });
 
   it('never pairs a line with the wrong amount or day', () => {
@@ -67,5 +65,41 @@ describe('statement captures', () => {
       lines,
     );
     expect(found.size).toBe(0);
+  });
+});
+
+describe('real capture misreadings', () => {
+  it('accepts a $ read as a digit, a number in the label and a misspelled word', () => {
+    const lines = [
+      read('17/12/2026   + Achat caisse automatique (Employé Test)   -5 5008     | |'),
+      read('16/12/2026   Raisin | Club 77   35008  |'),
+      read('19/12/2026   #1 Conftrats Garage   -50 800%'),
+      read('14/12/2026   Achat Alcool Test   136 5008'),
+    ];
+    const { found } = matchCaptures(
+      [
+        {
+          id: 'a',
+          day: '2026-12-17',
+          label: 'Achat caisse automatique (Employé Test)',
+          amount: -5500,
+        },
+        { id: 'b', day: '2026-12-16', label: 'Raisin | Club 77', amount: 3500 },
+        { id: 'c', day: '2026-12-19', label: '#1 Contrats Garage', amount: -50800 },
+        { id: 'd', day: '2026-12-14', label: 'Achat Alcool Test', amount: 136500 },
+      ],
+      lines,
+    );
+    expect([...found.keys()].sort()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('does not take 5 500 for 500 or 55 000', () => {
+    const lines = [read('17/12/2026   Achat Test   -5 500$')];
+    const wrong = (amount: number) =>
+      matchCaptures([{ id: 'x', day: '2026-12-17', label: 'Achat Test', amount }], lines).found
+        .size;
+    expect(wrong(-500)).toBe(0);
+    expect(wrong(-55000)).toBe(0);
+    expect(wrong(-5500)).toBe(1);
   });
 });

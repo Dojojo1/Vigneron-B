@@ -449,12 +449,19 @@ html body:not(.on-entry) #content .declaration-captures-status {
   gap: 8px;
   width: 170px;
 }
+.declaration-proof-thumb {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
 .declaration-proof img {
   display: block;
   width: 170px;
   height: 40px;
   object-fit: cover;
-  object-position: left bottom;
+  object-position: left center;
   border: 1px solid #c49d6266;
   border-radius: 6px;
 }
@@ -470,4 +477,69 @@ html body:not(.on-entry) #content .declaration-proof .button {
 }
 html body:not(.on-entry) #content .declaration-table td.declaration-label {
   min-width: 200px;
+}
+
+/* Fenêtre « Ajouter des captures » : cadre à coller ou à cliquer. */
+.capture-drop {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 180px;
+  margin-top: 6px;
+  padding: 24px;
+  border: 2px dashed #c9a46e90;
+  border-radius: 14px;
+  background: #ffffff08;
+  color: #f1e1c8;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.capture-drop:hover,
+.capture-drop.dragging {
+  border-color: #f0c37a;
+  background: #f0c37a14;
+}
+.capture-drop strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+.capture-drop span {
+  font-size: 16px;
+  color: #d8ccb2;
+}
+.capture-drop kbd {
+  padding: 1px 8px;
+  border: 1px solid #c4af8c80;
+  border-radius: 6px;
+  font: inherit;
+}
+
+/* Preuve agrandie dans la page. */
+.proof-zoom {
+  width: min(96vw, 1400px);
+  max-width: none;
+  padding: 18px;
+  border: 1px solid #c9a46e90;
+  border-radius: 14px;
+  background: #0a141bf2;
+  cursor: zoom-out;
+}
+.proof-zoom::backdrop {
+  background: #000c;
+}
+.proof-zoom img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.proof-zoom p {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: #d8ccb2;
+  text-align: center;
 }

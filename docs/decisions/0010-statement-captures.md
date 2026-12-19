@@ -10,18 +10,25 @@ jeu tient sur quelques écrans : quelques captures montrent toutes les lignes de
 
 ## Décision
 
-- **Captures collées sur la page Déclaration** (Ctrl+V n'importe où sur la page, glisser-déposer
-  ou choix de fichiers), plusieurs à la suite.
+- **Captures ajoutées dans une fenêtre** (bouton « Ajouter des captures ») : Ctrl+V, clic sur le
+  cadre pour choisir des images, ou glisser-déposer, plusieurs à la suite. Le collage n'est écouté
+  que tant que la fenêtre est ouverte.
 - **Lues dans le navigateur** avec tesseract.js (anglais, modèle LSTM). Les fichiers de lecture
   sont copiés depuis `node_modules` dans `public/ocr` au build (`scripts/copy-ocr.mjs`, hors du
   dépôt) et servis par le site : aucun service extérieur, aucune image envoyée ni enregistrée. Les
   captures disparaissent au rechargement de la page.
 - **Rapprochement** (`server/staff/proof.ts`, testé) : même jour, même montant, libellé le plus
   ressemblant ; une ligne lue sert une fois. La lecture tolère les défauts connus (barres de date
-  perdues ou lues comme un 1, « $ » lu comme « % », « S » ou « 5 »).
-- **Preuve = bande de la capture d'origine** autour de la ligne, sous les titres des colonnes :
-  copiée en image (Ctrl+V dans le tableau) ou téléchargée. Rien n'est redessiné : une ligne absente
-  des captures reste « Pas sur les captures ».
+  perdues ou lues comme un 1, « $ » lu comme « % » ou comme un chiffre collé au dernier groupe,
+  mot à une ou deux lettres près). Le montant est lu dans la dernière colonne, repérée par l'écart
+  entre les mots.
+- **Preuve = la ligne seule**, découpée sans retouche dans la capture d'origine (de la moitié de
+  l'écart avec la ligne du dessus à celle du dessous). Copiée en image, téléchargée, ou agrandie
+  dans la page d'un clic. Rien n'est redessiné : une ligne absente des captures reste « Pas sur les
+  captures ».
+- **« Tout copier »** met dans le presse-papiers le texte habituel et, s'il y a des preuves, le
+  même tableau en HTML avec l'image en dernière colonne : un tableur qui accepte les images collées
+  les reçoit, sinon le texte seul est collé.
 - **Contrôle** : lignes du relevé absentes des captures, opérations des captures absentes du relevé.
   Le texte collé reste la source ; la lecture d'image n'est qu'un second contrôle.
 

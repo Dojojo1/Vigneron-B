@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { LineChange } from '@/app/app/declaration-actions';
 import type { StaffResult } from '@/app/app/staff-actions';
@@ -91,11 +91,13 @@ function ProofCell({
   proof,
   captures,
   onCopy,
+  onZoom,
 }: {
   line: Line;
   proof: Proof | undefined;
   captures: number;
   onCopy: (proof: Proof) => void;
+  onZoom: (proof: Proof) => void;
 }) {
   if (!proof) {
     return captures ? <span className="badge wait">Pas sur les captures</span> : <span>—</span>;
@@ -103,10 +105,15 @@ function ProofCell({
   const file = `preuve-${line.day}-${Math.abs(line.amount)}.png`;
   return (
     <div className="declaration-proof">
-      <a href={proof.url} target="_blank" rel="noreferrer" title="Voir la preuve en grand">
+      <button
+        type="button"
+        className="declaration-proof-thumb"
+        title="Agrandir la preuve"
+        onClick={() => onZoom(proof)}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element -- image locale du navigateur */}
         <img src={proof.url} alt={`Preuve : ${line.label}`} />
-      </a>
+      </button>
       <div>
         <button className="button glass" type="button" onClick={() => onCopy(proof)}>
           Copier
@@ -116,6 +123,132 @@ function ProofCell({
         </a>
       </div>
     </div>
+  );
+}
+
+const readAsDataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('Lecture impossible.'));
+    reader.readAsDataURL(blob);
+  });
+
+const escapeHtml = (text: string) =>
+  text.replace(
+    /[&<>"]/g,
+    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!,
+  );
+
+/** Lignes de « Tout copier » en tableau HTML, la preuve (image) dans une dernière colonne. */
+async function proofTable(
+  text: string,
+  lines: readonly Line[],
+  proofs: ReadonlyMap<string, Proof>,
+) {
+  const rows = await Promise.all(
+    text.split('\n').map(async (row, index) => {
+      const line = lines[index];
+      const proof = line ? proofs.get(line.id) : undefined;
+      const image = proof ? `<img src="${await readAsDataUrl(proof.blob)}" alt="Preuve">` : '';
+      const cells = row.split('\t').map((cell) => `<td>${escapeHtml(cell)}</td>`);
+      return `<tr>${cells.join('')}<td>${image}</td></tr>`;
+    }),
+  );
+  return `<table>${rows.join('')}</table>`;
+}
+
+/** Preuve agrandie dans la page ; clic ou Échap pour fermer. */
+function ProofZoom({ proof, onClose }: { proof: Proof; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+    return () => element?.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="proof-zoom"
+      onClose={onClose}
+      onClick={() => dialog.current?.close()}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- image locale du navigateur */}
+      <img src={proof.url} alt="Preuve agrandie" />
+      <p>Clique n’importe où pour fermer</p>
+    </dialog>
+  );
+}
+
+/**
+ * Fenêtre « Ajouter des captures » : Ctrl+V dans la fenêtre, clic sur le cadre pour choisir des
+ * images, ou glisser-déposer. Le collage n'est écouté que tant qu'elle est ouverte.
+ */
+function CaptureDialog({
+  add,
+  status,
+  onClose,
+}: {
+  add: (files: readonly Blob[]) => boolean;
+  status: string;
+  onClose: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      if (add([...(event.clipboardData?.files ?? [])])) event.preventDefault();
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [add]);
+  return (
+    <FormDialog
+      title="Ajouter des captures du relevé"
+      eyebrow="LA DÉCLARATION · PREUVES"
+      note={null}
+      submitLabel="Terminé"
+      onClose={onClose}
+      onSubmit={async () => true}
+    >
+      <button
+        type="button"
+        className={dragging ? 'capture-drop dragging' : 'capture-drop'}
+        onClick={() => input.current?.click()}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          add([...event.dataTransfer.files]);
+        }}
+      >
+        <strong>
+          Colle ta capture : <kbd>Ctrl</kbd> + <kbd>V</kbd>
+        </strong>
+        <span>ou clique ici pour choisir une image dans tes dossiers</span>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(event) => {
+          add([...(event.target.files ?? [])]);
+          event.target.value = '';
+        }}
+      />
+      <p className="declaration-captures-status" role="status">
+        {status}
+      </p>
+      <p className="form-note">
+        Une capture par écran si la liste défile : colle-les l’une après l’autre, puis « Terminé ».
+      </p>
+    </FormDialog>
   );
 }
 
@@ -131,6 +264,8 @@ export function DeclarationPage({
   const submit = useSubmit();
   const { toast } = useShell();
   const [pasting, setPasting] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const [zoomed, setZoomed] = useState<Proof | null>(null);
   const live = data.lines.filter((line) => !line.deleted);
   const targets = useMemo(
     () =>
@@ -142,18 +277,11 @@ export function DeclarationPage({
   const shots = useStatementCaptures(targets);
   const { add } = shots;
 
-  // Ctrl+V n'importe où sur la page : une image collée devient une capture du relevé.
-  useEffect(() => {
-    const onPaste = (event: ClipboardEvent) => {
-      const files = [...(event.clipboardData?.files ?? [])];
-      if (add(files)) {
-        event.preventDefault();
-        toast('Capture reçue : lecture en cours…');
-      }
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, [add, toast]);
+  const captureStatus = shots.reading
+    ? `Lecture de ${shots.reading} capture${shots.reading > 1 ? 's' : ''}… (la première prend quelques secondes)`
+    : shots.captures
+      ? `${shots.captures} capture${shots.captures > 1 ? 's' : ''} · ${shots.proofs.size} ligne${shots.proofs.size > 1 ? 's' : ''} sur ${targets.length} retrouvée${shots.proofs.size > 1 ? 's' : ''}${shots.extra.length ? ` · ${shots.extra.length} sur les captures mais pas dans le relevé (voir Contrôle)` : ''}`
+      : 'Aucune capture pour l’instant.';
 
   const copyProof = async (proof: Proof) => {
     try {
@@ -173,12 +301,31 @@ export function DeclarationPage({
   const change = (line: Line, patch: Omit<LineChange, 'week' | 'id'>, done: string) =>
     submit(() => editLine({ week: data.week.key, id: line.id, ...patch }), done);
 
+  /**
+   * « Tout copier » : le texte du tableau, plus la même chose en tableau HTML avec la preuve en fin
+   * de ligne, pour un tableur qui accepte les images collées. Sans capture : le texte seul.
+   */
   const copy = async (which: StatementTab) => {
     const text = data.copy[which];
     if (!text) return;
+    const lines = data.lines.filter((line) => line.tab === which && !line.deleted);
+    const withProof = lines.filter((line) => shots.proofs.has(line.id)).length;
     try {
-      await navigator.clipboard.writeText(text);
-      toast(`${TABS[which].label} : lignes copiées, colle-les dans le tableau.`);
+      if (withProof && typeof ClipboardItem !== 'undefined') {
+        const html = await proofTable(text, lines, shots.proofs);
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+            'text/html': new Blob([html], { type: 'text/html' }),
+          }),
+        ]);
+        toast(
+          `${TABS[which].label} : lignes copiées avec ${withProof} preuve${withProof > 1 ? 's' : ''} sur ${lines.length}.`,
+        );
+      } else {
+        await navigator.clipboard.writeText(text);
+        toast(`${TABS[which].label} : lignes copiées, colle-les dans le tableau.`);
+      }
     } catch {
       toast('Copie refusée par le navigateur.');
     }
@@ -290,6 +437,7 @@ export function DeclarationPage({
                         proof={shots.proofs.get(line.id)}
                         captures={shots.captures}
                         onCopy={copyProof}
+                        onZoom={setZoomed}
                       />
                     </td>
                     <td>
@@ -391,30 +539,13 @@ export function DeclarationPage({
         </p>
       </section>
 
-      <section
-        className="panel journal-panel declaration-captures"
-        onDragOver={(event) => event.preventDefault()}
-        onDrop={(event) => {
-          event.preventDefault();
-          add([...event.dataTransfer.files]);
-        }}
-      >
+      <section className="panel journal-panel declaration-captures">
         <div className="staff-sheet-head">
           <h2>Captures du relevé</h2>
           <div className="staff-sheet-actions">
-            <label className="button glass">
-              Choisir des captures
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                hidden
-                onChange={(event) => {
-                  add([...(event.target.files ?? [])]);
-                  event.target.value = '';
-                }}
-              />
-            </label>
+            <button className="button primary" type="button" onClick={() => setCapturing(true)}>
+              Ajouter des captures
+            </button>
             {shots.captures ? (
               <button className="button glass" type="button" onClick={shots.clear}>
                 Effacer les captures
@@ -423,17 +554,13 @@ export function DeclarationPage({
           </div>
         </div>
         <p className="form-note">
-          Fais une capture du relevé dans le jeu, puis <kbd>Ctrl</kbd>+<kbd>V</kbd> sur cette page
-          (ou glisse l’image ici). Une capture par écran si la liste défile. Chaque ligne retrouvée
-          reçoit sa preuve, découpée dans ta capture. Les captures restent dans ton navigateur :
-          rien n’est envoyé ni enregistré, elles disparaissent si tu recharges la page.
+          Fais une capture du relevé dans le jeu, puis « Ajouter des captures » : colle-la ou
+          choisis-la dans tes dossiers. Chaque ligne retrouvée reçoit sa preuve, découpée dans ta
+          capture. Les captures restent dans ton navigateur : rien n’est envoyé ni enregistré, elles
+          disparaissent si tu recharges la page.
         </p>
         <p className="declaration-captures-status" role="status">
-          {shots.reading
-            ? `Lecture de ${shots.reading} capture${shots.reading > 1 ? 's' : ''}… (la première prend quelques secondes)`
-            : shots.captures
-              ? `${shots.captures} capture${shots.captures > 1 ? 's' : ''} · ${shots.proofs.size} ligne${shots.proofs.size > 1 ? 's' : ''} sur ${targets.length} retrouvée${shots.proofs.size > 1 ? 's' : ''}${shots.extra.length ? ` · ${shots.extra.length} sur les captures mais pas dans le relevé (voir Contrôle)` : ''}`
-              : 'Aucune capture pour l’instant.'}
+          {captureStatus}
         </p>
         {shots.failed ? <p className="staff-errors">{shots.failed}</p> : null}
       </section>
@@ -515,9 +642,17 @@ export function DeclarationPage({
         table(tab)
       )}
 
+      {zoomed ? <ProofZoom proof={zoomed} onClose={() => setZoomed(null)} /> : null}
+
+      {capturing ? (
+        <CaptureDialog add={add} status={captureStatus} onClose={() => setCapturing(false)} />
+      ) : null}
+
       {pasting ? (
         <FormDialog
           title="Coller le relevé du compte"
+          eyebrow="LA DÉCLARATION · RELEVÉ"
+          note={null}
           submitLabel="Enregistrer le relevé"
           onClose={() => setPasting(false)}
           onSubmit={(values) =>

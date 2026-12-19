@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type Tesseract from 'tesseract.js';
 
-import { headerOf, matchCaptures, type CaptureLine, type ProofTarget } from '@/server/staff/proof';
+import { matchCaptures, type CaptureLine, type ProofTarget } from '@/server/staff/proof';
 
 /**
  * Captures du relevé du jeu (ADR 0010) : collées (Ctrl+V) ou déposées, lues dans le navigateur
  * (tesseract.js, fichiers servis par le site depuis /ocr), jamais envoyées ni enregistrées. Chaque
- * ligne du relevé retrouvée sur une capture reçoit sa preuve : la bande de la capture d'origine
- * autour de la ligne, sous les titres des colonnes. Rien n'est redessiné.
+ * ligne du relevé retrouvée sur une capture reçoit sa preuve : la ligne seule, découpée telle quelle
+ * dans la capture d'origine. Rien n'est retouché ni redessiné.
  */
 
 interface Capture {
@@ -49,31 +49,33 @@ interface OcrWord {
   bbox: { x0: number; y0: number; x1: number; y1: number };
 }
 
-/** Mots regroupés en lignes d'après leur hauteur : les colonnes du jeu sont très espacées. */
-function rows(words: readonly OcrWord[], capture: number): CaptureLine[] {
-  const sorted = [...words]
-    .filter((word) => word.text.trim())
-    .sort((a, b) => a.bbox.y0 + a.bbox.y1 - (b.bbox.y0 + b.bbox.y1));
-  const groups: OcrWord[][] = [];
-  for (const word of sorted) {
-    const middle = (word.bbox.y0 + word.bbox.y1) / 2;
-    const last = groups.at(-1);
-    const first = last?.[0];
-    const height = first ? first.bbox.y1 - first.bbox.y0 : 0;
-    if (last && first && Math.abs(middle - (first.bbox.y0 + first.bbox.y1) / 2) < height * 0.6) {
-      last.push(word);
-    } else {
-      groups.push([word]);
-    }
-  }
-  return groups.map((group) => {
-    const ordered = group.sort((a, b) => a.bbox.x0 - b.bbox.x0);
-    return {
-      capture,
-      text: ordered.map((word) => word.text).join(' '),
-      top: Math.min(...ordered.map((word) => word.bbox.y0)) / SCALE,
-      bottom: Math.max(...ordered.map((word) => word.bbox.y1)) / SCALE,
-    };
+/**
+ * Lignes telles que la lecture les découpe (une par ligne du relevé, sur toute la largeur). Un
+ * grand écart entre deux mots marque un changement de colonne : trois espaces. Les signes isolés
+ * (petits points du décor lus comme « + » ou « ; ») ne comptent pas pour la hauteur de la ligne.
+ */
+function rows(lines: readonly { words: readonly OcrWord[] }[], capture: number): CaptureLine[] {
+  return lines.flatMap((line) => {
+    const words = line.words
+      .filter((word) => word.text.trim())
+      .sort((a, b) => a.bbox.x0 - b.bbox.x0);
+    const solid = words.filter((word) => /[\p{L}\p{N}]/u.test(word.text));
+    if (!solid.length) return [];
+    return [
+      {
+        capture,
+        text: words
+          .map((word, i) => {
+            const before = words[i - 1];
+            if (!before) return word.text;
+            const height = word.bbox.y1 - word.bbox.y0;
+            return `${word.bbox.x0 - before.bbox.x1 > height * 2.5 ? '   ' : ' '}${word.text}`;
+          })
+          .join(''),
+        top: Math.min(...solid.map((word) => word.bbox.y0)) / SCALE,
+        bottom: Math.max(...solid.map((word) => word.bbox.y1)) / SCALE,
+      },
+    ];
   });
 }
 
@@ -96,35 +98,26 @@ async function makeWorker() {
   return worker;
 }
 
-/** Bande de la capture : titres des colonnes (s'ils y sont), puis la ligne, avec un peu de marge. */
-async function cut(capture: Capture, line: CaptureLine, header: CaptureLine | null) {
+/**
+ * La ligne seule, telle quelle dans la capture : de la moitié de l'écart avec la ligne lue au-dessus
+ * à la moitié de l'écart avec celle du dessous (là où le jeu trace ses séparations).
+ */
+async function cut(capture: Capture, line: CaptureLine, neighbours: readonly CaptureLine[]) {
   const { bitmap } = capture;
   const pad = Math.round((line.bottom - line.top) * 0.9);
-  const band = (from: CaptureLine) => {
-    const top = Math.max(0, Math.round(from.top - pad));
-    const bottom = Math.min(bitmap.height, Math.round(from.bottom + pad));
-    return { top, height: bottom - top };
-  };
-  const parts = [...(header && header.bottom < line.top ? [band(header)] : []), band(line)];
+  const above = neighbours.filter((other) => other.bottom <= line.top).at(-1);
+  const below = neighbours.find((other) => other.top >= line.bottom);
+  const top = Math.max(0, Math.round(above ? (above.bottom + line.top) / 2 : line.top - pad));
+  const bottom = Math.min(
+    bitmap.height,
+    Math.round(below ? (line.bottom + below.top) / 2 : line.bottom + pad),
+  );
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
-  canvas.height = parts.reduce((sum, part) => sum + part.height, 0);
-  const context = canvas.getContext('2d')!;
-  let y = 0;
-  for (const part of parts) {
-    context.drawImage(
-      bitmap,
-      0,
-      part.top,
-      bitmap.width,
-      part.height,
-      0,
-      y,
-      bitmap.width,
-      part.height,
-    );
-    y += part.height;
-  }
+  canvas.height = bottom - top;
+  canvas
+    .getContext('2d')!
+    .drawImage(bitmap, 0, top, bitmap.width, canvas.height, 0, 0, bitmap.width, canvas.height);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('Découpage impossible.');
   return { blob, url: URL.createObjectURL(blob) };
@@ -153,8 +146,8 @@ export function useStatementCaptures(targets: readonly ProofTarget[]) {
           worker.current ??= makeWorker();
           const ocr = await worker.current;
           const result = await ocr.recognize(prepare(bitmap), {}, { blocks: true });
-          const words = (result.data.blocks ?? []).flatMap((block) =>
-            block.paragraphs.flatMap((paragraph) => paragraph.lines.flatMap((line) => line.words)),
+          const lines = (result.data.blocks ?? []).flatMap((block) =>
+            block.paragraphs.flatMap((paragraph) => paragraph.lines),
           );
           const name = file instanceof File && file.name ? file.name : `Capture ${index + 1}`;
           setCaptures((list) => {
@@ -162,7 +155,7 @@ export function useStatementCaptures(targets: readonly ProofTarget[]) {
             next[index] = { bitmap, name };
             return next;
           });
-          setLines((list) => [...list, ...rows(words, index)]);
+          setLines((list) => [...list, ...rows(lines, index)]);
         } catch {
           setFailed('Une capture n’a pas pu être lue. Réessaie avec une capture nette du relevé.');
         } finally {
@@ -190,7 +183,10 @@ export function useStatementCaptures(targets: readonly ProofTarget[]) {
       for (const [id, line] of found) {
         const capture = captures[line.capture];
         if (!capture) continue;
-        made.set(id, await cut(capture, line, headerOf(lines, line.capture)));
+        const neighbours = lines
+          .filter((other) => other.capture === line.capture && other !== line)
+          .sort((a, b) => a.top - b.top);
+        made.set(id, await cut(capture, line, neighbours));
       }
       if (cancelled) made.forEach((proof) => URL.revokeObjectURL(proof.url));
       else setProofs(made);

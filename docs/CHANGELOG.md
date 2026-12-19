@@ -2,6 +2,12 @@
 
 ## 2026-12-19
 
+- Preuves de la Déclaration, après essai du propriétaire : fenêtre « Ajouter des captures » (Ctrl+V
+  ou clic pour choisir une image) au lieu du collage sur toute la page ; preuve réduite à la ligne
+  seule, sans retouche ; clic sur la preuve = agrandie dans la page ; « Tout copier » emporte aussi
+  les images (tableau HTML) ; lecture plus tolérante (« $ » lu comme un chiffre, lettres mal lues,
+  lignes coupées par les points du décor). Essai sur une vraie capture, en local : 10 lignes sur 10
+  présentes retrouvées.
 - Déclaration : **preuves en un Ctrl+V** (ADR 0010). Les captures du relevé du jeu se collent sur la
   page ; le navigateur les lit (rien n'est envoyé ni enregistré), retrouve chaque ligne du relevé et
   découpe sa preuve dans la vraie capture, sous les titres des colonnes, à copier ou télécharger

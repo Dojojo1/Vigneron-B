@@ -70,16 +70,49 @@ export function captureDay(text: string) {
 }
 
 /**
- * Le montant se lit en fin de ligne. Le « $ » est parfois lu comme un 5 ou un S : « −50 800$ »
- * peut donner « 508005 ». On accepte les deux lectures.
+ * Le montant est la dernière colonne. Les colonnes du jeu sont très espacées : la lecture les
+ * sépare par au moins trois espaces. Le « $ » est souvent lu comme un chiffre (« −5 5008 » pour
+ * « −5 500$ ») : un caractère de trop en fin de montant est accepté.
  */
 function amountFits(text: string, amount: number) {
   const digits = String(Math.abs(amount));
-  const tail = /(\d[\d\s.,\u00a0\u202f]*)\D*$/.exec(text)?.[1]?.replace(/\D/g, '') ?? '';
-  return tail === digits || tail === `${digits}5`;
+  const columns = text.split(/\s{3,}/).filter((column) => /\d/.test(column));
+  const last =
+    columns.length > 1 ? columns.at(-1)! : (/(\d[\d\s.,\u00a0\u202f]*)\D*$/.exec(text)?.[1] ?? '');
+  const read = last.replace(/\D/g, '');
+  if (read === digits) return true;
+  // Le « $ » collé au dernier groupe : ce groupe a alors au moins 4 chiffres (« 5008 »), jamais
+  // 3 (« 100 000 » n'est pas « 10 000 » suivi d'un $).
+  const group =
+    last
+      .split(/\s+/)
+      .filter((token) => /\d/.test(token))
+      .at(-1)
+      ?.replace(/\D/g, '') ?? '';
+  return group.length >= 4 && read.length === digits.length + 1 && read.startsWith(digits);
 }
 
-/** Part des mots du libellé (3 lettres ou plus) qu'on retrouve sur la ligne lue. */
+/** Distance d'édition : lettres à changer, ajouter ou retirer pour passer d'un mot à l'autre. */
+function distance(a: string, b: string) {
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(
+        previous[j]! + 1,
+        current[j - 1]! + 1,
+        previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length]!;
+}
+
+/**
+ * Part des mots du libellé (3 lettres ou plus) qu'on retrouve sur la ligne lue, à une lettre près
+ * (deux pour les mots longs) : « Conftrats » compte pour « Contrats ».
+ */
 function labelScore(label: string, text: string) {
   const words = plain(label)
     .replace(/^\s*#\s*\d+/, '')
@@ -87,20 +120,15 @@ function labelScore(label: string, text: string) {
     .filter((word) => word.length >= 3);
   if (!words.length) return 1;
   const seen = plain(text);
-  return words.filter((word) => seen.includes(word)).length / words.length;
+  const tokens = seen.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const found = (word: string) =>
+    seen.includes(word) ||
+    tokens.some((token) => distance(word, token) <= (word.length >= 6 ? 2 : 1));
+  return words.filter(found).length / words.length;
 }
 
 /** Une ligne lue ressemble à une opération du relevé : elle commence par une date. */
 export const isOperation = (line: CaptureLine) => captureDays(line.text).length > 0;
-
-/** Titres des colonnes (« DATE  MOTIF  MONTANT ») d'une capture, s'ils sont dessus. */
-export function headerOf(lines: readonly CaptureLine[], capture: number) {
-  return (
-    lines.find(
-      (line) => line.capture === capture && /date/i.test(line.text) && /montant/i.test(line.text),
-    ) ?? null
-  );
-}
 
 /**
  * Rapproche chaque ligne du relevé d'une ligne lue : même jour, même montant, et le libellé qui
