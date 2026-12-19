@@ -34,7 +34,10 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   sans les heures). Le site y ajoute quota, prime, correction et montant à verser, ajoute à la fin les
   employés absents de la fiche, et rend le tout à copier dans l'ordre du tableau de paie du propriétaire (Salarié, Grade, Facture,
   Run, Vente, Salaires quart d'heures, CA total, Salaire, Prime, Total salaire ; les colonnes
-  calculées par ce tableau restent vides). Les
+  calculées par ce tableau restent vides). « Salaire » = salaire fixe du grade, réglé dans Réglages
+  des grades (2026-12-19) : la « Part employé » de la fiche est l'argent reçu en poche dans le jeu,
+  affichée pour mémoire mais jamais copiée. Le grade retenu est celui de la fiche ; rang vide
+  (parti) : pas de salaire. Les
   salaires automatiques du jeu (au quart d'heure de service) viennent de cette fiche : les logs ne
   les donnent pas.
 - **Toujours le plus récent** : nom, compte Discord et grade viennent du log le plus récent (dates

@@ -2,6 +2,17 @@
 
 ## 2026-12-19
 
+- Comptabilité : **salaire fixe par grade** (nouvelle case « Salaire fixe » dans Réglages des
+  grades) et colonne « Salaire » avant la prime. « Tout copier » donne ce salaire dans la colonne
+  Salaire du tableau de paie, et plus la « Part employé » (argent reçu en poche dans le jeu, gardée à
+  l'écran pour mémoire). Le tableau tient sur l'écran sans défiler sur le côté : rang sous le nom,
+  correction sous la prime, titres sur deux lignes (essayé à 1440 et 1280 px de large).
+- Déclaration : les captures reviennent après F5. Elles sont gardées dans le navigateur (une liste
+  par semaine), jamais envoyées au site ; « Effacer les captures » les retire. Essayé : capture
+  ajoutée, F5, 10 lignes sur 10 retrouvées ; effacée, F5, plus rien.
+- Tour visuel (suite) : Classements (choix de la semaine lisible en entier), Statistiques (chiffres
+  du mois, légende et bandeau agrandis, « SALES » devient « 7 JOURS »), Recrutements (message quand
+  le registre est vide).
 - Tour visuel : le menu de gauche défile quand l'écran est bas (Le Conseil des Accès n'est plus
   coupé) et garde la page ouverte en vue ; liens plus serrés sur les petits écrans. Conseil des
   Accès : le cadre « Les autorisations du domaine » a ses marges, textes et infos des comptes en

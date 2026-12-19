@@ -462,6 +462,7 @@ const emptyGrade = (name = ''): GradeRow => ({
   minimum: 0,
   promoteAt: null,
   next: null,
+  salary: 0,
   bonus: 0,
   perRecruit: 0,
   perBottle: 0,
@@ -527,6 +528,7 @@ export function GradesPage({
           minimum: numberOf(values.get(`minimum-${i}`)),
           promoteAt: optional(values.get(`promote-${i}`)),
           next: text(values.get(`next-${i}`)) || null,
+          salary: numberOf(values.get(`salary-${i}`)),
           bonus: numberOf(values.get(`bonus-${i}`)),
           perRecruit: numberOf(values.get(`recruit-${i}`)),
           perBottle: numberOf(values.get(`bottle-${i}`)),
@@ -636,6 +638,12 @@ export function GradesPage({
                   name={`sales-${i}`}
                   inputMode="decimal"
                   defaultValue={grade.salesPercent}
+                />
+                <Field
+                  label="Salaire fixe ($)"
+                  name={`salary-${i}`}
+                  inputMode="numeric"
+                  defaultValue={grade.salary}
                 />
                 <Field
                   label="Prime fixe ($)"
@@ -926,7 +934,9 @@ export function RecruitmentPage({ data }: { data: RecruitmentView }) {
               </tbody>
             </table>
           </div>
-        ) : null}
+        ) : (
+          <p className="empty">Aucune embauche enregistrée cette semaine.</p>
+        )}
       </section>
     </>
   );
@@ -1038,27 +1048,27 @@ export function AccountingPage({
               : 'Aucune fiche collée pour cette semaine : seuls les employés du site sont listés. '}
             « Tout copier » donne une ligne par employé, dans l’ordre de ton tableau de paie :
             Salarié, Grade, Facture, Run, Vente, Salaires quart d’heures, CA total (vide), Salaire
-            (part employé), Prime (correction comprise), Total salaire (vide). Pas de titres ni de
-            total : colle sous la ligne des titres. Les employés absents de la fiche sont ajoutés à
-            la fin.
+            (salaire fixe du grade, réglé dans Réglages des grades), Prime (correction comprise),
+            Total salaire (vide). La part employé (argent reçu en poche dans le jeu) reste ici pour
+            mémoire mais ne part pas dans le tableau. Pas de titres ni de total : colle sous la
+            ligne des titres. Les employés absents de la fiche sont ajoutés à la fin.
           </p>
           {data.sheet.lines.length ? (
             <div className="table-wrap">
               <table className="history-table staff-sheet">
                 <thead>
                   <tr>
-                    <th>Nom</th>
-                    <th>Rang</th>
+                    <th>Nom · rang</th>
                     <th className="num">Factures</th>
                     <th className="num">Runs</th>
                     <th className="num">Ventes</th>
                     <th className="num">Total entreprise</th>
                     <th className="num">Part employé</th>
-                    <th className="num">Salaires</th>
+                    <th className="num">{'Salaires ¼\u00a0h'}</th>
                     <th>Quota</th>
+                    <th className="num">Salaire</th>
                     <th className="num">Prime</th>
-                    <th className="num">Correction</th>
-                    <th className="num">À verser</th>
+                    <th className="num">{'À\u00a0verser'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1066,9 +1076,9 @@ export function AccountingPage({
                     <tr key={`${line.gameId ?? line.name}-${index}`}>
                       <td>
                         <span className="staff-sheet-name">{line.name}</span>
+                        <span className="staff-sheet-rank">{line.rank || '—'}</span>
                         {line.added ? <span className="badge wait">absent de la fiche</span> : null}
                       </td>
-                      <td className="staff-sheet-rank">{line.rank || '—'}</td>
                       <SheetAmount value={line.invoices} />
                       <SheetAmount value={line.runs} />
                       <SheetAmount value={line.sales} />
@@ -1084,8 +1094,16 @@ export function AccountingPage({
                           <span className="badge wait">inconnu du site</span>
                         )}
                       </td>
-                      <SheetAmount value={line.prime} />
-                      <SheetAmount value={line.adjustment} empty="—" />
+                      <SheetAmount value={line.salary} empty="—" />
+                      <td className={line.prime || line.adjustment ? 'num' : 'num zero'}>
+                        {money(line.prime)}
+                        {line.adjustment ? (
+                          <small className="staff-sheet-fix">
+                            correction {line.adjustment > 0 ? '+' : ''}
+                            {money(line.adjustment)}
+                          </small>
+                        ) : null}
+                      </td>
                       <td
                         className={
                           line.total ? 'num staff-sheet-total' : 'num staff-sheet-total zero'

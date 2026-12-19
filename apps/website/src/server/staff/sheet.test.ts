@@ -48,22 +48,27 @@ describe('accounting sheet', () => {
 
   it('adds the quota and prime, and the employees missing from the sheet', () => {
     const { rows } = parseAccountingSheet(SHEET);
-    const lines = mergeSheet(rows, [
-      {
-        gameId: '1',
-        name: 'milo hart',
-        grade: 'Saisonnier',
-        status: 'done',
-        bonus: { computed: 10000, adjustment: -500, total: 9500 },
-      },
-      {
-        gameId: '2',
-        name: 'Absent Fiche',
-        grade: 'Saisonnier',
-        status: 'no-service',
-        bonus: { computed: 0, adjustment: 0, total: 0 },
-      },
-    ]);
+    const lines = mergeSheet(
+      rows,
+      [
+        {
+          gameId: '1',
+          name: 'milo hart',
+          grade: 'Saisonnier',
+          status: 'done',
+          bonus: { computed: 10000, adjustment: -500, total: 9500 },
+        },
+        {
+          gameId: '2',
+          name: 'Absent Fiche',
+          grade: 'Saisonnier',
+          status: 'no-service',
+          bonus: { computed: 0, adjustment: 0, total: 0 },
+        },
+      ],
+      undefined,
+      (grade) => (grade === 'Saisonnier' ? 25000 : 0),
+    );
     expect(lines.map((line) => [line.name, line.status, line.total, line.added])).toEqual([
       ['Nora Vale', null, 0, false],
       ['Milo Hart', 'done', 9500, false],
@@ -72,9 +77,12 @@ describe('accounting sheet', () => {
     ]);
     const text = sheetText(lines).split('\n');
     expect(text).toHaveLength(4);
-    // Salarié, Grade, Facture, Run, Vente, Salaires ¼ h, CA total (vide), Salaire, Prime, Total (vide).
-    expect(text[1]).toBe('Milo Hart\tSaisonnier\t0\t82490\t0\t146\t\t164980\t9500\t');
-    expect(text[3]).toBe('Absent Fiche\tSaisonnier\t0\t0\t0\t0\t\t0\t0\t');
+    // Salarié, Grade, Facture, Run, Vente, Salaires ¼ h, CA total (vide), Salaire du grade (pas la
+    // part employé du jeu), Prime, Total (vide).
+    expect(text[1]).toBe('Milo Hart\tSaisonnier\t0\t82490\t0\t146\t\t25000\t9500\t');
+    expect(text[3]).toBe('Absent Fiche\tSaisonnier\t0\t0\t0\t0\t\t25000\t0\t');
+    // Parti pendant la semaine (rang vide) : pas de salaire.
+    expect(lines[2]!.salary).toBe(0);
   });
 });
 

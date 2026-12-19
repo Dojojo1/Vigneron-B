@@ -94,6 +94,9 @@ Fait le 2026-12-19 (suite) :
 - **Liste des entreprises** pour deviner la catégorie déductible (validée par le propriétaire).
 - **Fiche de compta plus lisible** : montants alignés à droite, zéros atténués, fond uni avec une
   ligne sur deux, « À verser » en doré.
+- **Salaire fixe par grade** : réglé dans Réglages des grades, copié dans la colonne Salaire du
+  tableau de paie à la place de la part employé. **À régler par le propriétaire** pour chaque grade.
+- **Captures gardées après F5** (navigateur seulement).
 - **Tour visuel** (en cours) : menu de gauche qui défile sur petit écran, Conseil des Accès et petits
   textes agrandis, noms triés naturellement. Pages vues dans un navigateur sur de fausses données.
 

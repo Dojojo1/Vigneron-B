@@ -252,7 +252,7 @@ export function StatsPage({
               <h2>L’activité du domaine</h2>
               <p>Montants reçus · 7 derniers jours à Bruxelles</p>
             </div>
-            <span className="section-label">SALES</span>
+            <span className="section-label">7 JOURS</span>
           </div>
           <div
             className="estate-chart"

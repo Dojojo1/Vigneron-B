@@ -12,7 +12,7 @@ import {
 } from '../domain/time';
 import { nameKey } from './parse';
 import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
-import { gradeRank, staffWeek, type EmployeeWeek, type WeekLog } from './week';
+import { findGrade, gradeRank, staffWeek, type EmployeeWeek, type WeekLog } from './week';
 
 /** Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). */
 
@@ -316,6 +316,10 @@ export async function accountingPage(
         null,
     })),
     (grade) => gradeRank(rules, grade),
+    (grade) => {
+      const index = findGrade(rules, grade);
+      return index === null ? 0 : (rules.grades[index]?.salary ?? 0);
+    },
   );
   const logs = await db.gameLog.findMany({
     where: {

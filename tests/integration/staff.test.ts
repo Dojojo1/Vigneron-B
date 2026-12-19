@@ -533,7 +533,8 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       ['Milo Hart', 'no-service', true],
       ['Nora Vale', 'no-service', true],
     ]);
-    expect(page.sheet.text.split('\n')[0]).toBe('Ancien Gars\t-\t0\t1000\t0\t50\t\t2000\t0\t');
+    // Salaire = salaire fixe du grade, jamais la part employé (2000) ; parti (rang vide) : 0.
+    expect(page.sheet.text.split('\n')[0]).toBe('Ancien Gars\t-\t0\t1000\t0\t50\t\t0\t0\t');
   });
 
   it('asks vinbot to flag a recent departure in the ticket, never an old one', async () => {

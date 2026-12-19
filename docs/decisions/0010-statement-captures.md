@@ -15,8 +15,10 @@ jeu tient sur quelques écrans : quelques captures montrent toutes les lignes de
   que tant que la fenêtre est ouverte.
 - **Lues dans le navigateur** avec tesseract.js (anglais, modèle LSTM). Les fichiers de lecture
   sont copiés depuis `node_modules` dans `public/ocr` au build (`scripts/copy-ocr.mjs`, hors du
-  dépôt) et servis par le site : aucun service extérieur, aucune image envoyée ni enregistrée. Les
-  captures disparaissent au rechargement de la page.
+  dépôt) et servis par le site : aucun service extérieur, aucune image envoyée au site. Les
+  captures sont gardées dans le navigateur (IndexedDB, une liste par semaine,
+  `components/domain/capture-store.ts`) : elles reviennent après un rechargement (F5), jusqu'à
+  « Effacer les captures » (2026-12-19, à la demande du propriétaire).
 - **Rapprochement** (`server/staff/proof.ts`, testé) : même jour, même montant, libellé le plus
   ressemblant ; une ligne lue sert une fois. La lecture tolère les défauts connus (barres de date
   perdues ou lues comme un 1, « $ » lu comme « % » ou comme un chiffre collé au dernier groupe,

@@ -91,6 +91,8 @@ export interface SheetLine extends SheetRow {
   prime: number;
   adjustment: number;
   total: number;
+  /** Salaire fixe du grade (Réglages des grades) ; la part employé du jeu n'en est pas un. */
+  salary: number;
   /** Employé absent de la fiche, ajouté par le site avec des zéros. */
   added: boolean;
 }
@@ -117,6 +119,7 @@ export function mergeSheet(
   sheet: readonly SheetRow[],
   week: readonly WeekRowForSheet[],
   rankOf?: (grade: string | null) => number,
+  salaryOf: (grade: string | null) => number = () => 0,
 ) {
   const byName = new Map(week.map((row) => [nameKey(row.name), row]));
   const used = new Set<string>();
@@ -131,6 +134,8 @@ export function mergeSheet(
       prime: match?.bonus.computed ?? 0,
       adjustment: match?.bonus.adjustment ?? 0,
       total: match?.bonus.total ?? 0,
+      // Le grade de la fiche du jeu, celui affiché et copié ; vide : parti, pas de salaire.
+      salary: row.rank ? salaryOf(row.rank) : 0,
       added: false,
     };
   });
@@ -145,6 +150,7 @@ export function mergeSheet(
       prime: row.bonus.computed,
       adjustment: row.bonus.adjustment,
       total: row.bonus.total,
+      salary: salaryOf(row.grade),
       added: true,
     });
   }
@@ -159,8 +165,9 @@ export function mergeSheet(
 /**
  * Colonnes du tableau de paie du propriétaire, dans son ordre : Salarié, Grade, Facture, Run, Vente,
  * Salaires quart d'heures, CA total, Salaire, Prime, Total salaire. « CA total » et « Total salaire »
- * sont calculés par ce tableau : laissés vides. « Salaire » = part employé du jeu ; « Prime » = prime
- * du site, correction comprise.
+ * sont calculés par ce tableau : laissés vides. « Salaire » = salaire fixe du grade (Réglages des
+ * grades), pas la part employé du jeu (argent reçu en poche) ; « Prime » = prime du site, correction
+ * comprise.
  */
 export const PAY_COLUMNS = [
   'Salarié',
@@ -187,7 +194,7 @@ export function sheetText(lines: readonly SheetLine[]) {
         line.sales,
         line.salaries,
         '',
-        line.share,
+        line.salary,
         line.total,
         '',
       ].join('\t'),

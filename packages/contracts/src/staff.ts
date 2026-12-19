@@ -54,6 +54,8 @@ export const gradeRuleSchema = z.object({
   promoteAt: z.number().int().min(0).max(1_000_000).nullable(),
   /** Nom du grade suivant (montée de grade) ; null : aucun. */
   next: z.string().trim().max(60).nullable().default(null),
+  /** Salaire fixe de la semaine du grade (colonne « Salaire » du tableau de paie). */
+  salary: money.default(0),
   /** Prime fixe de la semaine. */
   bonus: money.default(0),
   /** Prime par recrutement de la semaine (RH…). */

@@ -274,7 +274,7 @@ export function DeclarationPage({
         .map(({ id, day, label, amount }) => ({ id, day, label, amount })),
     [data.lines],
   );
-  const shots = useStatementCaptures(targets);
+  const shots = useStatementCaptures(targets, data.week.key);
   const { add } = shots;
 
   const captureStatus = shots.reading
@@ -620,8 +620,8 @@ export function DeclarationPage({
         <p className="form-note">
           Fais une capture du relevé dans le jeu, puis « Ajouter des captures » : colle-la ou
           choisis-la dans tes dossiers. Chaque ligne retrouvée reçoit sa preuve, découpée dans ta
-          capture. Les captures restent dans ton navigateur : rien n’est envoyé ni enregistré, elles
-          disparaissent si tu recharges la page.
+          capture. Les captures restent dans ton navigateur, sur ton ordinateur (rien n’est envoyé
+          au site) : elles reviennent si tu recharges la page, jusqu’à « Effacer les captures ».
         </p>
         <p className="declaration-captures-status" role="status">
           {captureStatus}

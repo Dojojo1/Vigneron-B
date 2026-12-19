@@ -242,3 +242,23 @@ html body:not(.on-entry) #content .register-heading p:not(.eyebrow) {
   font-size: 16px;
   color: #f0d29f;
 }
+
+/* Classements : le choix de la semaine se lit en entier. */
+html body:not(.on-entry) #content .machine-report-picker {
+  min-width: min(100%, 300px);
+}
+
+/* Statistiques : chiffres du mois, légende et bandeau lisibles. */
+html body:not(.on-entry) #content .site-data-toolbar p {
+  font-size: 16px;
+  color: #f0d29f;
+}
+html body:not(.on-entry) #content .month-summary-values dd {
+  font-size: clamp(22px, 2vw, 29px);
+}
+html body:not(.on-entry) #content .split-chart li {
+  font-size: 16px;
+}
+html body:not(.on-entry) #content .split-chart li b {
+  font-size: 16px;
+}

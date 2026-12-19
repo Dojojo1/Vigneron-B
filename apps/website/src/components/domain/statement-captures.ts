@@ -5,9 +5,12 @@ import type Tesseract from 'tesseract.js';
 
 import { matchCaptures, type CaptureLine, type ProofTarget } from '@/server/staff/proof';
 
+import { forgetCaptures, loadCaptures, saveCaptures } from './capture-store';
+
 /**
  * Captures du relevé du jeu (ADR 0010) : collées (Ctrl+V) ou déposées, lues dans le navigateur
- * (tesseract.js, fichiers servis par le site depuis /ocr), jamais envoyées ni enregistrées. Chaque
+ * (tesseract.js, fichiers servis par le site depuis /ocr), jamais envoyées au site. Gardées dans le
+ * navigateur pour la semaine (capture-store) : elles reviennent après un rechargement. Chaque
  * ligne du relevé retrouvée sur une capture reçoit sa preuve : la ligne seule, découpée telle quelle
  * dans la capture d'origine. Rien n'est retouché ni redessiné.
  */
@@ -123,7 +126,7 @@ async function cut(capture: Capture, line: CaptureLine, neighbours: readonly Cap
   return { blob, url: URL.createObjectURL(blob) };
 }
 
-export function useStatementCaptures(targets: readonly ProofTarget[]) {
+export function useStatementCaptures(targets: readonly ProofTarget[], week: string) {
   const [captures, setCaptures] = useState<Capture[]>([]);
   const [lines, setLines] = useState<CaptureLine[]>([]);
   const [reading, setReading] = useState(0);
@@ -132,10 +135,9 @@ export function useStatementCaptures(targets: readonly ProofTarget[]) {
   const worker = useRef<Promise<TesseractWorker> | null>(null);
   const queue = useRef(Promise.resolve());
   const count = useRef(0);
+  const kept = useRef<Blob[]>([]);
 
-  const add = useCallback((files: readonly Blob[]) => {
-    const images = files.filter((file) => file.type.startsWith('image/'));
-    if (!images.length) return false;
+  const read = useCallback((images: readonly Blob[]) => {
     setFailed(null);
     setReading((value) => value + images.length);
     for (const file of images) {
@@ -163,15 +165,48 @@ export function useStatementCaptures(targets: readonly ProofTarget[]) {
         }
       });
     }
-    return true;
+  }, []);
+
+  const add = useCallback(
+    (files: readonly Blob[]) => {
+      const images = files.filter((file) => file.type.startsWith('image/'));
+      if (!images.length) return false;
+      kept.current = [...kept.current, ...images];
+      void saveCaptures(week, kept.current);
+      read(images);
+      return true;
+    },
+    [read, week],
+  );
+
+  const reset = useCallback(() => {
+    setCaptures((list) => {
+      for (const capture of list) capture?.bitmap.close();
+      return [];
+    });
+    count.current = 0;
+    kept.current = [];
+    setLines([]);
   }, []);
 
   const clear = useCallback(() => {
-    for (const capture of captures) capture.bitmap.close();
-    count.current = 0;
-    setCaptures([]);
-    setLines([]);
-  }, [captures]);
+    reset();
+    void forgetCaptures(week);
+  }, [reset, week]);
+
+  // Les captures gardées pour cette semaine reviennent à l'ouverture de la page.
+  useEffect(() => {
+    let cancelled = false;
+    void loadCaptures(week).then((files) => {
+      if (cancelled || !files.length) return;
+      kept.current = files;
+      read(files);
+    });
+    return () => {
+      cancelled = true;
+      reset();
+    };
+  }, [week, read, reset]);
 
   const { found, extra } = useMemo(() => matchCaptures(targets, lines), [targets, lines]);
 
