@@ -111,6 +111,33 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     expect(await prisma.gameLog.count()).toBe(4);
   });
 
+  it('keeps a Discord account chosen on the site when a newer log carries another one', async () => {
+    await prisma.employee.create({
+      data: {
+        gameId: '900102',
+        name: 'Milo Hart',
+        discordId: '900000000000000199',
+        discordLocked: true,
+      },
+    });
+    await store.storeGameLogs(prisma, [
+      entry(
+        'service',
+        'prise de service (Vigneron)',
+        {
+          playerId: '900102',
+          playerCharacter: 'Milo Hart',
+          playerDiscord: '900000000000000102',
+          jobName: 'Vigneron',
+        },
+        '2026-12-19T10:00:00+01:00',
+      ),
+    ]);
+    const milo = await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } });
+    expect(milo.discordId).toBe('900000000000000199');
+    expect(milo.seenAt).not.toBeNull();
+  });
+
   it('links sales that arrived before the seller was known', async () => {
     await store.storeGameLogs(prisma, [
       entry(

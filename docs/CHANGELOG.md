@@ -2,6 +2,9 @@
 
 ## 2026-12-19
 
+- Employés : un compte Discord corrigé à la main sur le site n'est plus remplacé par celui des logs
+  du jeu (certains jouent avec un autre compte que celui du serveur). Vider le champ rend la main
+  aux logs.
 - Départs : vinbot retire ses rôles Discord au partant, sauf les rôles gardés (Citoyen) ; la fiche
   ne garde que les photos de la présentation (3 au plus) et plus de lien vers le ticket ; une étape
   ratée est signalée dans le salon d'alertes.

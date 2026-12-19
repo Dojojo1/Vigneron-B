@@ -256,11 +256,11 @@ async function rememberPerson(
   if (!who.gameId || !who.name) return;
   const current = await tx.employee.findUnique({
     where: { gameId: who.gameId },
-    select: { seenAt: true },
+    select: { seenAt: true, discordLocked: true },
   });
   const identity = {
     name: who.name,
-    ...(who.discordId ? { discordId: who.discordId } : {}),
+    ...(who.discordId && !current?.discordLocked ? { discordId: who.discordId } : {}),
     ...(who.playerName ? { playerName: who.playerName } : {}),
     seenAt: at,
   };
@@ -407,11 +407,15 @@ async function rebuildIdentityAndGrades(tx: Transaction) {
         grades.set(log.targetGameId, { grade, at: log.eventAt });
     }
   }
-  const known = new Set(
-    (await tx.employee.findMany({ select: { gameId: true } })).map((row) => row.gameId),
+  const known = new Map(
+    (await tx.employee.findMany({ select: { gameId: true, discordLocked: true } })).map((row) => [
+      row.gameId,
+      row.discordLocked,
+    ]),
   );
   for (const gameId of new Set([...identity.keys(), ...grades.keys()])) {
     if (!known.has(gameId)) continue;
+    const locked = known.get(gameId);
     const who = identity.get(gameId);
     const grade = grades.get(gameId);
     await tx.employee.update({
@@ -420,7 +424,7 @@ async function rebuildIdentityAndGrades(tx: Transaction) {
         ...(who
           ? {
               name: who.name,
-              ...(who.discordId ? { discordId: who.discordId } : {}),
+              ...(who.discordId && !locked ? { discordId: who.discordId } : {}),
               seenAt: who.at,
             }
           : {}),

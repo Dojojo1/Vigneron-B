@@ -65,8 +65,9 @@ Fait le 2026-12-19 :
   clic puis faite par le bot et annoncée), **Recrutements**, **Comptabilité** (transferts avec
   raison, factures, primes calculées et corrigeables). Essayé dans un navigateur sur de fausses
   données (version de production) : affichage, montée de grade, réglages, correction de prime,
-  modification d'un employé, journal permanent. **Pas encore en ligne** : il faut redéployer le
-  site et le bot, puis régler vinbot (voir DEPLOYMENT.md, « Logs du jeu »).
+  modification d'un employé, journal permanent. En ligne avec vinbot. Un compte Discord choisi à la
+  main sur la fiche d'un employé n'est plus remplacé par celui des logs (joueur avec un autre compte
+  en jeu que sur le serveur).
 
 - **Sauvegarde quotidienne** vers le dépôt privé `heritage-save` (ADR 0007), à activer dans Coolify
   avec `BACKUP_GITHUB_REPO` et `BACKUP_GITHUB_TOKEN`. Restauration essayée sur une base neuve.

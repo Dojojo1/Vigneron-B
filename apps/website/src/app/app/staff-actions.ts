@@ -63,10 +63,12 @@ export async function saveEmployee(input: EmployeeInput): Promise<StaffResult> {
     note: note || null,
     active,
     ...(existing && existing.active !== active ? { leftAt: active ? null : new Date() } : {}),
-    // Un nouveau compte Discord : ses rôles arriveront à la prochaine synchronisation du bot.
+    // Un nouveau compte Discord : ses rôles arriveront à la prochaine synchronisation du bot. Choisi à
+    // la main, il n'est plus remplacé par celui des logs ; vidé, les logs peuvent le remplir à nouveau.
     ...(existing && existing.discordId !== (discordId || null)
-      ? { discordRoles: [], onServer: null }
+      ? { discordRoles: [], onServer: null, discordLocked: Boolean(discordId) }
       : {}),
+    ...(!existing && discordId ? { discordLocked: true } : {}),
   };
   await db.$transaction(async (tx) => {
     if (existing) await tx.employee.update({ where: { gameId }, data });

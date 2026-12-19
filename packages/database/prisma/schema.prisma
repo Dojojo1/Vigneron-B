@@ -470,6 +470,9 @@ model Employee {
   name          String
   /// Compte Discord, lu dans les logs ou choisi une fois sur le site.
   discordId     String?
+  /// Compte Discord choisi à la main sur le site : les logs du jeu ne le remplacent plus (la personne
+  /// joue avec un autre compte que celui de son serveur Discord).
+  discordLocked Boolean   @default(false)
   /// Pseudo du compte (playerName des logs).
   playerName    String?
   /// Grade en jeu (dernière « Modification du grade », ou « Employé » après un recrutement).
