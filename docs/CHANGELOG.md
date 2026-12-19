@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Grades : les montées de grade sont faites par vinbot sur le serveur de l'entreprise (le bot Héritage
+  n'y est pas). vinbot envoie les rôles de ce serveur et ceux des employés (route `/api/bot/game-staff`,
+  table `GameRole`) ; les grades se choisissent parmi ces rôles. La synchronisation du serveur Héritage
+  ne touche plus aux employés.
 - Logs du jeu : « X a quitté l'entreprise » marque bien l'employé comme parti (il restait actif) ;
   les retraits du compte entreprise (« a retiré … Motif : … ») sont lus avec leur motif. La relecture
   de l'historique met aussi à jour la liste des employés.

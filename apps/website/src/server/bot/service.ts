@@ -349,6 +349,8 @@ export async function poll(
 
   const pending = await prisma.botRequest.findMany({
     where: {
+      // Les montées de grade sont faites par vinbot, sur le serveur de l'entreprise.
+      kind: { not: 'promote' },
       doneAt: null,
       attempts: { lt: MAX_ATTEMPTS },
       OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - CLAIM_TIMEOUT_MS) } }],

@@ -500,3 +500,13 @@ model BonusAdjustment {
 
   @@id([weekStart, gameId])
 }
+
+/// Rôle du serveur Discord de l'entreprise (celui de vinbot, ADR 0008) : sert à choisir les rôles de
+/// grade. Distinct de DiscordRole, qui décrit le serveur du bot Héritage.
+model GameRole {
+  id        String   @id
+  name      String
+  position  Int
+  color     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}

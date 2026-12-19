@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { GameLogEntry } from '@heritage/contracts';
 import { createDatabase } from '@heritage/database';
 
+import type * as GameSync from '../../apps/website/src/server/staff/game-sync';
 import type * as StaffStore from '../../apps/website/src/server/staff/store';
 
 // Base jetable uniquement (jamais une vraie base) : sans TEST_DATABASE_URL, ces tests sont sautés.
@@ -47,14 +48,18 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
   });
   const { prisma } = database;
   let store: typeof StaffStore;
+  let sync: typeof GameSync;
 
   beforeAll(async () => {
     store = await import('../../apps/website/src/server/staff/store');
+    sync = await import('../../apps/website/src/server/staff/game-sync');
   });
   beforeEach(async () => {
     await prisma.gameLog.deleteMany();
     await prisma.employee.deleteMany();
     await prisma.setting.deleteMany({ where: { key: 'gameLogParser' } });
+    await prisma.botRequest.deleteMany({ where: { kind: 'promote' } });
+    await prisma.gameRole.deleteMany();
   });
   afterAll(() => database.close());
 
@@ -180,6 +185,75 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     expect(await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).toMatchObject({
       active: false,
     });
+  });
+
+  it('takes roles and members from vinbot and hands it the promotions', async () => {
+    await prisma.employee.create({
+      data: { gameId: '900102', name: 'Milo Hart', discordId: '900000000000000102' },
+    });
+    const request = await prisma.botRequest.create({
+      data: {
+        kind: 'promote',
+        payload: {
+          discordId: '900000000000000102',
+          removeRoleIds: ['900000000000000301'],
+          addRoleId: '900000000000000302',
+          channelId: null,
+          employeeName: 'Milo Hart',
+          fromGrade: 'Saisonnier',
+          toGrade: 'Ouvrier',
+          bottles: 1200,
+        },
+      },
+    });
+
+    const first = await sync.gameStaffSync(prisma, {
+      roles: [{ id: '900000000000000301', name: 'Saisonnier', position: 3, color: 0 }],
+      members: [{ discordId: '900000000000000102', onServer: true, roles: ['900000000000000301'] }],
+      done: [],
+      failed: [],
+    });
+    expect(first.checkIds).toEqual(['900000000000000102']);
+    expect(first.promotions.map((item) => item.id)).toEqual([String(request.id)]);
+    expect(await prisma.gameRole.count()).toBe(1);
+    expect(await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).toMatchObject({
+      onServer: true,
+      discordRoles: ['900000000000000301'],
+    });
+
+    // Réservée : pas renvoyée au passage suivant, puis confirmée.
+    const second = await sync.gameStaffSync(prisma, { done: [], failed: [] });
+    expect(second.promotions).toEqual([]);
+    await sync.gameStaffSync(prisma, { done: [String(request.id)], failed: [] });
+    expect(
+      (await prisma.botRequest.findUniqueOrThrow({ where: { id: request.id } })).doneAt,
+    ).not.toBeNull();
+  });
+
+  it('keeps a failed promotion visible instead of retrying it', async () => {
+    const request = await prisma.botRequest.create({
+      data: {
+        kind: 'promote',
+        payload: {
+          discordId: '900000000000000102',
+          removeRoleIds: [],
+          addRoleId: '900000000000000302',
+          channelId: null,
+          employeeName: 'Milo Hart',
+          fromGrade: '',
+          toGrade: 'Ouvrier',
+          bottles: 0,
+        },
+      },
+    });
+    await sync.gameStaffSync(prisma, { done: [], failed: [] });
+    await sync.gameStaffSync(prisma, {
+      done: [],
+      failed: [{ id: String(request.id), error: 'Employé absent du serveur Discord.' }],
+    });
+    const row = await prisma.botRequest.findUniqueOrThrow({ where: { id: request.id } });
+    expect(row.error).toBe('Employé absent du serveur Discord.');
+    expect((await sync.gameStaffSync(prisma, { done: [], failed: [] })).promotions).toEqual([]);
   });
 
   it('marks a departure but lets a later rehire win', async () => {

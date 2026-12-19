@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       stored: await storeGameLogs(prisma, data.logs),
     }),
     512 * 1024,
-    // vinbot a sa propre clé, valable pour cette route seulement (ADR 0008).
+    // vinbot a sa propre clé, valable pour ses routes seulement (ADR 0008).
     'GAME_LOGS_API_TOKEN',
   );
 }

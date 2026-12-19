@@ -112,7 +112,7 @@ export function StaffPage({
           {active.length} employé{active.length > 1 ? 's' : ''} en poste, tenus à jour par les logs
           du jeu (recrutements, services, ventes).
           {unlinked
-            ? ` ${unlinked} sans compte Discord relié : leur grade ne peut pas être changé par le bot.`
+            ? ` ${unlinked} sans compte Discord relié : leur grade ne peut pas être changé par vinbot.`
             : ''}
         </p>
         <div className="toolbar">
@@ -318,7 +318,7 @@ export function QuotasPage({
                       setBusy(row.gameId);
                       await submit(
                         () => promote({ week: data.week.key, gameId: row.gameId }),
-                        'Montée de grade envoyée au bot.',
+                        'Montée de grade envoyée à vinbot.',
                       );
                       setBusy(null);
                     }}
@@ -451,6 +451,12 @@ function RulesDialog({
         Du grade le plus bas au plus haut. « Palier » : bouteilles de la semaine pour être proposé
         au grade suivant (vide : pas de montée).
       </p>
+      {roles.length ? null : (
+        <p className="form-note">
+          Aucun rôle reçu pour l’instant : vinbot envoie ceux du serveur de l’entreprise à son
+          prochain passage.
+        </p>
+      )}
       {grades.map((grade, i) => (
         <div className="staff-grade-row" key={`${i}-${grade.roleId}`}>
           <label className="field">
@@ -523,7 +529,7 @@ function RulesDialog({
         defaultValue={rules.bonus.invoicePercent}
       />
       <Field
-        label="ID du salon d’annonce des grades"
+        label="ID du salon d’annonce des grades (serveur de l’entreprise)"
         name="promotionChannelId"
         inputMode="numeric"
         maxLength={20}

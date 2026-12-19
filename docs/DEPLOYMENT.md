@@ -84,8 +84,8 @@ la copie locale des données : toutes les tables identiques.
 
 1. Créer une clé pour vinbot (au moins 32 caractères, au hasard), l'ajouter **au site**
    (`GAME_LOGS_API_TOKEN=<clé>`, verrouillée), puis redéployer **le site** (nouvelle migration
-   appliquée au démarrage) et **le bot** (montées de grade). Cette clé n'ouvre que la route des logs
-   du jeu ; celle du bot Héritage (`API_SERVICE_CREDENTIAL`) n'est pas partagée.
+   appliquée au démarrage). Cette clé n'ouvre que les routes de vinbot (logs du jeu, grades) ; celle
+   du bot Héritage (`API_SERVICE_CREDENTIAL`) n'est pas partagée.
 2. Dans le Conseil des Accès, ouvrir aux rôles voulus les pages Employés, Quotas & grades,
    Recrutements et Comptabilité (l'Administrateur Suprême les voit déjà).
 3. Dans **vinbot** (application Coolify à part), ajouter puis redéployer :
@@ -97,12 +97,14 @@ la copie locale des données : toutes les tables identiques.
    SITE_SERVICE_CHANNEL_ID=<salon Prise de service>
    SITE_INVOICE_CHANNEL_ID=<salon Facture>
    SITE_COMPANY_CHANNEL_ID=<salon Compte entreprise>
-   SITE_START_DATE=2026-09-07
+   SITE_START_DATE=2026-11-01
    ```
 
    Sans `SITE_URL` ou `SITE_API_TOKEN`, le relais reste éteint ; le Google Sheets n'est jamais
    touché. Au premier démarrage, vinbot rattrape l'historique depuis `SITE_START_DATE`.
 
 4. Sur la page Quotas & grades, « Réglages des grades et des primes » : grades du plus bas au plus
-   haut, quotas, paliers, montants, salon d'annonce. Le rôle du bot Héritage doit être **au-dessus**
-   des rôles de grade dans Discord, sinon la montée de grade échoue (l'erreur s'affiche sur la page).
+   haut (rôles du serveur de l'entreprise, envoyés par vinbot), quotas, paliers, montants, salon
+   d'annonce (sur le serveur de l'entreprise). Sur ce serveur, vinbot doit avoir la permission
+   **Gérer les rôles** et son rôle doit être **au-dessus** des rôles de grade, sinon la montée de
+   grade échoue (l'erreur s'affiche sur la page).

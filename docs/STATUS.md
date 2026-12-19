@@ -53,7 +53,9 @@ Fait le 2026-12-19 :
 - **Logs du jeu en service** : vinbot relaie ventes, services, factures et compte entreprise depuis
   le 1er novembre. Ventes rattachées aux vendeurs par leur nom, paie versée lue, historique relu
   automatiquement si la lecture change. Le salon Recrutements configuré était celui des tickets : à
-  remplacer par le salon des logs de recrutement du jeu.
+  remplacer par le salon des logs de recrutement du jeu (fait : 1219050262644133940). Montées de grade
+  confiées à vinbot (serveur de l'entreprise) : il lui faut « Gérer les rôles », rôle au-dessus des
+  grades.
 - **Gestion des employés** (ADR 0008) : vinbot relaie au site les logs du jeu (ventes de vin,
   recrutements, grades, services, factures, transferts du compte entreprise), en plus de son Google
   Sheets inchangé. Quatre pages : **Employés** (liste, compte Discord, recruteur), **Quotas &

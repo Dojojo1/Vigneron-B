@@ -62,7 +62,7 @@ export const staffRulesSchema = z.object({
       invoicePercent: z.number().min(0).max(100).default(0),
     })
     .prefault({}),
-  /** Salon du serveur Vigneron où le bot annonce les montées de grade. */
+  /** Salon du serveur de l'entreprise où vinbot annonce les montées de grade. */
   promotionChannelId: snowflake.nullable().default(null),
 });
 export type StaffRules = z.infer<typeof staffRulesSchema>;
@@ -81,3 +81,43 @@ export const promotionRequestSchema = z.object({
   bottles: z.number().int().min(0),
 });
 export type PromotionRequest = z.infer<typeof promotionRequestSchema>;
+
+/** Rôle du serveur Discord de l'entreprise, envoyé par vinbot. */
+export const gameRoleSchema = z.object({
+  id: snowflake,
+  name: z.string().max(100),
+  position: z.number().int().min(0).max(10_000),
+  color: z.number().int().min(0).max(0xffffff),
+});
+
+/** Employé vu sur le serveur de l'entreprise : présent ou non, et ses rôles. */
+export const gameMemberSchema = z.object({
+  discordId: snowflake,
+  onServer: z.boolean(),
+  roles: z.array(snowflake).max(250),
+});
+
+const requestId = z.string().regex(/^\d{1,20}$/);
+
+/**
+ * Passage régulier de vinbot (ADR 0008) : il rend compte des montées de grade faites, envoie de
+ * temps en temps les rôles et les employés de son serveur, et reçoit les montées à faire.
+ */
+export const gameStaffRequestSchema = z.object({
+  roles: z.array(gameRoleSchema).max(250).optional(),
+  members: z.array(gameMemberSchema).max(2000).optional(),
+  done: z.array(requestId).max(50).default([]),
+  failed: z
+    .array(z.object({ id: requestId, error: z.string().min(1).max(300) }))
+    .max(50)
+    .default([]),
+});
+export type GameStaffRequest = z.infer<typeof gameStaffRequestSchema>;
+
+export const gameStaffResponseSchema = z.object({
+  status: z.literal('ok'),
+  /** Comptes Discord des employés à vérifier sur le serveur. */
+  checkIds: z.array(snowflake),
+  promotions: z.array(z.object({ id: requestId, request: promotionRequestSchema })),
+});
+export type GameStaffResponse = z.infer<typeof gameStaffResponseSchema>;

@@ -91,7 +91,8 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
 }
 
 async function gradeNames(db: Database, rules: StaffRules) {
-  const roles = await db.discordRole.findMany({ select: { id: true, name: true, position: true } });
+  // Les grades sont des rôles du serveur de l'entreprise, envoyés par vinbot.
+  const roles = await db.gameRole.findMany({ select: { id: true, name: true, position: true } });
   const byId = new Map(roles.map((role) => [role.id, role.name]));
   return {
     roles: roles

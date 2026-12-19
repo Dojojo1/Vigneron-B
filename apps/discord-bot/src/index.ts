@@ -21,7 +21,6 @@ import { createMemberSync } from './services/member-sync.js';
 import { createRoleSync } from './services/role-sync.js';
 import type { Sync } from './services/sync.js';
 import { createLogger } from './utils/logger.js';
-import { promote } from './services/promotion.js';
 
 if (existsSync('.env')) loadEnvFile('.env');
 
@@ -100,7 +99,6 @@ try {
       api,
       handle: async (request) => {
         if (request.kind === 'domain-change') await renderer.apply(request.payload);
-        else if (request.kind === 'promote') await promote(client, guildId, request.payload);
       },
       onPoll: async (response) => {
         settings.config = response.config;
