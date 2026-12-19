@@ -20,6 +20,14 @@ const rules = staffRulesSchema.parse({
   bonus: { perBottle: 10, perRecruit: 5000, quotaReached: 20000, invoicePercent: 10 },
 });
 
+// Nom du rôle Discord de chaque grade des règles : le grade en jeu s'y relie par le nom.
+const GRADE_NAMES = ['🍇 Saisonnier', 'Vendeur', 'Chef de Culture'];
+const GAME_GRADE: Record<string, string> = {
+  [SEASONAL]: 'Saisonnier',
+  [SELLER]: 'Vendeur',
+  [CHIEF]: 'Chef de Culture',
+};
+
 const employee = (
   gameId: string,
   roles: string[],
@@ -28,8 +36,7 @@ const employee = (
   gameId,
   name: `Employé ${gameId}`,
   discordId: `9000000000000${gameId}`,
-  discordRoles: roles,
-  gameGrade: null,
+  gameGrade: roles.length ? (GAME_GRADE[roles.at(-1)!] ?? null) : null,
   active: true,
   hiredAt: null,
   leftAt: null,
@@ -56,10 +63,16 @@ const week = (
   adjustments = new Map<string, number>(),
 ) =>
   Object.fromEntries(
-    staffWeek({ start, end, now, employees, logs, rules, adjustments }).map((row) => [
-      row.gameId,
-      row,
-    ]),
+    staffWeek({
+      start,
+      end,
+      now,
+      employees,
+      logs,
+      rules,
+      adjustments,
+      gradeNames: GRADE_NAMES,
+    }).map((row) => [row.gameId, row]),
   );
 
 describe('staff week', () => {
@@ -111,27 +124,29 @@ describe('staff week', () => {
     expect(rows['2']).toMatchObject({ status: 'done', promoteTo: null });
   });
 
-  it('takes the grade from the game first, matched to the role of the same name', () => {
+  it('takes the grade from the game, matched to the role of the same name', () => {
     const rows = Object.fromEntries(
       staffWeek({
         start,
         end,
         now,
         employees: [
-          // Grade en jeu « Vendeur » : prime sur le rôle Discord resté « Saisonnier ».
-          employee('1', [SEASONAL], { gameGrade: 'Vendeur' }),
-          // Aucun log de grade : le rôle Discord sert de secours.
-          employee('2', [CHIEF]),
-          // Grade en jeu inconnu des règles : secours sur le rôle Discord.
-          employee('3', [SEASONAL], { gameGrade: 'RH' }),
+          // « Vendeur » en jeu : relié au rôle du même nom.
+          employee('1', [], { gameGrade: 'vendeur' }),
+          // Aucun log de grade : grade inconnu.
+          employee('2', []),
+          // Grade en jeu absent des règles : grade inconnu.
+          employee('3', [], { gameGrade: 'RH' }),
+          // Emoji et accents ignorés.
+          employee('4', [], { gameGrade: 'Saisonnier' }),
         ],
         logs: [],
         rules,
         adjustments: new Map(),
-        gradeNames: ['🍇 Saisonnier', 'Vendeur', 'Chef de Culture'],
+        gradeNames: GRADE_NAMES,
       }).map((row) => [row.gameId, row.gradeIndex]),
     );
-    expect(rows).toEqual({ '1': 1, '2': 2, '3': 0 });
+    expect(rows).toEqual({ '1': 1, '2': null, '3': null, '4': 0 });
   });
 
   it('caps an open service and ignores logs outside the week', () => {
@@ -156,5 +171,21 @@ describe('staff week', () => {
       [],
     );
     expect(Object.keys(rows)).toEqual(['2']);
+  });
+
+  it('marks a mid-week departure as a resignation at 0 %, kept in the week', () => {
+    const rows = week(
+      [employee('1', [SEASONAL], { active: false, leftAt: at('2026-12-16T00:00:00Z') })],
+      [
+        log('service-start', '1', '2026-12-14T10:00:00Z'),
+        log('wine-sale', '1', '2026-12-14T11:00:00Z', { quantity: 400, amount: 4000 }),
+      ],
+    );
+    expect(rows['1']).toMatchObject({
+      status: 'left',
+      bottles: 400,
+      promoteTo: null,
+      bonus: { computed: 0, total: 0 },
+    });
   });
 });

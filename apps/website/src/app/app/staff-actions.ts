@@ -3,6 +3,7 @@
 import { staffRulesSchema, type PromotionRequest } from '@heritage/contracts';
 import type { Prisma } from '@heritage/database';
 
+import { canOpen } from '@/server/access';
 import { audit } from '@/server/audit';
 import { announce } from '@/server/live';
 import { requireDatabase, requireMember } from '@/server/session';
@@ -20,6 +21,8 @@ export interface EmployeeInput {
   gameId: string;
   name: string;
   discordId: string;
+  /** Grade en jeu corrigé à la main ; le prochain log de grade le remplace. */
+  gameGrade?: string;
   note: string;
   active: boolean;
   /** Vrai pour ajouter un employé absent des logs. */
@@ -33,6 +36,7 @@ export async function saveEmployee(input: EmployeeInput): Promise<StaffResult> {
   const name = text(input?.name, 100);
   const discordId = text(input?.discordId, 20);
   const note = text(input?.note, 500);
+  const gameGrade = text(input?.gameGrade, 60);
   if (!/^\d{1,12}$/.test(gameId)) return { ok: false, error: 'ID en jeu invalide (chiffres).' };
   if (!name) return { ok: false, error: 'Indique le nom en jeu.' };
   if (discordId && !/^\d{17,20}$/.test(discordId)) {
@@ -46,6 +50,7 @@ export async function saveEmployee(input: EmployeeInput): Promise<StaffResult> {
   const data = {
     name,
     discordId: discordId || null,
+    gameGrade: gameGrade || null,
     note: note || null,
     active,
     ...(existing && existing.active !== active ? { leftAt: active ? null : new Date() } : {}),
@@ -65,9 +70,14 @@ export async function saveEmployee(input: EmployeeInput): Promise<StaffResult> {
       detail: {
         gameId,
         before: existing
-          ? { name: existing.name, discordId: existing.discordId, active: existing.active }
+          ? {
+              name: existing.name,
+              discordId: existing.discordId,
+              gameGrade: existing.gameGrade,
+              active: existing.active,
+            }
           : null,
-        after: { name, discordId: discordId || null, active },
+        after: { name, discordId: discordId || null, gameGrade: gameGrade || null, active },
       },
     });
   });
@@ -161,14 +171,19 @@ export async function saveBonusAdjustment(input: {
 
 /**
  * Montée de grade validée : le site vérifie la proposition, puis demande au bot de changer les
- * rôles et d'annoncer. Propriétaire seulement.
+ * rôles et d'annoncer. Propriétaire, ou rôle autorisé dans le Conseil des Accès.
  */
 export async function promoteEmployee(input: {
   week: string;
   gameId: string;
 }): Promise<StaffResult> {
   const { member, access } = await requireMember('quotas');
-  if (access.kind !== 'owner') return { ok: false, error: OWNER_ONLY };
+  if (access.kind !== 'owner' && !canOpen(access, 'promote')) {
+    return {
+      ok: false,
+      error: 'Droit « Valider les montées de grade » requis (Conseil des Accès).',
+    };
+  }
   const db = requireDatabase();
   const view = await quotasPage(db, text(input?.week, 10));
   const row = view.rows.find((item) => item.gameId === text(input?.gameId, 12));
@@ -216,6 +231,6 @@ export async function promoteEmployee(input: {
       },
     });
   });
-  announce('domain', 'bot');
+  announce('domain', 'bot', 'grades');
   return { ok: true };
 }

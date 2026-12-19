@@ -28,13 +28,18 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   le réglage `staffRules`, validé par `staffRulesSchema`. Corrections de prime par semaine dans
   `BonusAdjustment`.
 - **Grade d'un employé** : son grade en jeu (logs « Modification du grade »), relié au rôle Discord
-  du même nom (lettres seules, sans accents ni casse) ; à défaut, son rôle Discord de grade.
-- **Montée de grade** : proposée par le site, validée d'un clic, inscrite au journal permanent,
-  puis exécutée par **vinbot** et annoncée dans le salon réglé. Les employés et leurs rôles de
-  grade sont sur le serveur Discord de l'entreprise, où le bot Héritage n'est pas : vinbot envoie au
-  site les rôles de ce serveur (`GameRole`) et, toutes les heures, ceux des employés actifs sans
-  grade en jeu connu (lus un par un par leur ID, sans intent privilégié), et récupère les montées (`BotRequest` `promote`, route `/api/bot/game-staff`,
-  même clé que les logs). Le bot Héritage ne traite plus ces demandes.
+  du même nom (lettres seules, sans accents ni casse) ; inconnu sinon, corrigeable à la main sur la
+  page Employés. Aucun membre du serveur n'est lu régulièrement.
+- **Semaine** : du lundi minuit au dimanche minuit (Bruxelles). Un employé parti pendant la semaine
+  est « Démission · 0 % » : gardé dans la compta, sans prime ni montée.
+- **Montée de grade** : proposée par le site, validée d'un clic par le propriétaire ou un rôle ayant
+  le droit « Valider les montées de grade » (Conseil des Accès), inscrite au journal permanent, puis
+  exécutée par **vinbot** sur le serveur de l'entreprise (le bot Héritage n'y est pas) et annoncée
+  dans le salon réglé. vinbot garde une demande ouverte vers `/api/bot/game-staff` (même clé que les
+  logs) ; le site y répond dès la validation, sinon au bout de 25 s. Il y envoie aussi la liste des
+  rôles du serveur (`GameRole`) au démarrage et quand un rôle change.
+- **Logs** : vinbot les envoie dès qu'un message arrive dans un salon suivi, avec un tour de sécurité
+  toutes les 5 minutes.
 
 ## Conséquences
 

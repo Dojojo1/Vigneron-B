@@ -217,6 +217,7 @@ export function StaffPage({
                   gameId: editing === 'new' ? (values.gameId ?? '') : editing.gameId,
                   name: values.name ?? '',
                   discordId: values.discordId ?? '',
+                  gameGrade: values.gameGrade ?? '',
                   note: values.note ?? '',
                   active: values.active === 'on',
                   create: editing === 'new',
@@ -241,6 +242,12 @@ export function StaffPage({
             inputMode="numeric"
             maxLength={20}
             defaultValue={editing === 'new' ? '' : (editing.discordId ?? '')}
+          />
+          <Field
+            label="Grade en jeu (remplacé par le prochain log de grade)"
+            name="gameGrade"
+            maxLength={60}
+            defaultValue={editing === 'new' ? '' : (editing.gameGrade ?? '')}
           />
           <Field
             label="Note"
@@ -268,15 +275,19 @@ const STATUS = {
   done: { label: 'Quota fait', className: 'badge done' },
   missed: { label: 'Quota non fait', className: 'badge wait' },
   'no-service': { label: 'Pas de service', className: 'badge wait' },
+  left: { label: 'Démission · 0 %', className: 'badge wait' },
 } as const;
 
 export function QuotasPage({
   data,
   promote,
+  canPromote,
   saveRules,
 }: {
   data: QuotasView;
   promote: (input: { week: string; gameId: string }) => Promise<StaffResult>;
+  /** Propriétaire, ou rôle autorisé par la case « Valider les montées de grade » du Conseil. */
+  canPromote: boolean;
   saveRules: (rules: StaffRules) => Promise<StaffResult>;
 }) {
   const { viewer } = useShell();
@@ -308,7 +319,7 @@ export function QuotasPage({
                   {' · '}
                   {number.format(row.bottles)} bouteilles
                 </span>
-                {viewer.supreme ? (
+                {canPromote ? (
                   <button
                     className="button primary"
                     type="button"

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { CouncilPage } from '@/components/domain/council-page';
 import { Hero } from '@/components/domain/hero';
+import { canOpen } from '@/server/access';
 import { councilData } from '@/server/council';
 import { HistoryPage } from '@/components/domain/history-page';
 import { JournalPage } from '@/components/domain/journal-page';
@@ -193,6 +194,7 @@ async function content(
         <QuotasPage
           data={await quotasPage(db, one(search.week))}
           promote={promoteEmployee}
+          canPromote={session.access.kind === 'owner' || canOpen(session.access, 'promote')}
           saveRules={saveStaffRules}
         />
       );

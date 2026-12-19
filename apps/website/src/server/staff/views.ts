@@ -281,9 +281,8 @@ export async function accountingPage(
       paid.set(log.targetGameId, (paid.get(log.targetGameId) ?? 0) + Number(log.amount ?? 0));
     }
   }
-  const bonuses = rows.filter(
-    (row) => row.bonus.total !== 0 || row.bottles > 0 || paid.has(row.gameId),
-  );
+  // Tous les employés de la semaine, y compris les départs (« Démission », 0 %).
+  const bonuses = rows;
   return {
     week,
     totals: {

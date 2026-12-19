@@ -15,7 +15,6 @@ export interface WeekEmployee {
   gameId: string;
   name: string;
   discordId: string | null;
-  discordRoles: readonly string[];
   /** Grade en jeu, lu dans les logs « Modification du grade ». */
   gameGrade: string | null;
   active: boolean;
@@ -32,7 +31,8 @@ export interface WeekLog {
   quantity: number | null;
 }
 
-export type QuotaStatus = 'done' | 'missed' | 'no-service';
+/** « left » : parti pendant la semaine (démission ou renvoi), quota et prime à 0 %. */
+export type QuotaStatus = 'done' | 'missed' | 'no-service' | 'left';
 
 export interface EmployeeWeek {
   gameId: string;
@@ -69,28 +69,15 @@ export interface WeekInput {
 /** Nom de grade comparable : lettres seules, sans accents ni casse (« 🍇 Saisonnier » = « saisonnier »). */
 const gradeKey = (name: string) => nameKey(name).replace(/[^\p{L}]/gu, '');
 
-/**
- * Grade de l'employé : son grade en jeu, relié au rôle Discord du même nom ; à défaut (aucun log de
- * grade depuis son embauche), son rôle Discord de grade le plus haut.
- */
-function gradeOf(employee: WeekEmployee, rules: StaffRules, names: readonly (string | null)[]) {
-  if (employee.gameGrade) {
-    const wanted = gradeKey(employee.gameGrade);
-    const keys = names.map((name) => (name ? gradeKey(name) : ''));
-    const exact = keys.findIndex((key) => key !== '' && key === wanted);
-    if (exact !== -1) return exact;
-    const close = keys.findIndex((key) => key !== '' && wanted !== '' && key.includes(wanted));
-    if (close !== -1) return close;
-  }
-  return gradeByRole(employee.discordRoles, rules);
-}
-
-function gradeByRole(roles: readonly string[], rules: StaffRules) {
-  let index: number | null = null;
-  rules.grades.forEach((grade, i) => {
-    if (roles.includes(grade.roleId)) index = i;
-  });
-  return index;
+/** Grade de l'employé : son grade en jeu, relié au rôle Discord du même nom ; null s'il est inconnu. */
+function gradeOf(employee: WeekEmployee, names: readonly (string | null)[]) {
+  if (!employee.gameGrade) return null;
+  const wanted = gradeKey(employee.gameGrade);
+  const keys = names.map((name) => (name ? gradeKey(name) : ''));
+  const exact = keys.findIndex((key) => key !== '' && key === wanted);
+  if (exact !== -1) return exact;
+  const close = keys.findIndex((key) => key !== '' && wanted !== '' && key.includes(wanted));
+  return close === -1 ? null : close;
 }
 
 /** Durée de service : chaque prise jusqu'à la fin suivante, bornée à la semaine et à maintenant. */
@@ -145,14 +132,22 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
       const recruits = own.filter((log) => log.kind === 'hire').length;
       const services = own.filter((log) => log.kind.startsWith('service-'));
       const serviceTaken = services.length > 0;
-      const gradeIndex = gradeOf(employee, rules, input.gradeNames ?? []);
+      const gradeIndex = gradeOf(employee, input.gradeNames ?? []);
       const grade = gradeIndex === null ? null : rules.grades[gradeIndex];
       const minimum = grade?.minimum ?? lowest;
-      const status: QuotaStatus = !serviceTaken
-        ? 'no-service'
-        : bottles >= minimum
-          ? 'done'
-          : 'missed';
+      // Parti pendant la semaine : « Démission », 0 %, mais gardé dans la compta de la semaine.
+      const left =
+        !employee.active &&
+        employee.leftAt !== null &&
+        employee.leftAt >= input.start &&
+        employee.leftAt < input.end;
+      const status: QuotaStatus = left
+        ? 'left'
+        : !serviceTaken
+          ? 'no-service'
+          : bottles >= minimum
+            ? 'done'
+            : 'missed';
       const next = gradeIndex === null ? null : gradeIndex + 1;
       const promoteTo =
         grade &&
@@ -163,11 +158,12 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
         next < rules.grades.length
           ? next
           : null;
-      const computed =
-        bottles * rules.bonus.perBottle +
-        recruits * rules.bonus.perRecruit +
-        (status === 'done' ? rules.bonus.quotaReached : 0) +
-        Math.round((invoiceTotal * rules.bonus.invoicePercent) / 100);
+      const computed = left
+        ? 0
+        : bottles * rules.bonus.perBottle +
+          recruits * rules.bonus.perRecruit +
+          (status === 'done' ? rules.bonus.quotaReached : 0) +
+          Math.round((invoiceTotal * rules.bonus.invoicePercent) / 100);
       const adjustment = input.adjustments.get(employee.gameId) ?? 0;
       return {
         gameId: employee.gameId,

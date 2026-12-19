@@ -14,10 +14,14 @@ import { hashAccessCode, newAccessCode } from './secrets';
  * changement est écrit au journal permanent avec ses valeurs avant/après.
  */
 
-/** Pages réglables par rôle : les pages privées, sans Classements (qui suit Statistiques). */
-export const COUNCIL_PAGES = PAGES.filter(
-  (page) => page.kind === 'private' && page.id !== 'rankings',
-).map(({ id, label }) => ({ id, label }));
+/** Pages réglables par rôle : les pages privées, sans Classements (qui suit Statistiques), et les droits. */
+export const COUNCIL_PAGES = [
+  ...PAGES.filter((page) => page.kind === 'private' && page.id !== 'rankings').map(
+    ({ id, label }) => ({ id, label }),
+  ),
+  // Droit sans page : valider les montées de grade (page Quotas & grades).
+  { id: 'promote', label: 'Valider les montées de grade' },
+];
 const COUNCIL_PAGE_IDS = new Set<string>(COUNCIL_PAGES.map((page) => page.id));
 
 export const LOGIN_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}$/;

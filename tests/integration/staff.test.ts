@@ -187,7 +187,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     });
   });
 
-  it('takes roles and members from vinbot and hands it the promotions', async () => {
+  it('takes the roles from vinbot and hands it the promotions', async () => {
     await prisma.employee.create({
       data: { gameId: '900102', name: 'Milo Hart', discordId: '900000000000000102' },
     });
@@ -209,25 +209,51 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
 
     const first = await sync.gameStaffSync(prisma, {
       roles: [{ id: '900000000000000301', name: 'Saisonnier', position: 3, color: 0 }],
-      members: [{ discordId: '900000000000000102', onServer: true, roles: ['900000000000000301'] }],
       done: [],
       failed: [],
+      wait: false,
     });
-    expect(first.checkIds).toEqual(['900000000000000102']);
     expect(first.promotions.map((item) => item.id)).toEqual([String(request.id)]);
     expect(await prisma.gameRole.count()).toBe(1);
-    expect(await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).toMatchObject({
-      onServer: true,
-      discordRoles: ['900000000000000301'],
-    });
 
     // Réservée : pas renvoyée au passage suivant, puis confirmée.
-    const second = await sync.gameStaffSync(prisma, { done: [], failed: [] });
+    const second = await sync.gameStaffSync(prisma, { done: [], failed: [], wait: false });
     expect(second.promotions).toEqual([]);
-    await sync.gameStaffSync(prisma, { done: [String(request.id)], failed: [] });
+    await sync.gameStaffSync(prisma, { done: [String(request.id)], failed: [], wait: false });
     expect(
       (await prisma.botRequest.findUniqueOrThrow({ where: { id: request.id } })).doneAt,
     ).not.toBeNull();
+  });
+
+  it('answers a waiting vinbot as soon as a promotion is validated', async () => {
+    const { announce } = await import('../../apps/website/src/server/live');
+    const started = Date.now();
+    const waiting = sync.gameStaffSync(
+      prisma,
+      { done: [], failed: [], wait: true },
+      undefined,
+      10_000,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await prisma.botRequest.create({
+      data: {
+        kind: 'promote',
+        payload: {
+          discordId: '900000000000000102',
+          removeRoleIds: [],
+          addRoleId: '900000000000000302',
+          channelId: null,
+          employeeName: 'Milo Hart',
+          fromGrade: '',
+          toGrade: 'Ouvrier',
+          bottles: 0,
+        },
+      },
+    });
+    announce('grades');
+    const answer = await waiting;
+    expect(answer.promotions).toHaveLength(1);
+    expect(Date.now() - started).toBeLessThan(5_000);
   });
 
   it('keeps a failed promotion visible instead of retrying it', async () => {
@@ -246,14 +272,17 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
         },
       },
     });
-    await sync.gameStaffSync(prisma, { done: [], failed: [] });
+    await sync.gameStaffSync(prisma, { done: [], failed: [], wait: false });
     await sync.gameStaffSync(prisma, {
       done: [],
       failed: [{ id: String(request.id), error: 'Employé absent du serveur Discord.' }],
+      wait: false,
     });
     const row = await prisma.botRequest.findUniqueOrThrow({ where: { id: request.id } });
     expect(row.error).toBe('Employé absent du serveur Discord.');
-    expect((await sync.gameStaffSync(prisma, { done: [], failed: [] })).promotions).toEqual([]);
+    expect(
+      (await sync.gameStaffSync(prisma, { done: [], failed: [], wait: false })).promotions,
+    ).toEqual([]);
   });
 
   it('marks a departure but lets a later rehire win', async () => {

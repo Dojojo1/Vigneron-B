@@ -6,28 +6,62 @@ import {
 } from '@heritage/contracts';
 import type { Database } from '@heritage/database';
 
+import { listen } from '../live';
+
 /** Une montée réservée mais non confirmée est rendue à vinbot après ce délai. */
 const CLAIM_TIMEOUT_MS = 2 * 60_000;
 /** Au-delà, la montée reste en erreur sur le site au lieu d'être retentée sans fin. */
 const MAX_ATTEMPTS = 5;
+/** Durée d'attente d'une demande ouverte de vinbot (sous le délai de 30 s de son côté). */
+export const WAIT_MS = 25_000;
 
 /**
- * Passage de vinbot (ADR 0008). Les employés et leurs grades sont sur le serveur Discord de
- * l'entreprise, où seul vinbot se trouve : il en envoie les rôles et les membres, et c'est lui qui
- * fait les montées de grade validées sur le site.
+ * Passage de vinbot (ADR 0008). Les employés et leurs rôles de grade sont sur le serveur Discord de
+ * l'entreprise, où seul vinbot se trouve : il envoie les rôles de ce serveur et fait les montées de
+ * grade validées sur le site. Il garde une demande ouverte : le site y répond dès qu'une montée est
+ * validée, sinon au bout de WAIT_MS (2 à 3 petites demandes par minute).
  */
 export async function gameStaffSync(
   prisma: Database,
   data: GameStaffRequest,
-  now = new Date(),
+  now = () => new Date(),
+  waitMs = WAIT_MS,
 ): Promise<GameStaffResponse> {
+  // L'écoute commence avant la lecture : une montée validée entre les deux n'est pas manquée.
+  let wake: () => void = () => {};
+  let signalled = false;
+  const stop = listen((topics) => {
+    if (!topics.includes('grades')) return;
+    signalled = true;
+    wake();
+  });
+  try {
+    await report(prisma, data, now());
+    let promotions = await claim(prisma, now());
+    if (!promotions.length && data.wait && !signalled) {
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, waitMs);
+        wake = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      });
+      promotions = await claim(prisma, now());
+    }
+    return { status: 'ok', promotions };
+  } finally {
+    stop();
+  }
+}
+
+async function report(prisma: Database, data: GameStaffRequest, at: Date) {
   await prisma.$transaction(
     async (tx) => {
       const done = data.done.map(BigInt);
       if (done.length) {
         await tx.botRequest.updateMany({
           where: { id: { in: done }, kind: 'promote', doneAt: null },
-          data: { doneAt: now, error: null },
+          data: { doneAt: at, error: null },
         });
       }
       for (const failure of data.failed) {
@@ -44,51 +78,31 @@ export async function gameStaffSync(
           await tx.gameRole.upsert({ where: { id }, create: role, update: rest });
         }
       }
-      for (const member of data.members ?? []) {
-        await tx.employee.updateMany({
-          where: { discordId: member.discordId },
-          data: { onServer: member.onServer, discordRoles: member.onServer ? member.roles : [] },
-        });
-      }
     },
     { timeout: 30_000 },
   );
+}
 
-  const [employees, pending] = await Promise.all([
-    prisma.employee.findMany({
-      // Le grade vient des logs du jeu : seuls les employés sans grade connu sont lus sur Discord.
-      where: { discordId: { not: null }, active: true, gameGrade: null },
-      select: { discordId: true },
-      distinct: ['discordId'],
-    }),
-    prisma.botRequest.findMany({
-      where: {
-        kind: 'promote',
-        doneAt: null,
-        error: null,
-        attempts: { lt: MAX_ATTEMPTS },
-        OR: [
-          { claimedAt: null },
-          { claimedAt: { lt: new Date(now.getTime() - CLAIM_TIMEOUT_MS) } },
-        ],
-      },
-      orderBy: { id: 'asc' },
-      take: 10,
-    }),
-  ]);
-  const promotions = pending.flatMap((row) => {
+/** Réserve les montées en attente pour vinbot. */
+async function claim(prisma: Database, at: Date) {
+  const pending = await prisma.botRequest.findMany({
+    where: {
+      kind: 'promote',
+      doneAt: null,
+      error: null,
+      attempts: { lt: MAX_ATTEMPTS },
+      OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(at.getTime() - CLAIM_TIMEOUT_MS) } }],
+    },
+    orderBy: { id: 'asc' },
+    take: 10,
+  });
+  if (!pending.length) return [];
+  await prisma.botRequest.updateMany({
+    where: { id: { in: pending.map((row) => row.id) } },
+    data: { claimedAt: at, attempts: { increment: 1 } },
+  });
+  return pending.flatMap((row) => {
     const request = promotionRequestSchema.safeParse(row.payload);
     return request.success ? [{ id: String(row.id), request: request.data }] : [];
   });
-  if (pending.length) {
-    await prisma.botRequest.updateMany({
-      where: { id: { in: pending.map((row) => row.id) } },
-      data: { claimedAt: now, attempts: { increment: 1 } },
-    });
-  }
-  return {
-    status: 'ok',
-    checkIds: employees.map((row) => row.discordId!),
-    promotions,
-  };
 }

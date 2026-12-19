@@ -90,34 +90,26 @@ export const gameRoleSchema = z.object({
   color: z.number().int().min(0).max(0xffffff),
 });
 
-/** Employé vu sur le serveur de l'entreprise : présent ou non, et ses rôles. */
-export const gameMemberSchema = z.object({
-  discordId: snowflake,
-  onServer: z.boolean(),
-  roles: z.array(snowflake).max(250),
-});
-
 const requestId = z.string().regex(/^\d{1,20}$/);
 
 /**
- * Passage régulier de vinbot (ADR 0008) : il rend compte des montées de grade faites, envoie de
- * temps en temps les rôles et les employés de son serveur, et reçoit les montées à faire.
+ * Passage de vinbot (ADR 0008) : il rend compte des montées de grade faites, envoie les rôles de son
+ * serveur quand ils changent, et attend les montées à faire. Avec `wait`, le site garde la demande
+ * ouverte jusqu'à 25 s et répond dès qu'une montée est validée.
  */
 export const gameStaffRequestSchema = z.object({
   roles: z.array(gameRoleSchema).max(250).optional(),
-  members: z.array(gameMemberSchema).max(2000).optional(),
   done: z.array(requestId).max(50).default([]),
   failed: z
     .array(z.object({ id: requestId, error: z.string().min(1).max(300) }))
     .max(50)
     .default([]),
+  wait: z.boolean().default(false),
 });
 export type GameStaffRequest = z.infer<typeof gameStaffRequestSchema>;
 
 export const gameStaffResponseSchema = z.object({
   status: z.literal('ok'),
-  /** Comptes Discord à vérifier sur le serveur : employés actifs sans grade en jeu connu. */
-  checkIds: z.array(snowflake),
   promotions: z.array(z.object({ id: requestId, request: promotionRequestSchema })),
 });
 export type GameStaffResponse = z.infer<typeof gameStaffResponseSchema>;

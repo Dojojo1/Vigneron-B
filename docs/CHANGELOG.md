@@ -2,6 +2,11 @@
 
 ## 2026-12-19
 
+- Grades et compta : départ en cours de semaine = « Démission · 0 % », gardé dans la compta (qui liste
+  désormais tous les employés de la semaine) ; grade en jeu corrigeable à la main ; droit « Valider
+  les montées de grade » dans le Conseil des Accès ; plus de lecture horaire des membres Discord.
+  vinbot envoie les logs dès qu'ils arrivent et reçoit les montées de grade aussitôt validées
+  (demande ouverte, réponse immédiate ou au bout de 25 s).
 - Historique : vinbot peut relire un salon depuis une date propre (`SITE_RECRUITMENT_START_DATE`) pour
   retrouver les grades donnés avant le 1er novembre ; le site ne laisse jamais un log ancien remplacer
   un grade, une embauche ou un départ plus récents. vinbot : correction d'un plantage au démarrage
