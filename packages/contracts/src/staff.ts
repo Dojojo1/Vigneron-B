@@ -64,6 +64,13 @@ export const gradeRuleSchema = z.object({
   perBottle: money.default(0),
   /** Part de la colonne « Factures » de la fiche du jeu, en pour cent (vendeurs…). */
   salesPercent: z.number().min(0).max(100).default(0),
+  /** Catégorie du serveur de l'entreprise où vinbot range le ticket perso à la montée ; null : il reste. */
+  ticketCategoryId: snowflake.nullable().default(null),
+  /**
+   * Emoji mis devant le nom du ticket perso à la montée (« 🍷┆albert-dupont ») ; null : celui de la
+   * catégorie, du rôle Discord ou du nom du grade.
+   */
+  ticketEmoji: z.string().trim().min(1).max(16).nullable().default(null),
 });
 export type GradeRule = z.infer<typeof gradeRuleSchema>;
 
@@ -111,8 +118,21 @@ export const promotionRequestSchema = z.object({
   fromGrade: z.string().max(100),
   toGrade: z.string().min(1).max(100),
   bottles: z.number().int().min(0),
+  /** Catégorie où ranger le ticket perso ; null : il reste en place. */
+  ticketCategoryId: snowflake.nullable().default(null),
+  /** Emoji mis devant le nom du ticket perso ; null : nom inchangé. */
+  ticketEmoji: z.string().min(1).max(16).nullable().default(null),
 });
 export type PromotionRequest = z.infer<typeof promotionRequestSchema>;
+
+/** Message posté par vinbot (annonce groupée des montées de grade), découpé à 2000 caractères. */
+export const announcementSchema = z.object({
+  channelId: snowflake,
+  content: z.string().min(1).max(8000),
+  /** Membres mentionnés (les seuls que Discord notifie). */
+  mentionIds: z.array(snowflake).max(100).default([]),
+});
+export type Announcement = z.infer<typeof announcementSchema>;
 
 /** Rôle du serveur Discord de l'entreprise, envoyé par vinbot. */
 export const gameRoleSchema = z.object({
@@ -190,6 +210,8 @@ export const gameStaffResponseSchema = z.object({
   status: z.literal('ok'),
   promotions: z.array(z.object({ id: requestId, request: promotionRequestSchema })),
   notices: z.array(z.object({ id: requestId, notice: staffNoticeSchema })).default([]),
+  /** Annonces à poster, après les montées de grade du même passage. */
+  announcements: z.array(z.object({ id: requestId, announcement: announcementSchema })).default([]),
   /** Comptes Discord des employés en poste : vinbot dit lesquels sont sur le serveur. */
   watch: z.array(snowflake).max(1000).optional(),
   /** Catégories de tickets à garder rangées par ordre alphabétique. */

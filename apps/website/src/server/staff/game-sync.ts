@@ -1,5 +1,6 @@
 import 'server-only';
 import {
+  announcementSchema,
   promotionRequestSchema,
   staffNoticeSchema,
   type GameStaffRequest,
@@ -11,9 +12,10 @@ import type { Database, Prisma } from '@heritage/database';
 import { listen } from '../live';
 import { readStaffRules } from './views';
 
-/** Demandes faites par vinbot : montées de grade et signalements de départ. */
-export const VINBOT_KINDS = ['promote', 'staff-notice'];
+/** Demandes faites par vinbot : montées de grade, annonce groupée et signalements de départ. */
+export const VINBOT_KINDS = ['promote', 'staff-notice', 'announce'];
 export const NOTICE_KIND = 'staff-notice';
+export const ANNOUNCE_KIND = 'announce';
 export const CATEGORIES_KEY = 'gameCategories';
 
 /** Demande de signalement d'un départ, avec les réglages en cours (rôles, salon de secours). */
@@ -84,7 +86,9 @@ export async function gameStaffSync(
   try {
     await report(prisma, data, now());
     let work = await claim(prisma, now());
-    if (!work.promotions.length && !work.notices.length && data.wait && !signalled) {
+    const idle = () =>
+      !work.promotions.length && !work.notices.length && !work.announcements.length;
+    if (idle() && data.wait && !signalled) {
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, waitMs);
         wake = () => {
@@ -236,6 +240,11 @@ async function claim(prisma: Database, at: Date) {
       if (row.kind !== NOTICE_KIND) return [];
       const notice = staffNoticeSchema.safeParse(row.payload);
       return notice.success ? [{ id: String(row.id), notice: notice.data }] : [];
+    }),
+    announcements: pending.flatMap((row) => {
+      if (row.kind !== ANNOUNCE_KIND) return [];
+      const announcement = announcementSchema.safeParse(row.payload);
+      return announcement.success ? [{ id: String(row.id), announcement: announcement.data }] : [];
     }),
   };
 }

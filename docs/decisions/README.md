@@ -15,3 +15,4 @@ Une fiche courte par choix structurant, écrite avant de l'appliquer.
 | [0009](0009-declaration-from-statement.md) | Déclaration de la semaine depuis le relevé du compte | acceptée           |
 | [0010](0010-statement-captures.md)         | Preuves découpées dans les captures du relevé        | acceptée           |
 | [0011](0011-dot-bracket-leader-prime.md)   | Prime du Patron et du Co-Patron par le barème DOT    | acceptée           |
+| [0012](0012-grouped-promotion.md)          | Montée de grade groupée et annonce unique            | acceptée           |

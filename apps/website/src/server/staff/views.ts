@@ -14,6 +14,7 @@ import {
 import { nameKey } from './parse';
 import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
 import { weekDeclaration } from './declaration-store';
+import { DEFAULT_PROMOTION_MESSAGE, ticketEmoji } from './promotion';
 import { deductibleShare, weekProfit } from './tax';
 import { findGrade, gradeRank, leaderOf, staffWeek, type EmployeeWeek, type WeekLog } from './week';
 
@@ -25,6 +26,23 @@ export async function readStaffRules(db: Database | Transaction): Promise<StaffR
   const row = await db.setting.findUnique({ where: { key: STAFF_RULES_KEY } });
   const parsed = staffRulesSchema.safeParse(row?.value ?? {});
   return parsed.success ? parsed.data : staffRulesSchema.parse({});
+}
+
+/** Message de l'annonce groupée des montées de grade, réglé sur la page Quotas & grades. */
+export const PROMOTION_MESSAGE_KEY = 'promotionMessage';
+
+export async function readPromotionMessage(db: Database | Transaction): Promise<string> {
+  const row = await db.setting.findUnique({ where: { key: PROMOTION_MESSAGE_KEY } });
+  return typeof row?.value === 'string' && row.value.trim() ? row.value : DEFAULT_PROMOTION_MESSAGE;
+}
+
+/** Catégories du serveur de l'entreprise (envoyées par vinbot), dans l'ordre du serveur. */
+async function readGameCategories(db: Database) {
+  const stored = await db.setting.findUnique({ where: { key: 'gameCategories' } });
+  const parsed = gameCategorySchema.array().safeParse(stored?.value ?? []);
+  return (parsed.success ? parsed.data : [])
+    .sort((a, b) => a.position - b.position)
+    .map(({ id, name }) => ({ id, name }));
 }
 
 export async function writeStaffRules(tx: Transaction, rules: StaffRules) {
@@ -242,16 +260,11 @@ export async function staffListPage(db: Database, now = new Date()) {
 /** Page Réglages des grades : règles, rôles du serveur de l'entreprise, grades en jeu connus. */
 export async function gradesPage(db: Database) {
   const rules = await readStaffRules(db);
-  const [{ roles, known }, held, stored] = await Promise.all([
+  const [{ roles, known }, held, categories] = await Promise.all([
     gradeNames(db, rules),
     db.employee.groupBy({ by: ['gameGrade'], where: { active: true }, _count: { _all: true } }),
-    db.setting.findUnique({ where: { key: 'gameCategories' } }),
+    readGameCategories(db),
   ]);
-  // Catégories du serveur de l'entreprise (envoyées par vinbot), dans l'ordre du serveur.
-  const parsed = gameCategorySchema.array().safeParse(stored?.value ?? []);
-  const categories = (parsed.success ? parsed.data : [])
-    .sort((a, b) => a.position - b.position)
-    .map(({ id, name }) => ({ id, name }));
   const counts = held.flatMap((row) =>
     row.gameGrade ? [{ name: row.gameGrade, count: row._count._all }] : [],
   );
@@ -272,27 +285,71 @@ export async function quotasPage(db: Database, requested: string | undefined, no
     where: { kind: 'wine-sale', actorGameId: null, eventAt: { gte: week.start, lt: week.end } },
     _sum: { quantity: true },
   });
-  const failedPromotions = await db.botRequest.findMany({
-    where: { kind: 'promote', error: { not: null }, createdAt: { gte: week.start } },
-    orderBy: { createdAt: 'desc' },
-    take: 10,
-    select: { id: true, createdAt: true, payload: true, error: true },
-  });
+  const [failedPromotions, sentPromotions, categories, promotionText] = await Promise.all([
+    db.botRequest.findMany({
+      where: { kind: 'promote', error: { not: null }, createdAt: { gte: week.start } },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      select: { id: true, createdAt: true, payload: true, error: true },
+    }),
+    // Montées déjà envoyées depuis le début de la semaine (en attente ou faites).
+    db.botRequest.findMany({
+      where: { kind: 'promote', error: null, createdAt: { gte: week.start } },
+      select: { payload: true, doneAt: true },
+    }),
+    readGameCategories(db),
+    readPromotionMessage(db),
+  ]);
+  const sent = new Map<string, 'pending' | 'done'>();
+  for (const request of sentPromotions) {
+    const payload = request.payload as { discordId?: string; toGrade?: string };
+    if (payload.discordId && payload.toGrade) {
+      sent.set(`${payload.discordId}:${payload.toGrade}`, request.doneAt ? 'done' : 'pending');
+    }
+  }
+  const roleName = new Map(roles.map((role) => [role.id, role.name]));
+  const categoryName = new Map(categories.map((category) => [category.id, category.name]));
   return {
     week,
     rules,
     roles,
     grades,
     known,
-    rows: rows.map((row) => ({
-      ...row,
-      // Grade en jeu absent des réglages : affiché tel quel, sans quota ni prime.
-      grade:
-        row.gradeIndex === null
-          ? (gameGrades.get(row.gameId) ?? null)
-          : (grades[row.gradeIndex] ?? null),
-      nextGrade: row.promoteTo === null ? null : (grades[row.promoteTo] ?? null),
-    })),
+    categories,
+    promotionMessage: promotionText,
+    rows: rows.map((row) => {
+      const target = row.promoteTo === null ? null : (rules.grades[row.promoteTo] ?? null);
+      const nextGrade = target?.name ?? null;
+      return {
+        ...row,
+        // Grade en jeu absent des réglages : affiché tel quel, sans quota ni prime.
+        grade:
+          row.gradeIndex === null
+            ? (gameGrades.get(row.gameId) ?? null)
+            : (grades[row.gradeIndex] ?? null),
+        nextGrade,
+        promotion:
+          target && row.promoteTo !== null
+            ? {
+                order: row.promoteTo,
+                roleId: target.roleId,
+                ticketCategoryId: target.ticketCategoryId,
+                emoji: ticketEmoji(
+                  target,
+                  target.roleId ? roleName.get(target.roleId) : null,
+                  target.ticketCategoryId ? categoryName.get(target.ticketCategoryId) : null,
+                ),
+                // Ce qui empêche la montée : compte Discord ou rôle du grade manquant.
+                problem: !row.discordId
+                  ? 'Compte Discord à relier dans Employés'
+                  : !target.roleId
+                    ? `Rôle Discord du grade « ${target.name} » à choisir dans les réglages`
+                    : null,
+                sent: row.discordId ? (sent.get(`${row.discordId}:${target.name}`) ?? null) : null,
+              }
+            : null,
+      };
+    }),
     orphanSales: orphanSales
       .map((row) => ({ name: row.actorName ?? '?', bottles: row._sum.quantity ?? 0 }))
       .sort((a, b) => b.bottles - a.bottles),

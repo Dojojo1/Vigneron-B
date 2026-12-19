@@ -756,3 +756,84 @@ html body:not(.on-entry) #content .dot-brackets tr.dot-current td {
   color: #f3cf8d;
   font-weight: 700;
 }
+
+/* Montée de grade groupée : liste des promus, message et aperçu de l'annonce. */
+#form-dialog.promote-all-dialog {
+  width: min(820px, calc(100vw - 32px));
+  max-width: 820px;
+}
+.promote-all-list {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.promote-all-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 16px;
+}
+.promote-all-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.promote-all-pick input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: #d4a968;
+}
+.promote-all-field label,
+.promote-all-preview-label {
+  display: block;
+  margin: 0 0 8px;
+  color: #e8c68f;
+  font-size: 15px;
+}
+.promote-all-field code {
+  color: #f0d29f;
+}
+.promote-all-message {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  padding: 12px 14px;
+  border: 1px solid #c4af8c40;
+  border-radius: 10px;
+  background: #ffffff08;
+  color: inherit;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+  color-scheme: dark;
+}
+.promote-all-preview-label {
+  margin-top: 16px;
+}
+.promote-all-preview {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0b131699;
+  color: #e9e3d6;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

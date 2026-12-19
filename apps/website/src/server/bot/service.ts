@@ -349,8 +349,8 @@ export async function poll(
 
   const pending = await prisma.botRequest.findMany({
     where: {
-      // Montées de grade et signalements de départ : faits par vinbot, sur le serveur de l'entreprise.
-      kind: { notIn: ['promote', 'staff-notice'] },
+      // Montées de grade, annonces et départs : faits par vinbot, sur le serveur de l'entreprise.
+      kind: { notIn: ['promote', 'staff-notice', 'announce'] },
       doneAt: null,
       attempts: { lt: MAX_ATTEMPTS },
       OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - CLAIM_TIMEOUT_MS) } }],

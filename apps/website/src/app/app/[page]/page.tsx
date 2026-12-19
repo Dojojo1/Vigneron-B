@@ -35,6 +35,7 @@ import {
   staffListPage,
 } from '@/server/staff/views';
 import {
+  promoteAll,
   promoteEmployee,
   saveAccountingSheet,
   setSheetPaid,
@@ -206,6 +207,7 @@ async function content(
         <QuotasPage
           data={await quotasPage(db, one(search.week))}
           promote={promoteEmployee}
+          promoteAll={promoteAll}
           canPromote={session.access.kind === 'owner' || canOpen(session.access, 'promote')}
         />
       );

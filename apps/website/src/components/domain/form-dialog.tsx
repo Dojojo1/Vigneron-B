@@ -11,6 +11,7 @@ import { useShell } from '../shell-context';
 export function FormDialog({
   title,
   raffle = false,
+  className,
   readOnly = false,
   submitLabel,
   eyebrow = 'LE DOMAINE · NOUVELLE OPÉRATION',
@@ -22,6 +23,8 @@ export function FormDialog({
 }: {
   title: string;
   raffle?: boolean;
+  /** Classe en plus sur la fenêtre (largeur…). */
+  className?: string;
   readOnly?: boolean;
   submitLabel?: ReactNode;
   /** Surtitre de la fenêtre. */
@@ -67,7 +70,7 @@ export function FormDialog({
     <dialog
       id="form-dialog"
       ref={dialog}
-      className={raffle ? 'raffle-dialog' : undefined}
+      className={[raffle ? 'raffle-dialog' : '', className ?? ''].join(' ').trim() || undefined}
       aria-labelledby="dialog-title"
       onClose={onClose}
       onClick={(event) => {

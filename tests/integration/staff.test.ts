@@ -61,7 +61,10 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     await prisma.gameLog.deleteMany();
     await prisma.employee.deleteMany();
     await prisma.setting.deleteMany({ where: { key: 'gameLogParser' } });
-    await prisma.botRequest.deleteMany({ where: { kind: { in: ['promote', 'staff-notice'] } } });
+    await prisma.botRequest.deleteMany({
+      where: { kind: { in: ['promote', 'staff-notice', 'announce'] } },
+    });
+    await prisma.setting.deleteMany({ where: { key: 'promotionMessage' } });
     await prisma.setting.deleteMany({ where: { key: { in: ['staffRules', 'gameCategories'] } } });
     await prisma.gameRole.deleteMany();
     await prisma.setting.deleteMany({ where: { key: { startsWith: 'accountingSheet:' } } });
@@ -270,6 +273,120 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     expect(
       (await prisma.botRequest.findUniqueOrThrow({ where: { id: request.id } })).doneAt,
     ).not.toBeNull();
+  });
+
+  it('proposes the promotion with its ticket, then hands vinbot the grouped announcement', async () => {
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        'Modification du grade de Milo Hart: Saisonnier',
+        { ...boss, ...recruit },
+        '2026-12-15T09:01:00+01:00',
+      ),
+      entry(
+        'service',
+        'prise de service (Vigneron)',
+        {
+          playerId: '900102',
+          playerCharacter: 'Milo Hart',
+          playerDiscord: '900000000000000102',
+          jobName: 'Vigneron',
+        },
+        '2026-12-15T09:30:00+01:00',
+      ),
+      entry(
+        'sales',
+        'Vente de 20x Vin pour 200$ par milo HART. 100$ pour la société',
+        {},
+        '2026-12-15T10:00:00+01:00',
+      ),
+    ]);
+    await prisma.setting.createMany({
+      data: [
+        {
+          key: 'staffRules',
+          value: {
+            grades: [
+              {
+                name: 'Chef de Culture',
+                roleId: '900000000000000302',
+                minimum: 0,
+                promoteAt: null,
+                ticketCategoryId: '900000000000000060',
+              },
+              {
+                name: 'Saisonnier',
+                roleId: '900000000000000301',
+                minimum: 0,
+                promoteAt: 10,
+                next: 'Chef de Culture',
+              },
+            ],
+            promotionChannelId: '900000000000000050',
+          },
+        },
+        {
+          key: 'gameCategories',
+          value: [{ id: '900000000000000060', name: '🍷| Chef de Culture', position: 2 }],
+        },
+      ],
+    });
+    const now = new Date('2026-12-19T12:00:00Z');
+    const page = await views.quotasPage(prisma, '2026-12-14', now);
+    const milo = page.rows.find((row) => row.gameId === '900102')!;
+    expect(milo.promotion).toEqual({
+      order: 0,
+      roleId: '900000000000000302',
+      ticketCategoryId: '900000000000000060',
+      emoji: '🍷',
+      problem: null,
+      sent: null,
+    });
+
+    // Montée envoyée (comme le fait l'action) : marquée envoyée, puis l'annonce suit les rôles.
+    await prisma.botRequest.create({
+      data: {
+        kind: 'promote',
+        payload: {
+          discordId: '900000000000000102',
+          removeRoleIds: ['900000000000000301'],
+          addRoleId: '900000000000000302',
+          channelId: null,
+          employeeName: 'Milo Hart',
+          fromGrade: 'Saisonnier',
+          toGrade: 'Chef de Culture',
+          bottles: 20,
+          ticketCategoryId: '900000000000000060',
+          ticketEmoji: '🍷',
+        },
+      },
+    });
+    await prisma.botRequest.create({
+      data: {
+        kind: 'announce',
+        payload: {
+          channelId: '900000000000000050',
+          content: '🍷・Chef de Culture\n<@900000000000000102>',
+          mentionIds: ['900000000000000102'],
+        },
+      },
+    });
+    const again = await views.quotasPage(prisma, '2026-12-14', now);
+    expect(again.rows.find((row) => row.gameId === '900102')!.promotion?.sent).toBe('pending');
+    const work = await sync.gameStaffSync(prisma, {
+      left: [],
+      joined: [],
+      done: [],
+      failed: [],
+      wait: false,
+    });
+    expect(work.promotions[0]?.request).toMatchObject({
+      ticketCategoryId: '900000000000000060',
+      ticketEmoji: '🍷',
+    });
+    expect(work.announcements.map((item) => item.announcement.mentionIds)).toEqual([
+      ['900000000000000102'],
+    ]);
   });
 
   it('answers a waiting vinbot as soon as a promotion is validated', async () => {

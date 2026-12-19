@@ -2,6 +2,12 @@
 
 ## 2026-12-19
 
+- Quotas & grades : bouton **« Tout monter de grade »** (ADR 0012). Une fenêtre liste les promus
+  (cochés par défaut), le message de l'annonce modifiable (`{promotions}` = la liste par grade) et
+  son aperçu. vinbot change les rôles, range chaque ticket perso dans la catégorie du grade, met
+  l'emoji du grade devant son nom, puis poste une seule annonce. Réglages des grades : catégorie et
+  emoji du ticket par grade. Une montée déjà envoyée est marquée « Montée envoyée » ou « Montée
+  faite ».
 - Fiche de compta : la longue note au-dessus du tableau est remplacée par le **numéro de la
   semaine de l'année** (« Semaine 51 »), avec un rappel seulement si la fiche du jeu n'est pas collée.
 - Plus compact : sur la Déclaration, relevé et captures dans un seul cadre d'une ligne (état à

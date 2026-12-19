@@ -16,6 +16,7 @@ import type {
   WeekBounds,
 } from '@/server/staff/views';
 
+import { promotionList, promotionMessage } from '@/server/staff/promotion';
 import { TAX_BRACKETS } from '@/server/staff/tax';
 
 import { useShell } from '../shell-context';
@@ -325,13 +326,126 @@ const STATUS = {
   'new-hire': { label: 'Recrue jeudi ou après', className: 'badge done' },
 } as const;
 
+type QuotaRow = QuotasView['rows'][number];
+
+/**
+ * Montée groupée : les promus cochés (tous ceux prêts par défaut), le message de l'annonce avec
+ * {promotions} à la place de la liste, et l'aperçu tel qu'il partira sur Discord.
+ */
+function PromoteAllDialog({
+  data,
+  rows,
+  promoteAll,
+  onClose,
+}: {
+  data: QuotasView;
+  rows: QuotaRow[];
+  promoteAll: (input: { week: string; gameIds: string[]; message: string }) => Promise<StaffResult>;
+  onClose(): void;
+}) {
+  const submit = useSubmit();
+  const ready = (row: QuotaRow) => !row.promotion?.problem && !row.promotion?.sent;
+  const [picked, setPicked] = useState(() => new Set(rows.filter(ready).map((row) => row.gameId)));
+  const [message, setMessage] = useState(data.promotionMessage);
+  const chosen = rows.filter((row) => picked.has(row.gameId));
+  const preview = promotionMessage(
+    message,
+    promotionList(
+      chosen.map((row) => ({
+        name: row.name,
+        discordId: row.discordId ?? '',
+        order: row.promotion!.order,
+        grade: row.nextGrade ?? '',
+        emoji: row.promotion!.emoji,
+      })),
+      (person) => `@${person.name}`,
+    ),
+  );
+  return (
+    <FormDialog
+      title="Monter de grade"
+      className="promote-all-dialog"
+      eyebrow="LES MONTÉES DE GRADE · TOUT D’UN COUP"
+      submitLabel={`Monter ${chosen.length} personne${chosen.length > 1 ? 's' : ''} et annoncer`}
+      note={
+        data.rules.promotionChannelId
+          ? 'vinbot change les rôles, range chaque ticket perso dans la catégorie du grade, met le bon emoji devant son nom, puis poste l’annonce.'
+          : 'Indique d’abord l’ID du salon d’annonce des grades dans « Réglages des grades ».'
+      }
+      onClose={onClose}
+      onSubmit={() =>
+        chosen.length
+          ? submit(
+              () => promoteAll({ week: data.week.key, gameIds: [...picked], message }),
+              'Montées et annonce envoyées à vinbot.',
+            )
+          : Promise.resolve(false)
+      }
+    >
+      <ul className="promote-all-list">
+        {rows.map((row) => {
+          const blocked = row.promotion?.problem ?? null;
+          const sent = row.promotion?.sent;
+          return (
+            <li key={row.gameId}>
+              <label className="promote-all-pick">
+                <input
+                  type="checkbox"
+                  checked={picked.has(row.gameId)}
+                  disabled={Boolean(blocked || sent)}
+                  onChange={(event) => {
+                    const next = new Set(picked);
+                    if (event.target.checked) next.add(row.gameId);
+                    else next.delete(row.gameId);
+                    setPicked(next);
+                  }}
+                />
+                <span>
+                  <strong>{row.name}</strong> : {row.grade ?? '?'} →{' '}
+                  <strong>
+                    {row.promotion?.emoji ? `${row.promotion.emoji} ` : ''}
+                    {row.nextGrade}
+                  </strong>
+                </span>
+              </label>
+              {sent ? (
+                <span className="badge done">{sent === 'done' ? 'Montée faite' : 'Envoyée'}</span>
+              ) : blocked ? (
+                <span className="badge wait">{blocked}</span>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="promote-all-field">
+        <label htmlFor="promote-all-message">
+          Message de l’annonce : <code>{'{promotions}'}</code> = la liste des promus. Gardé pour la
+          prochaine fois.
+        </label>
+        <textarea
+          id="promote-all-message"
+          className="promote-all-message"
+          rows={10}
+          maxLength={6000}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+        />
+      </div>
+      <p className="promote-all-preview-label">Aperçu sur Discord</p>
+      <pre className="promote-all-preview">{preview}</pre>
+    </FormDialog>
+  );
+}
+
 export function QuotasPage({
   data,
   promote,
+  promoteAll,
   canPromote,
 }: {
   data: QuotasView;
   promote: (input: { week: string; gameId: string }) => Promise<StaffResult>;
+  promoteAll: (input: { week: string; gameIds: string[]; message: string }) => Promise<StaffResult>;
   /** Propriétaire, ou rôle autorisé par la case « Valider les montées de grade » du Conseil. */
   canPromote: boolean;
 }) {
@@ -339,7 +453,8 @@ export function QuotasPage({
   const submit = useSubmit();
   const [busy, setBusy] = useState<string | null>(null);
   const missed = data.rows.filter((row) => row.status !== 'done' && row.status !== 'new-hire');
-  const proposals = data.rows.filter((row) => row.promoteTo !== null);
+  const proposals = data.rows.filter((row) => row.promotion !== null);
+  const [promotingAll, setPromotingAll] = useState(false);
   return (
     <>
       <WeekNav week={data.week} page="quotas" />
@@ -351,8 +466,17 @@ export function QuotasPage({
         </section>
       )}
       <section className="panel journal-panel">
-        <p className="eyebrow">LES MONTÉES DE GRADE</p>
-        <h2>Paliers atteints</h2>
+        <div className="staff-sheet-head">
+          <div>
+            <p className="eyebrow">LES MONTÉES DE GRADE</p>
+            <h2>Paliers atteints</h2>
+          </div>
+          {canPromote && proposals.length ? (
+            <button className="button primary" type="button" onClick={() => setPromotingAll(true)}>
+              Tout monter de grade
+            </button>
+          ) : null}
+        </div>
         {proposals.length ? (
           <ul className="staff-proposals">
             {proposals.map((row) => (
@@ -363,9 +487,13 @@ export function QuotasPage({
                   {' · '}
                   {number.format(row.bottles)} bouteilles
                 </span>
-                {canPromote ? (
+                {row.promotion?.sent ? (
+                  <span className="badge done">
+                    {row.promotion.sent === 'done' ? 'Montée faite' : 'Montée envoyée'}
+                  </span>
+                ) : canPromote ? (
                   <button
-                    className="button primary"
+                    className="button glass"
                     type="button"
                     disabled={!row.discordId || busy === row.gameId}
                     title={row.discordId ? undefined : 'Compte Discord à relier dans Employés'}
@@ -387,6 +515,14 @@ export function QuotasPage({
         ) : (
           <p className="empty">Personne n’a atteint le palier du grade suivant cette semaine.</p>
         )}
+        {promotingAll ? (
+          <PromoteAllDialog
+            data={data}
+            rows={proposals}
+            promoteAll={promoteAll}
+            onClose={() => setPromotingAll(false)}
+          />
+        ) : null}
         {data.failedPromotions.length ? (
           <div className="staff-errors" role="alert">
             {data.failedPromotions.map((item) => (
@@ -471,6 +607,8 @@ const emptyGrade = (name = ''): GradeRow => ({
   perRecruit: 0,
   perBottle: 0,
   salesPercent: 0,
+  ticketCategoryId: null,
+  ticketEmoji: null,
 });
 
 let rowSeed = 0;
@@ -540,6 +678,8 @@ export function GradesPage({
             100,
             Number(text(values.get(`sales-${i}`)).replace(',', '.')) || 0,
           ),
+          ticketCategoryId: text(values.get(`ticketCategory-${i}`)) || null,
+          ticketEmoji: text(values.get(`ticketEmoji-${i}`)).slice(0, 16) || null,
         }))
         .filter((grade) => grade.name),
       promotionChannelId: text(values.get('promotionChannelId')) || null,
@@ -588,7 +728,10 @@ export function GradesPage({
           « Factures » de la fiche du jeu collée en Comptabilité. Entière si le minimum est atteint,{' '}
           <strong>moitié à partir de 85 %</strong>, rien en dessous. <strong>Palier</strong> et{' '}
           <strong>grade suivant</strong> : montée proposée (vide : aucune). Le{' '}
-          <strong>rôle Discord</strong> ne sert qu’aux montées de grade.
+          <strong>rôle Discord</strong>, la <strong>catégorie</strong> et l’
+          <strong>emoji du ticket</strong> servent aux montées de grade : vinbot donne le rôle,
+          range le ticket perso dans la catégorie et met l’emoji devant son nom (« auto » : celui de
+          la catégorie, du rôle ou du grade).
         </p>
         <datalist id="staff-known-grades">
           {[...new Set([...known, ...grades.map((grade) => grade.name)])].map((name) => (
@@ -625,6 +768,28 @@ export function GradesPage({
                     ))}
                   </select>
                 </label>
+                <label className="field">
+                  Catégorie du ticket
+                  <select name={`ticketCategory-${i}`} defaultValue={grade.ticketCategoryId ?? ''}>
+                    <option value="">Le ticket reste en place</option>
+                    {grade.ticketCategoryId &&
+                    !categories.some((c) => c.id === grade.ticketCategoryId) ? (
+                      <option value={grade.ticketCategoryId}>{grade.ticketCategoryId}</option>
+                    ) : null}
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Field
+                  label="Emoji du ticket"
+                  name={`ticketEmoji-${i}`}
+                  maxLength={16}
+                  placeholder="auto"
+                  defaultValue={grade.ticketEmoji ?? ''}
+                />
                 <Field
                   label="Minimum (bout.)"
                   name={`minimum-${i}`}
