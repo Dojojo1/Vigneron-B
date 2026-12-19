@@ -1,6 +1,7 @@
-import type { Prisma, Transaction } from '@heritage/database';
+import type { Transaction } from '@heritage/database';
 
 import { computeProgress, type Cohort } from './progress';
+import { writeSetting } from '../settings-store';
 
 const COHORT_KEY = 'salesProgressCohort';
 
@@ -84,11 +85,6 @@ export async function refreshProgress(tx: Transaction, now: Date): Promise<Progr
     });
     changes.push({ saleId: sale.id, treated, amount, completed: notify ? complete : null });
   }
-  const value = result.cohort as unknown as Prisma.InputJsonObject;
-  await tx.setting.upsert({
-    where: { key: COHORT_KEY },
-    create: { key: COHORT_KEY, value },
-    update: { value },
-  });
+  await writeSetting(tx, COHORT_KEY, result.cohort);
   return changes;
 }

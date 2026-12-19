@@ -11,12 +11,12 @@ import type { Database, Prisma } from '@heritage/database';
 
 import { listen } from '../live';
 import { ANNOUNCE_KIND, PROMOTE_KIND } from './promotion-store';
-import { readStaffRules } from './views';
+import { CATEGORIES_KEY, readStaffRules } from './views';
+import { writeSetting } from '../settings-store';
 
 export const NOTICE_KIND = 'staff-notice';
 /** Demandes faites par vinbot : montées de grade, annonce groupée et signalements de départ. */
 export const VINBOT_KINDS = [PROMOTE_KIND, NOTICE_KIND, ANNOUNCE_KIND];
-export const CATEGORIES_KEY = 'gameCategories';
 
 /** Demande de signalement d'un départ, avec les réglages en cours (rôles, salon de secours). */
 export function noticeRequest(
@@ -146,12 +146,7 @@ async function report(prisma: Database, data: GameStaffRequest, at: Date) {
         }
       }
       if (data.categories) {
-        const value = data.categories as unknown as Prisma.InputJsonArray;
-        await tx.setting.upsert({
-          where: { key: CATEGORIES_KEY },
-          create: { key: CATEGORIES_KEY, value },
-          update: { value },
-        });
+        await writeSetting(tx, CATEGORIES_KEY, data.categories);
       }
       if (data.members) {
         // Compte jamais vérifié et absent du serveur : la personne joue avec un autre compte Discord

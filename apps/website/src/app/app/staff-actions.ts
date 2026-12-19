@@ -6,6 +6,7 @@ import type { Prisma } from '@heritage/database';
 import { canOpen } from '@/server/access';
 import { audit } from '@/server/audit';
 import { announce } from '@/server/live';
+import { text } from '@/server/input';
 import { requireDatabase, requireMember } from '@/server/session';
 import {
   cancelPromotion as cancel,
@@ -22,14 +23,13 @@ import {
   weekBounds,
   writeStaffRules,
 } from '@/server/staff/views';
+import { writeSetting } from '@/server/settings-store';
 
 /** Actions des pages Employés, Quotas & grades et Comptabilité (ADR 0008). */
 
 export type StaffResult = { ok: true } | { ok: false; error: string };
 
 const OWNER_ONLY = 'Cet accès est réservé à l’administrateur suprême.';
-const text = (value: unknown, max: number) =>
-  typeof value === 'string' ? value.trim().slice(0, max) : '';
 
 export interface EmployeeInput {
   gameId: string;
@@ -204,8 +204,7 @@ export async function saveAccountingSheet(input: {
   const key = sheetKey(week.key);
   await db.$transaction(async (tx) => {
     if (rows.length) {
-      const value = { rows } as unknown as Prisma.InputJsonObject;
-      await tx.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+      await writeSetting(tx, key, { rows });
     } else {
       await tx.setting.deleteMany({ where: { key } });
     }
@@ -238,8 +237,7 @@ export async function setSheetPaid(input: {
     const kept = new Set(await readSheetPaid(tx, week.key));
     if (input.paid) kept.add(lineKey);
     else kept.delete(lineKey);
-    const value = { keys: [...kept].slice(0, 500) } as unknown as Prisma.InputJsonObject;
-    await tx.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+    await writeSetting(tx, key, { keys: [...kept].slice(0, 500) });
     await audit(tx, {
       actorId: member.id,
       kind: 'accounting_paid',

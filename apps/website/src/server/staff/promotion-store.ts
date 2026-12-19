@@ -11,6 +11,7 @@ import type { Database, Prisma, Transaction } from '@heritage/database';
 import { audit } from '../audit';
 import { DEFAULT_PROMOTION_MESSAGE, promotionList, promotionMessage } from './promotion';
 import type { QuotasView } from './views';
+import { writeSetting } from '../settings-store';
 
 // Montées de grade (ADR 0008, 0012) : demandes à vinbot, annonce groupée et annulation.
 
@@ -221,11 +222,7 @@ export function queuePromotions(
         data: { kind: ANNOUNCE_KIND, payload: payload(announcement.data) },
       });
       if (template.trim()) {
-        await tx.setting.upsert({
-          where: { key: PROMOTION_MESSAGE_KEY },
-          create: { key: PROMOTION_MESSAGE_KEY, value: template },
-          update: { value: template },
-        });
+        await writeSetting(tx, PROMOTION_MESSAGE_KEY, template);
       }
       await audit(tx, {
         actorId,

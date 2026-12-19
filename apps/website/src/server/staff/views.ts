@@ -1,6 +1,6 @@
 import 'server-only';
 import { gameCategorySchema, staffRulesSchema, type StaffRules } from '@heritage/contracts';
-import type { Database, Prisma, Transaction } from '@heritage/database';
+import type { Database, Transaction } from '@heritage/database';
 
 import {
   addDays,
@@ -24,33 +24,26 @@ import {
 } from './promotion-store';
 import { deductibleShare, weekProfit } from './tax';
 import { findGrade, gradeRank, leaderOf, staffWeek, type EmployeeWeek, type WeekLog } from './week';
+import { readSetting, writeSetting } from '../settings-store';
 
 /** Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). */
 
 export const STAFF_RULES_KEY = 'staffRules';
+/** Catégories du serveur de l'entreprise, envoyées par vinbot. */
+export const CATEGORIES_KEY = 'gameCategories';
 
-export async function readStaffRules(db: Database | Transaction): Promise<StaffRules> {
-  const row = await db.setting.findUnique({ where: { key: STAFF_RULES_KEY } });
-  const parsed = staffRulesSchema.safeParse(row?.value ?? {});
-  return parsed.success ? parsed.data : staffRulesSchema.parse({});
+export function readStaffRules(db: Database | Transaction): Promise<StaffRules> {
+  return readSetting(db, STAFF_RULES_KEY, staffRulesSchema, () => staffRulesSchema.parse({}));
 }
 
 /** Catégories du serveur de l'entreprise (envoyées par vinbot), dans l'ordre du serveur. */
 async function readGameCategories(db: Database) {
-  const stored = await db.setting.findUnique({ where: { key: 'gameCategories' } });
-  const parsed = gameCategorySchema.array().safeParse(stored?.value ?? []);
-  return (parsed.success ? parsed.data : [])
-    .sort((a, b) => a.position - b.position)
-    .map(({ id, name }) => ({ id, name }));
+  const categories = await readSetting(db, CATEGORIES_KEY, gameCategorySchema.array(), () => []);
+  return categories.sort((a, b) => a.position - b.position).map(({ id, name }) => ({ id, name }));
 }
 
 export async function writeStaffRules(tx: Transaction, rules: StaffRules) {
-  const value = staffRulesSchema.parse(rules) as unknown as Prisma.InputJsonObject;
-  await tx.setting.upsert({
-    where: { key: STAFF_RULES_KEY },
-    create: { key: STAFF_RULES_KEY, value },
-    update: { value },
-  });
+  await writeSetting(tx, STAFF_RULES_KEY, staffRulesSchema.parse(rules));
 }
 
 /** Lignes de la fiche de compta cochées « Versé » pour une semaine (repères `SheetLine.key`). */

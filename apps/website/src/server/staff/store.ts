@@ -12,6 +12,7 @@ import {
 import { announce } from '../live';
 import { noticeRequest } from './game-sync';
 import { readStaffRules } from './views';
+import { writeSetting } from '../settings-store';
 
 /** Un départ plus ancien (historique rattrapé après coup) n'est pas signalé dans le ticket. */
 const NOTICE_MAX_AGE_MS = 48 * 3_600_000;
@@ -188,11 +189,7 @@ async function reparseIfNeeded(tx: Transaction) {
   changed.sort((a, b) => a.at.getTime() - b.at.getTime());
   for (const { parsed, at } of changed) await applyToEmployees(tx, parsed, at, false);
   await rebuildIdentityAndGrades(tx);
-  await tx.setting.upsert({
-    where: { key: PARSER_KEY },
-    create: { key: PARSER_KEY, value: GAME_LOG_PARSER_VERSION },
-    update: { value: GAME_LOG_PARSER_VERSION },
-  });
+  await writeSetting(tx, PARSER_KEY, GAME_LOG_PARSER_VERSION);
 }
 
 /**

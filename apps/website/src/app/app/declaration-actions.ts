@@ -2,6 +2,7 @@
 
 import { audit } from '@/server/audit';
 import { announce } from '@/server/live';
+import { text } from '@/server/input';
 import { requireDatabase, requireMember } from '@/server/session';
 import {
   readCategoryMemory,
@@ -24,9 +25,6 @@ import { weekBounds } from '@/server/staff/views';
 import type { StaffResult } from './staff-actions';
 
 /** Actions de la page Déclaration (ADR 0009). */
-
-const text = (value: unknown, max: number) =>
-  typeof value === 'string' ? value.trim().slice(0, max) : '';
 
 function readWeek(value: unknown) {
   const asked = text(value, 10);

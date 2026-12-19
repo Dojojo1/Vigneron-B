@@ -1,5 +1,17 @@
 # Historique
 
+## 2026-12-20
+
+- Revue stricte du code du site et du bot, sans aucun changement visible :
+  - lecture et écriture des réglages réunies dans `server/settings-store.ts` (`readSetting`,
+    `writeSetting`) au lieu d'être recopiées dans une quinzaine de fichiers ;
+  - page Comptabilité dans son propre fichier (`accounting-page.tsx`) : `staff-pages.tsx` passe de
+    1 394 à 740 lignes ;
+  - formats de date, d'heure et d'argent en double supprimés (un seul endroit chacun) ;
+  - nettoyage des textes reçus des formulaires partagé (`server/input.ts`) ;
+  - bot : alias inutilisé retiré, le prix de la tombola passe par la même lecture des montants que
+    les ventes.
+
 ## 2026-12-19
 
 - Montées de grade restructurées après une revue stricte, sans changement visible :

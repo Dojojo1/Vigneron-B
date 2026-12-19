@@ -2,6 +2,7 @@ import type { Database, Prisma } from '@heritage/database';
 
 import { backupFiles, readSnapshot } from './backup';
 import { BackupError, pushBackup, readBackupConfig, type BackupConfig } from './backup-github';
+import { writeSetting } from './settings-store';
 
 /**
  * Sauvegarde vers GitHub (ADR 0007) : chaque jour vers 7 h (Paris), ou à la demande dans le
@@ -21,7 +22,7 @@ export interface BackupStatus {
 
 async function remember(prisma: Database, key: string, value: Prisma.InputJsonValue | null) {
   if (value === null) await prisma.setting.deleteMany({ where: { key } });
-  else await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  else await writeSetting(prisma, key, value);
 }
 
 export async function backupStatus(prisma: Database): Promise<BackupStatus> {

@@ -6,6 +6,7 @@ import { audit } from '@/server/audit';
 import { announce } from '@/server/live';
 import { PAGES } from '@/server/pages';
 import { requireDatabase, requireMember } from '@/server/session';
+import { writeSetting } from '@/server/settings-store';
 
 /** Ordre du menu, choisi par le propriétaire et visible par tout le domaine. */
 export async function saveNavigationOrder(
@@ -26,11 +27,7 @@ export async function saveNavigationOrder(
     const previous = await tx.setting.findUnique({ where: { key: 'navigationOrder' } });
     const before = Array.isArray(previous?.value) ? (previous.value as string[]) : [];
     const value = order as Prisma.InputJsonArray;
-    await tx.setting.upsert({
-      where: { key: 'navigationOrder' },
-      create: { key: 'navigationOrder', value },
-      update: { value },
-    });
+    await writeSetting(tx, 'navigationOrder', value);
     if (JSON.stringify(before) !== JSON.stringify(order)) {
       await audit(tx, {
         actorId: member.id,

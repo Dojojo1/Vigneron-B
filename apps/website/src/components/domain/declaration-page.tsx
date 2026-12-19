@@ -14,21 +14,11 @@ import {
 
 import { useShell } from '../shell-context';
 import { FormDialog } from './form-dialog';
-import { SourceLink, useSubmit, WeekNav } from './staff-common';
+import { clock, money, SourceLink, useSubmit, WeekNav } from './staff-common';
 import { useStatementCaptures, type Proof } from './statement-captures';
 import { useTabs } from './tabs';
 
 /** Page Déclaration (ADR 0009) : relevé du compte collé, rangé, vérifié et prêt à coller. */
-
-const number = new Intl.NumberFormat('fr-FR');
-const money = (value: number) => `${number.format(value)} $`;
-const clock = new Intl.DateTimeFormat('fr-BE', {
-  day: '2-digit',
-  month: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Brussels',
-});
 
 type Line = DeclarationView['lines'][number];
 type DeclarationTab = StatementTab | 'check';

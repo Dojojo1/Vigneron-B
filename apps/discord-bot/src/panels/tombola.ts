@@ -11,7 +11,7 @@ import {
 } from 'discord.js';
 
 import { button, modal, privately, row, runAction, type PanelContext } from './context.js';
-import { addDays, currentMonday, isoWeekNumber, money, shortDay } from './format.js';
+import { addDays, currentMonday, isoWeekNumber, money, parseMoney, shortDay } from './format.js';
 
 type Vehicle = TombolaView['vehicles'][number];
 const icon = (vehicle: Pick<Vehicle, 'type'>) => (vehicle.type === 'moto' ? '🏍️' : '🚗');
@@ -309,12 +309,7 @@ export async function handleTombolaModal(ctx: PanelContext, interaction: ModalSu
   else await interaction.editReply(`❌ ${result.error}`);
 }
 
-function parsePrice(raw: string) {
-  const value = raw.replace(/[\s.,]/g, '');
-  if (!value) return null;
-  if (!/^\d{1,15}$/.test(value)) throw new Error('Prix invalide.');
-  return Number(value);
-}
+const parsePrice = (raw: string) => parseMoney(raw, null, 'Prix invalide.');
 
 // --- Préparation d'une nouvelle fiche, dans un message privé ------------------------------------
 

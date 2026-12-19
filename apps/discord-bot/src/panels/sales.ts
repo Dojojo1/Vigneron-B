@@ -490,6 +490,3 @@ export async function handleSaleModal(ctx: PanelContext, interaction: ModalSubmi
       );
   }
 }
-
-/** Fiche du dossier à publier : `cancelledBy` vient de la demande qui l'a annulé. */
-export const renderSale = saleMessage;

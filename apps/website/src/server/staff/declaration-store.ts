@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Database, Prisma, Transaction } from '@heritage/database';
+import type { Database, Transaction } from '@heritage/database';
 import { z } from 'zod';
 
 import { brusselsDay, isoDay } from '../domain/time';
@@ -10,6 +10,7 @@ import {
   type StatementLog,
   type StatementRow,
 } from './statement';
+import { readSetting, writeSetting } from '../settings-store';
 
 /** Déclaration enregistrée (ADR 0009) : lue par la page Déclaration et par la Comptabilité. */
 
@@ -37,27 +38,15 @@ export async function writeDeclaration(tx: Transaction, week: string, value: Sto
     await tx.setting.deleteMany({ where: { key } });
     return;
   }
-  const json = value as unknown as Prisma.InputJsonObject;
-  await tx.setting.upsert({
-    where: { key },
-    create: { key, value: json },
-    update: { value: json },
-  });
+  await writeSetting(tx, key, value);
 }
 
-export async function readCategoryMemory(db: Database | Transaction) {
-  const row = await db.setting.findUnique({ where: { key: CATEGORY_MEMORY_KEY } });
-  const parsed = z.record(z.string(), z.string()).safeParse(row?.value ?? {});
-  return parsed.success ? parsed.data : {};
+export function readCategoryMemory(db: Database | Transaction) {
+  return readSetting(db, CATEGORY_MEMORY_KEY, z.record(z.string(), z.string()), () => ({}));
 }
 
 export async function writeCategoryMemory(tx: Transaction, memory: Record<string, string>) {
-  const value = memory as unknown as Prisma.InputJsonObject;
-  await tx.setting.upsert({
-    where: { key: CATEGORY_MEMORY_KEY },
-    create: { key: CATEGORY_MEMORY_KEY, value },
-    update: { value },
-  });
+  await writeSetting(tx, CATEGORY_MEMORY_KEY, memory);
 }
 
 const DAY_MS = 86_400_000;

@@ -4,9 +4,10 @@ import {
   type BotConfig,
   type SaleChoices,
 } from '@heritage/contracts';
-import type { Database, Prisma, Transaction } from '@heritage/database';
+import type { Database, Transaction } from '@heritage/database';
 
 import { RULES } from './rules';
+import { readSetting, writeSetting } from '../settings-store';
 
 /**
  * Réglages rangés dans `Setting` : liste des personnes et groupes des menus Sales (commune au site
@@ -22,25 +23,16 @@ export const DEFAULT_SALE_CHOICES: SaleChoices = {
   groups: [...RULES.groups],
 };
 
-export async function readSaleChoices(db: Database | Transaction): Promise<SaleChoices> {
-  const row = await db.setting.findUnique({ where: { key: SALE_CHOICES_KEY } });
-  const parsed = saleChoicesSchema.safeParse(row?.value);
-  return parsed.success ? parsed.data : DEFAULT_SALE_CHOICES;
+export function readSaleChoices(db: Database | Transaction): Promise<SaleChoices> {
+  return readSetting(db, SALE_CHOICES_KEY, saleChoicesSchema, () => DEFAULT_SALE_CHOICES);
 }
 
 export async function writeSaleChoices(tx: Transaction, choices: SaleChoices) {
-  const value = saleChoicesSchema.parse(choices) as unknown as Prisma.InputJsonObject;
-  await tx.setting.upsert({
-    where: { key: SALE_CHOICES_KEY },
-    create: { key: SALE_CHOICES_KEY, value },
-    update: { value },
-  });
+  await writeSetting(tx, SALE_CHOICES_KEY, saleChoicesSchema.parse(choices));
 }
 
-export async function readBotConfig(db: Database | Transaction): Promise<BotConfig> {
-  const row = await db.setting.findUnique({ where: { key: BOT_CONFIG_KEY } });
-  const parsed = botConfigSchema.safeParse(row?.value ?? {});
-  return parsed.success ? parsed.data : botConfigSchema.parse({});
+export function readBotConfig(db: Database | Transaction): Promise<BotConfig> {
+  return readSetting(db, BOT_CONFIG_KEY, botConfigSchema, () => botConfigSchema.parse({}));
 }
 
 /** Numéro en jeu d'une personne de la liste, par son libellé. */

@@ -14,6 +14,7 @@ import {
   parseFrenchDay,
   parseIsoDay,
 } from './time';
+import { writeSetting } from '../settings-store';
 
 /**
  * Opérations métier du site actuel (`backend/domain.py`, `mutate`), appliquées dans une transaction.
@@ -359,11 +360,7 @@ async function applyMachine(
   }
   if (action === 'reset-counter') {
     noTarget(id);
-    await tx.setting.upsert({
-      where: { key: MACHINE_COUNTER_KEY },
-      create: { key: MACHINE_COUNTER_KEY, value: now.getTime() },
-      update: { value: now.getTime() },
-    });
+    await writeSetting(tx, MACHINE_COUNTER_KEY, now.getTime());
     return { changed: true, record: null, before: null, after: { since: now.toISOString() } };
   }
 

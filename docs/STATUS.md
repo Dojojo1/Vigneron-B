@@ -111,10 +111,12 @@ Fait le 2026-12-19 (suite) :
 - **Tour visuel** (en cours) : menu de gauche qui défile sur petit écran, Conseil des Accès et petits
   textes agrandis, noms triés naturellement. Pages vues dans un navigateur sur de fausses données.
 
-## Dernières vérifications (2026-12-19)
+## Dernières vérifications (2026-12-20)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 156 tests réussis. Les règles
+- 2026-12-20 : les 6 pages du personnel (Employés, Comptabilité, Grades, Recrutements, Déclaration,
+  Quotas) s'ouvrent en local sans erreur après la revue du code.
+- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 168 tests réussis. Les règles
   métier ont leurs tests : primes (grade, bouteilles, recrutements, part des factures, moitié à
   85 %), démission à 0 %, montées de grade, fiche de compta et « Tout copier », comptes Discord
   choisis à la main, employé supprimé, réembauche, départs signalés, historique rattrapé, découpage

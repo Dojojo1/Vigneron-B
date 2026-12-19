@@ -7,6 +7,7 @@ import type { StaffResult } from '@/app/app/staff-actions';
 import type { WeekBounds } from '@/server/staff/views';
 
 import { useShell } from '../shell-context';
+import { frenchDay } from './format';
 
 /** Outils communs des pages du personnel : formats, navigation de semaine, envoi, badges. */
 
@@ -29,7 +30,6 @@ export const hours = (ms: number) => {
   const minutes = Math.round(ms / 60_000);
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
 };
-export const frenchWeek = (key: string) => key.split('-').reverse().join('/');
 
 export function WeekNav({
   week,
@@ -48,7 +48,7 @@ export function WeekNav({
         ← Semaine précédente
       </Link>
       <p>
-        Semaine du <strong>{frenchWeek(week.key)}</strong>
+        Semaine du <strong>{frenchDay(week.key)}</strong>
       </p>
       {week.next ? (
         <Link className="button glass" href={`/app/${page}?week=${week.next}${extra}`}>

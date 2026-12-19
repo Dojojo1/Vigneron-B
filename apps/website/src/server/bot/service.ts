@@ -22,6 +22,7 @@ import { readBotConfig, readSaleChoices } from '../domain/settings';
 import { runDomainAction } from '../domain/run';
 import { brusselsDay, brusselsInstant, frenchDay, isoDay, mondayOf } from '../domain/time';
 import { VINBOT_KINDS } from '../staff/game-sync';
+import { writeSetting } from '../settings-store';
 
 /**
  * Ce que le site fait pour le bot (ADR 0005) : le bot affiche et relaie, le site décide. Aucune
@@ -287,11 +288,9 @@ export async function linkMessage(prisma: Database, link: BotLinkRequest, now = 
       return count > 0;
     }
     case 'machine-ranking': {
-      const value = { weekStart: link.weekStart, messageId: link.messageId };
-      await prisma.setting.upsert({
-        where: { key: RANKING_MESSAGE_KEY },
-        create: { key: RANKING_MESSAGE_KEY, value },
-        update: { value },
+      await writeSetting(prisma, RANKING_MESSAGE_KEY, {
+        weekStart: link.weekStart,
+        messageId: link.messageId,
       });
       return true;
     }
@@ -339,11 +338,7 @@ export async function poll(
         data: { claimedAt: null, error: failure.error },
       });
     }
-    await tx.setting.upsert({
-      where: { key: LAST_SEEN_KEY },
-      create: { key: LAST_SEEN_KEY, value: now.getTime() },
-      update: { value: now.getTime() },
-    });
+    await writeSetting(tx, LAST_SEEN_KEY, now.getTime());
   });
 
   await weeklySalesReset(prisma, now);
@@ -388,11 +383,7 @@ export async function weeklySalesReset(prisma: Database, now = new Date()) {
   const monday = isoDay(mondayOf(brusselsDay(now)));
   const done = await prisma.setting.findUnique({ where: { key: AUTO_RESET_KEY } });
   if (done?.value === monday) return;
-  const claimed = await prisma.setting.upsert({
-    where: { key: AUTO_RESET_KEY },
-    create: { key: AUTO_RESET_KEY, value: monday },
-    update: { value: monday },
-  });
+  const claimed = await writeSetting(prisma, AUTO_RESET_KEY, monday);
   if (!done || claimed.value !== monday) return;
   const open = await prisma.sale.count({ where: { archive: null } });
   if (!open) return;
@@ -433,11 +424,7 @@ export async function storeCoffreLogs(
     const current = await tx.setting.findUnique({ where: { key: COFFRE_CURSOR_KEY } });
     const previous = typeof current?.value === 'string' ? BigInt(current.value) : 0n;
     if (BigInt(request.cursor) > previous) {
-      await tx.setting.upsert({
-        where: { key: COFFRE_CURSOR_KEY },
-        create: { key: COFFRE_CURSOR_KEY, value: request.cursor },
-        update: { value: request.cursor },
-      });
+      await writeSetting(tx, COFFRE_CURSOR_KEY, request.cursor);
     }
   });
 }

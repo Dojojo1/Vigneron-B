@@ -69,10 +69,17 @@ export function currentMonday(now = new Date()) {
   return addDays(today, -((date.getUTCDay() + 6) % 7));
 }
 
-/** Montant saisi : vide → `fallback`, sinon entier positif (« 5 000 000 », « 5.000.000 »). */
-export function parseMoney(raw: string, fallback: number | null = null): number | null {
-  const value = raw.trim().replace(/[\s.,]/g, '');
+/**
+ * Montant saisi : vide → `fallback`, sinon entier positif (« 5 000 000 », « 5.000.000 ») ;
+ * autre chose : erreur `invalid`.
+ */
+export function parseMoney(
+  raw: string,
+  fallback: number | null = null,
+  invalid = 'La somme doit être un nombre supérieur à 0.',
+): number | null {
+  const value = raw.replace(/[\s.,]/g, '');
   if (!value) return fallback;
-  if (!/^\d{1,15}$/.test(value)) throw new Error('La somme doit être un nombre supérieur à 0.');
+  if (!/^\d{1,15}$/.test(value)) throw new Error(invalid);
   return Number(value);
 }
