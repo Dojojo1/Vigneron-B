@@ -93,6 +93,10 @@ export interface SheetLine extends SheetRow {
   total: number;
   /** Salaire fixe du grade (Réglages des grades) ; la part employé du jeu n'en est pas un. */
   salary: number;
+  /** À verser : salaire fixe + prime (correction comprise). */
+  pay: number;
+  /** Repère stable de la ligne pour la case « Versé » : ID en jeu, sinon le nom. */
+  key: string;
   /** Employé absent de la fiche, ajouté par le site avec des zéros. */
   added: boolean;
 }
@@ -136,6 +140,8 @@ export function mergeSheet(
       total: match?.bonus.total ?? 0,
       // Le grade de la fiche du jeu, celui affiché et copié ; vide : parti, pas de salaire.
       salary: row.rank ? salaryOf(row.rank) : 0,
+      pay: 0,
+      key: '',
       added: false,
     };
   });
@@ -151,8 +157,14 @@ export function mergeSheet(
       adjustment: row.bonus.adjustment,
       total: row.bonus.total,
       salary: salaryOf(row.grade),
+      pay: 0,
+      key: '',
       added: true,
     });
+  }
+  for (const line of lines) {
+    line.pay = line.salary + line.total;
+    line.key = line.gameId ?? `name:${nameKey(line.name)}`;
   }
   if (!rankOf) return lines;
   const ranks = lines.map((line) => rankOf(line.rank || null));

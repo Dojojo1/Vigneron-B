@@ -960,6 +960,7 @@ export function AccountingPage({
   data,
   adjust,
   saveSheet,
+  setPaid,
 }: {
   data: AccountingView;
   adjust: (input: {
@@ -969,9 +970,43 @@ export function AccountingPage({
     note: string;
   }) => Promise<StaffResult>;
   saveSheet: (input: { week: string; text: string }) => Promise<StaffResult>;
+  setPaid: (input: { week: string; key: string; paid: boolean }) => Promise<StaffResult>;
 }) {
   const submit = useSubmit();
   const { toast } = useShell();
+  // Cases « Versé » : cochées tout de suite, enregistrées ensuite ; un refus les remet comme avant.
+  const [paid, setPaidKeys] = useState(() => new Set(data.sheet.paid));
+  const [seenPaid, setSeenPaid] = useState(data.sheet.paid);
+  if (seenPaid !== data.sheet.paid) {
+    // Nouvelles données du serveur (autre onglet, autre PC) : elles font foi.
+    setSeenPaid(data.sheet.paid);
+    setPaidKeys(new Set(data.sheet.paid));
+  }
+  const togglePaid = async (key: string, value: boolean) => {
+    const before = new Set(paid);
+    const next = new Set(paid);
+    if (value) next.add(key);
+    else next.delete(key);
+    setPaidKeys(next);
+    const result = await setPaid({ week: data.week.key, key, paid: value }).catch(() => null);
+    if (!result?.ok) {
+      setPaidKeys(before);
+      toast(result && !result.ok ? result.error : 'Case « Versé » non enregistrée.');
+    }
+  };
+  const copyValue = async (value: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast(done);
+    } catch {
+      toast('Copie refusée par le navigateur.');
+    }
+  };
+  const toPay = data.sheet.lines.filter((line) => line.pay > 0);
+  const paidCount = toPay.filter((line) => paid.has(line.key)).length;
+  const leftToPay = toPay
+    .filter((line) => !paid.has(line.key))
+    .reduce((sum, line) => sum + line.pay, 0);
   const [editing, setEditing] = useState<AccountingView['bonuses'][number] | null>(null);
   const [pasting, setPasting] = useState(false);
   const counts: Record<AccountingTab, number> = {
@@ -1049,10 +1084,18 @@ export function AccountingPage({
             « Tout copier » donne une ligne par employé, dans l’ordre de ton tableau de paie :
             Salarié, Grade, Facture, Run, Vente, Salaires quart d’heures, CA total (vide), Salaire
             (salaire fixe du grade, réglé dans Réglages des grades), Prime (correction comprise),
-            Total salaire (vide). La part employé (argent reçu en poche dans le jeu) reste ici pour
-            mémoire mais ne part pas dans le tableau. Pas de titres ni de total : colle sous la
-            ligne des titres. Les employés absents de la fiche sont ajoutés à la fin.
+            Total salaire (vide). « À verser » = salaire + prime : clique sur un nom ou sur un
+            montant pour le copier, puis coche « Versé » une fois payé. La part employé (argent reçu
+            en poche dans le jeu) reste ici pour mémoire mais ne part pas dans le tableau. Pas de
+            titres ni de total : colle sous la ligne des titres. Les employés absents de la fiche
+            sont ajoutés à la fin.
           </p>
+          {toPay.length ? (
+            <p className="staff-sheet-progress" role="status">
+              {paidCount} sur {toPay.length} versé{paidCount > 1 ? 's' : ''}
+              {leftToPay ? ` · reste ${money(leftToPay)} à verser` : ' · tout est versé'}
+            </p>
+          ) : null}
           {data.sheet.lines.length ? (
             <div className="table-wrap">
               <table className="history-table staff-sheet">
@@ -1073,9 +1116,19 @@ export function AccountingPage({
                 </thead>
                 <tbody>
                   {data.sheet.lines.map((line, index) => (
-                    <tr key={`${line.gameId ?? line.name}-${index}`}>
+                    <tr
+                      key={`${line.gameId ?? line.name}-${index}`}
+                      className={paid.has(line.key) ? 'staff-sheet-paid' : undefined}
+                    >
                       <td>
-                        <span className="staff-sheet-name">{line.name}</span>
+                        <button
+                          className="staff-sheet-name staff-sheet-copy"
+                          type="button"
+                          title="Copier le nom"
+                          onClick={() => void copyValue(line.name, `Nom copié : ${line.name}`)}
+                        >
+                          {line.name}
+                        </button>
                         <span className="staff-sheet-rank">{line.rank || '—'}</span>
                         {line.added ? <span className="badge wait">absent de la fiche</span> : null}
                       </td>
@@ -1106,10 +1159,29 @@ export function AccountingPage({
                       </td>
                       <td
                         className={
-                          line.total ? 'num staff-sheet-total' : 'num staff-sheet-total zero'
+                          line.pay ? 'num staff-sheet-total' : 'num staff-sheet-total zero'
                         }
                       >
-                        <strong>{money(line.total)}</strong>
+                        <button
+                          className="staff-sheet-copy"
+                          type="button"
+                          title="Copier le montant"
+                          onClick={() =>
+                            void copyValue(String(line.pay), `Montant copié : ${money(line.pay)}`)
+                          }
+                        >
+                          <strong>{money(line.pay)}</strong>
+                        </button>
+                        {line.pay ? (
+                          <label className="staff-sheet-check">
+                            <input
+                              type="checkbox"
+                              checked={paid.has(line.key)}
+                              onChange={(event) => void togglePaid(line.key, event.target.checked)}
+                            />
+                            Versé
+                          </label>
+                        ) : null}
                       </td>
                     </tr>
                   ))}

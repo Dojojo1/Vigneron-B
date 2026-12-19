@@ -33,6 +33,15 @@ export async function writeStaffRules(tx: Transaction, rules: StaffRules) {
   });
 }
 
+/** Lignes de la fiche de compta cochées « Versé » pour une semaine (repères `SheetLine.key`). */
+export const paidKey = (week: string) => `accountingPaid:${week}`;
+
+export async function readSheetPaid(db: Database | Transaction, week: string) {
+  const row = await db.setting.findUnique({ where: { key: paidKey(week) } });
+  const keys = (row?.value as { keys?: unknown } | undefined)?.keys;
+  return Array.isArray(keys) ? keys.filter((key): key is string => typeof key === 'string') : [];
+}
+
 /** Fiche de compta du jeu collée pour une semaine (lignes lues, sans les heures). */
 export const sheetKey = (week: string) => `accountingSheet:${week}`;
 
@@ -410,6 +419,7 @@ export async function accountingPage(
       savedAt: stored.savedAt?.getTime() ?? null,
       lines: sheetLines,
       text: sheetText(sheetLines),
+      paid: await readSheetPaid(db, week.key),
     },
     salaries: salaries.map((log) => ({
       id: log.sourceId,

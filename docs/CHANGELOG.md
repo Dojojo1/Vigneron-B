@@ -2,6 +2,11 @@
 
 ## 2026-12-19
 
+- Comptabilité, fiche de compta : **« À verser » = salaire + prime**. Pour les versements faits à la
+  main dans le jeu : un clic sur un nom le copie, un clic sur le montant le copie (chiffres seuls),
+  case « Versé » par ligne, gardée sur le site (après F5 et sur un autre PC), ligne payée grisée,
+  et un compteur « 3 sur 13 versés · reste … à verser ». Essayé dans un navigateur sur de fausses
+  données.
 - Comptabilité : **salaire fixe par grade** (nouvelle case « Salaire fixe » dans Réglages des
   grades) et colonne « Salaire » avant la prime. « Tout copier » donne ce salaire dans la colonne
   Salaire du tableau de paie, et plus la « Part employé » (argent reçu en poche dans le jeu, gardée à

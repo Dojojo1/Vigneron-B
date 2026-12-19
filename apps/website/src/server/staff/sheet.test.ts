@@ -83,6 +83,13 @@ describe('accounting sheet', () => {
     expect(text[3]).toBe('Absent Fiche\tSaisonnier\t0\t0\t0\t0\t\t25000\t0\t');
     // Parti pendant la semaine (rang vide) : pas de salaire.
     expect(lines[2]!.salary).toBe(0);
+    // À verser = salaire fixe + prime (correction comprise) ; repère : ID en jeu, sinon le nom.
+    expect(lines.map((line) => [line.pay, line.key])).toEqual([
+      [0, 'name:nora vale'],
+      [34500, '1'],
+      [0, 'name:ancien gars'],
+      [25000, '2'],
+    ]);
   });
 });
 

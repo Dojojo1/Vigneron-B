@@ -37,7 +37,9 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   calculées par ce tableau restent vides). « Salaire » = salaire fixe du grade, réglé dans Réglages
   des grades (2026-12-19) : la « Part employé » de la fiche est l'argent reçu en poche dans le jeu,
   affichée pour mémoire mais jamais copiée. Le grade retenu est celui de la fiche ; rang vide
-  (parti) : pas de salaire. Les
+  (parti) : pas de salaire. « À verser » = salaire + prime. Les versements se font à la main dans
+  le jeu : un clic copie le nom ou le montant, une case « Versé » par ligne est gardée sur le site
+  (réglage `accountingPaid:<semaine>`, repère : ID en jeu, sinon le nom). Les
   salaires automatiques du jeu (au quart d'heure de service) viennent de cette fiche : les logs ne
   les donnent pas.
 - **Toujours le plus récent** : nom, compte Discord et grade viennent du log le plus récent (dates

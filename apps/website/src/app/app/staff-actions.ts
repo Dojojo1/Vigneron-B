@@ -11,6 +11,8 @@ import { parseAccountingSheet } from '@/server/staff/sheet';
 import {
   quotasPage,
   readStaffRules,
+  paidKey,
+  readSheetPaid,
   sheetKey,
   weekBounds,
   writeStaffRules,
@@ -208,6 +210,37 @@ export async function saveAccountingSheet(input: {
       page: 'accounting',
       result: 'success',
       detail: { week: week.key, rows: rows.length, skipped },
+    });
+  });
+  announce('domain');
+  return { ok: true };
+}
+
+/** Case « Versé » d'une ligne de la fiche de compta, pour suivre les versements faits à la main. */
+export async function setSheetPaid(input: {
+  week: string;
+  key: string;
+  paid: boolean;
+}): Promise<StaffResult> {
+  const { member } = await requireMember('accounting');
+  const week = weekBounds(text(input?.week, 10));
+  if (week.key !== text(input?.week, 10)) return { ok: false, error: 'Semaine invalide.' };
+  const lineKey = text(input?.key, 120);
+  if (!lineKey) return { ok: false, error: 'Ligne inconnue.' };
+  const db = requireDatabase();
+  const key = paidKey(week.key);
+  await db.$transaction(async (tx) => {
+    const kept = new Set(await readSheetPaid(tx, week.key));
+    if (input.paid) kept.add(lineKey);
+    else kept.delete(lineKey);
+    const value = { keys: [...kept].slice(0, 500) } as unknown as Prisma.InputJsonObject;
+    await tx.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+    await audit(tx, {
+      actorId: member.id,
+      kind: 'accounting_paid',
+      page: 'accounting',
+      result: 'success',
+      detail: { week: week.key, line: lineKey, paid: Boolean(input.paid) },
     });
   });
   announce('domain');

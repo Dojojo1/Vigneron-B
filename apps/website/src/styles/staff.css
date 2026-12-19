@@ -605,3 +605,59 @@ html body:not(.on-entry) #content .declaration-table tbody tr.proof-current td {
 .staff-grades-save .button {
   box-shadow: 0 10px 28px #000a;
 }
+
+/* Versements à la main : nom et montant copiés d'un clic, case « Versé », ligne payée atténuée. */
+html body:not(.on-entry) #content .staff-sheet .staff-sheet-copy {
+  display: block;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: copy;
+}
+html body:not(.on-entry) #content .staff-sheet td.num .staff-sheet-copy {
+  margin-left: auto;
+}
+html body:not(.on-entry) #content .staff-sheet .staff-sheet-copy:hover {
+  background: #d5ac6826;
+}
+html body:not(.on-entry) #content .staff-sheet .staff-sheet-copy:focus-visible {
+  outline: 2px solid #f3cf8d;
+  outline-offset: 1px;
+}
+html body:not(.on-entry) #content .staff-sheet .staff-sheet-check {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 15px;
+  color: #d6c3a0;
+  cursor: pointer;
+}
+html body:not(.on-entry) #content .staff-sheet .staff-sheet-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #8fbf7a;
+}
+html body:not(.on-entry) #content .staff-sheet .staff-sheet-name.staff-sheet-copy {
+  font-weight: 600;
+}
+html body:not(.on-entry) #content .staff-sheet tr.staff-sheet-paid td,
+html body:not(.on-entry) #content .staff-sheet tr.staff-sheet-paid .staff-sheet-name {
+  color: #8f8a7e;
+}
+html body:not(.on-entry) #content .staff-sheet tr.staff-sheet-paid td.staff-sheet-total,
+html body:not(.on-entry) #content .staff-sheet tr.staff-sheet-paid .staff-sheet-check {
+  color: #8fbf7a;
+}
+html body:not(.on-entry) #content .staff-sheet-progress {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #f0d29f;
+}
