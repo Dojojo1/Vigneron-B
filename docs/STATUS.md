@@ -96,8 +96,8 @@ Fait le 2026-12-19 (suite) :
   ligne sur deux, « À verser » en doré.
 - **Salaire fixe par grade** : réglé dans Réglages des grades, copié dans la colonne Salaire du
   tableau de paie à la place de la part employé. **À régler par le propriétaire** pour chaque grade.
-- **Versements suivis** dans la fiche de compta : « À verser » = salaire + prime, nom et montant
-  copiés d'un clic, case « Versé » enregistrée sur le site.
+- **Onglet « À verser »** (Comptabilité) : salaire + prime, nom et montant copiés d'un clic, case
+  « Versé » enregistrée sur le site ; rang « - » sur la fiche = démission à 0 %.
 - **Captures gardées après F5** (navigateur seulement).
 - **Tour visuel** (en cours) : menu de gauche qui défile sur petit écran, Conseil des Accès et petits
   textes agrandis, noms triés naturellement. Pages vues dans un navigateur sur de fausses données.

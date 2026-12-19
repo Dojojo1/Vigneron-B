@@ -59,6 +59,14 @@ describe('accounting sheet', () => {
           bonus: { computed: 10000, adjustment: -500, total: 9500 },
         },
         {
+          // Encore connu du site, mais sans rang sur la fiche : démission à 0 %.
+          gameId: '3',
+          name: 'Ancien Gars',
+          grade: 'Saisonnier',
+          status: 'done',
+          bonus: { computed: 8000, adjustment: 0, total: 8000 },
+        },
+        {
           gameId: '2',
           name: 'Absent Fiche',
           grade: 'Saisonnier',
@@ -87,7 +95,7 @@ describe('accounting sheet', () => {
     expect(lines.map((line) => [line.pay, line.key])).toEqual([
       [0, 'name:nora vale'],
       [34500, '1'],
-      [0, 'name:ancien gars'],
+      [0, '3'],
       [25000, '2'],
     ]);
   });

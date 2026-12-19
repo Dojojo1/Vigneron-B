@@ -2,10 +2,12 @@
 
 ## 2026-12-19
 
-- Comptabilité, fiche de compta : **« À verser » = salaire + prime**. Pour les versements faits à la
-  main dans le jeu : un clic sur un nom le copie, un clic sur le montant le copie (chiffres seuls),
-  case « Versé » par ligne, gardée sur le site (après F5 et sur un autre PC), ligne payée grisée,
-  et un compteur « 3 sur 13 versés · reste … à verser ». Essayé dans un navigateur sur de fausses
+- Comptabilité : **« À verser » = salaire + prime**, et nouvel onglet **« À verser »** pour les
+  versements faits à la main dans le jeu : seulement ceux qui ont quelque chose à recevoir, trois
+  colonnes (nom, montant, case « Versé »). Un clic copie le nom ou le montant (chiffres seuls) ; la
+  case est gardée sur le site (après F5 et sur un autre PC) ; compteur « 3 sur 13 versés · reste …
+  à verser ». Sur la fiche de compta, une ligne sans rang (« - ») est une démission à 0 % : ni prime
+  ni salaire, même si le site connaît encore la personne. Essayé dans un navigateur sur de fausses
   données.
 - Comptabilité : **salaire fixe par grade** (nouvelle case « Salaire fixe » dans Réglages des
   grades) et colonne « Salaire » avant la prime. « Tout copier » donne ce salaire dans la colonne

@@ -944,11 +944,13 @@ export function RecruitmentPage({ data }: { data: RecruitmentView }) {
 
 // ── Comptabilité ──────────────────────────────────────────────────────────────────────────
 
-type AccountingTab = 'sheet' | 'bonuses' | 'salaries' | 'transfers' | 'invoices' | 'check';
+type AccountingTab =
+  'sheet' | 'payouts' | 'bonuses' | 'salaries' | 'transfers' | 'invoices' | 'check';
 
 /** Une partie de la Comptabilité à la fois, au lieu d'une longue page. */
 const ACCOUNTING_TABS: { id: AccountingTab; label: string }[] = [
   { id: 'sheet', label: 'Fiche de compta' },
+  { id: 'payouts', label: 'À verser' },
   { id: 'bonuses', label: 'Primes' },
   { id: 'salaries', label: 'Paie versée' },
   { id: 'transfers', label: 'Transferts' },
@@ -1011,6 +1013,7 @@ export function AccountingPage({
   const [pasting, setPasting] = useState(false);
   const counts: Record<AccountingTab, number> = {
     sheet: data.sheet.lines.length,
+    payouts: toPay.length,
     bonuses: data.bonuses.length,
     salaries: data.salaries.length,
     transfers: data.transfers.length,
@@ -1084,18 +1087,11 @@ export function AccountingPage({
             « Tout copier » donne une ligne par employé, dans l’ordre de ton tableau de paie :
             Salarié, Grade, Facture, Run, Vente, Salaires quart d’heures, CA total (vide), Salaire
             (salaire fixe du grade, réglé dans Réglages des grades), Prime (correction comprise),
-            Total salaire (vide). « À verser » = salaire + prime : clique sur un nom ou sur un
-            montant pour le copier, puis coche « Versé » une fois payé. La part employé (argent reçu
-            en poche dans le jeu) reste ici pour mémoire mais ne part pas dans le tableau. Pas de
-            titres ni de total : colle sous la ligne des titres. Les employés absents de la fiche
-            sont ajoutés à la fin.
+            Total salaire (vide). « À verser » = salaire + prime : les versements se font dans
+            l’onglet « À verser ». La part employé (argent reçu en poche dans le jeu) reste ici pour
+            mémoire mais ne part pas dans le tableau. Pas de titres ni de total : colle sous la
+            ligne des titres. Les employés absents de la fiche sont ajoutés à la fin.
           </p>
-          {toPay.length ? (
-            <p className="staff-sheet-progress" role="status">
-              {paidCount} sur {toPay.length} versé{paidCount > 1 ? 's' : ''}
-              {leftToPay ? ` · reste ${money(leftToPay)} à verser` : ' · tout est versé'}
-            </p>
-          ) : null}
           {data.sheet.lines.length ? (
             <div className="table-wrap">
               <table className="history-table staff-sheet">
@@ -1116,19 +1112,9 @@ export function AccountingPage({
                 </thead>
                 <tbody>
                   {data.sheet.lines.map((line, index) => (
-                    <tr
-                      key={`${line.gameId ?? line.name}-${index}`}
-                      className={paid.has(line.key) ? 'staff-sheet-paid' : undefined}
-                    >
+                    <tr key={`${line.gameId ?? line.name}-${index}`}>
                       <td>
-                        <button
-                          className="staff-sheet-name staff-sheet-copy"
-                          type="button"
-                          title="Copier le nom"
-                          onClick={() => void copyValue(line.name, `Nom copié : ${line.name}`)}
-                        >
-                          {line.name}
-                        </button>
+                        <span className="staff-sheet-name">{line.name}</span>
                         <span className="staff-sheet-rank">{line.rank || '—'}</span>
                         {line.added ? <span className="badge wait">absent de la fiche</span> : null}
                       </td>
@@ -1162,25 +1148,9 @@ export function AccountingPage({
                           line.pay ? 'num staff-sheet-total' : 'num staff-sheet-total zero'
                         }
                       >
-                        <button
-                          className="staff-sheet-copy"
-                          type="button"
-                          title="Copier le montant"
-                          onClick={() =>
-                            void copyValue(String(line.pay), `Montant copié : ${money(line.pay)}`)
-                          }
-                        >
-                          <strong>{money(line.pay)}</strong>
-                        </button>
-                        {line.pay ? (
-                          <label className="staff-sheet-check">
-                            <input
-                              type="checkbox"
-                              checked={paid.has(line.key)}
-                              onChange={(event) => void togglePaid(line.key, event.target.checked)}
-                            />
-                            Versé
-                          </label>
+                        <strong>{money(line.pay)}</strong>
+                        {paid.has(line.key) ? (
+                          <small className="staff-sheet-fix">versé</small>
                         ) : null}
                       </td>
                     </tr>
@@ -1190,6 +1160,77 @@ export function AccountingPage({
             </div>
           ) : (
             <p className="empty">Aucun employé cette semaine.</p>
+          )}
+        </section>
+      ) : null}
+
+      {tab === 'payouts' ? (
+        <section className="panel journal-panel" {...panel('payouts')}>
+          <p className="eyebrow">LES VERSEMENTS</p>
+          <h2>À verser</h2>
+          <p className="form-note">
+            Clique sur un nom ou sur un montant pour le copier, colle-le dans le jeu, puis coche la
+            case une fois payé. Seuls ceux qui ont quelque chose à recevoir (salaire + prime) sont
+            listés.
+          </p>
+          {toPay.length ? (
+            <>
+              <p className="staff-sheet-progress" role="status">
+                {paidCount} sur {toPay.length} versé{paidCount > 1 ? 's' : ''}
+                {leftToPay ? ` · reste ${money(leftToPay)} à verser` : ' · tout est versé'}
+              </p>
+              <table className="staff-payouts">
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th className="num">À verser</th>
+                    <th>Versé</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {toPay.map((line) => {
+                    const done = paid.has(line.key);
+                    return (
+                      <tr key={line.key} className={done ? 'staff-payout-done' : undefined}>
+                        <td>
+                          <button
+                            type="button"
+                            title="Copier le nom"
+                            onClick={() => void copyValue(line.name, `Nom copié : ${line.name}`)}
+                          >
+                            {line.name}
+                          </button>
+                        </td>
+                        <td className="num">
+                          <button
+                            type="button"
+                            title="Copier le montant"
+                            onClick={() =>
+                              void copyValue(String(line.pay), `Montant copié : ${money(line.pay)}`)
+                            }
+                          >
+                            {money(line.pay)}
+                          </button>
+                        </td>
+                        <td className="staff-payout-check">
+                          <input
+                            type="checkbox"
+                            aria-label={`${line.name} versé`}
+                            checked={done}
+                            onChange={(event) => void togglePaid(line.key, event.target.checked)}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </>
+          ) : (
+            <p className="empty">
+              Personne à payer : règle les salaires dans Réglages des grades ou colle la fiche du
+              jeu.
+            </p>
           )}
         </section>
       ) : null}

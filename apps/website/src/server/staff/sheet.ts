@@ -130,14 +130,16 @@ export function mergeSheet(
   const lines: SheetLine[] = sheet.map((row) => {
     const match = byName.get(nameKey(row.name));
     if (match) used.add(match.gameId);
+    // Sans rang sur la fiche (« - ») : parti pendant la semaine, démission à 0 % (ni prime ni
+    // salaire), même si le site le connaît encore.
+    const left = !row.rank;
     return {
       ...row,
       gameId: match?.gameId ?? null,
-      // Inconnu du site et sans rang : parti pendant la semaine.
-      status: match?.status ?? (row.rank ? null : 'left'),
-      prime: match?.bonus.computed ?? 0,
-      adjustment: match?.bonus.adjustment ?? 0,
-      total: match?.bonus.total ?? 0,
+      status: left ? 'left' : (match?.status ?? null),
+      prime: left ? 0 : (match?.bonus.computed ?? 0),
+      adjustment: left ? 0 : (match?.bonus.adjustment ?? 0),
+      total: left ? 0 : (match?.bonus.total ?? 0),
       // Le grade de la fiche du jeu, celui affiché et copié ; vide : parti, pas de salaire.
       salary: row.rank ? salaryOf(row.rank) : 0,
       pay: 0,
