@@ -13,6 +13,10 @@ applique d'abord les migrations de la base, puis se lance sur le port 3000.
 3. **Bot** : même dépôt, même branche, construction par Dockerfile avec la cible `discord-bot`,
    sans port ni adresse publique.
 
+Chaque application ne se reconstruit que pour ses fichiers (« Watch Paths » dans Configuration →
+General) : `apps/website/**` pour le site, `apps/discord-bot/**` pour le bot, plus pour les deux
+`packages/**`, `Dockerfile` et `pnpm-lock.yaml`. Une modification de la doc seule ne reconstruit rien.
+
 ## Variables du site
 
 `DATABASE_URL`, `SITE_URL` (`https://heritage.dojojo.be`), `DISCORD_CLIENT_ID`,
