@@ -220,8 +220,10 @@ async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date
       const current = parsed.target.gameId
         ? await tx.employee.findUnique({ where: { gameId: parsed.target.gameId } })
         : null;
-      // Une ancienne embauche relue après coup ne remplace pas une plus récente.
+      // Une ancienne embauche relue après coup ne remplace pas une plus récente, ni un départ plus
+      // récent (historique rattrapé après coup).
       if (current?.hiredAt && current.hiredAt > at) return;
+      if (current?.leftAt && current.leftAt > at) return;
       await remember(tx, parsed.target, {
         hiredAt: at,
         leftAt: null,
@@ -230,16 +232,29 @@ async function applyToEmployees(tx: Transaction, parsed: ParsedGameLog, at: Date
       });
       return;
     }
-    case 'grade':
+    case 'grade': {
       await remember(tx, parsed.actor);
+      // Un ancien changement de grade relu après coup ne remplace pas un plus récent.
+      const newer = parsed.target.gameId
+        ? await tx.gameLog.findFirst({
+            where: { kind: 'grade', targetGameId: parsed.target.gameId, eventAt: { gt: at } },
+            select: { sourceId: true },
+          })
+        : null;
+      if (newer) {
+        await remember(tx, parsed.target);
+        return;
+      }
       await remember(tx, parsed.target, { gameGrade: String(parsed.details.grade) });
       return;
+    }
     case 'fire': {
       await remember(tx, parsed.actor);
       const current = parsed.target.gameId
         ? await tx.employee.findUnique({ where: { gameId: parsed.target.gameId } })
         : null;
       if (current?.hiredAt && current.hiredAt > at) return;
+      if (current?.leftAt && current.leftAt > at) return;
       await remember(tx, parsed.target, { active: false, leftAt: at });
       return;
     }

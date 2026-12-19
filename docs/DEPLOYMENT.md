@@ -100,6 +100,11 @@ la copie locale des données : toutes les tables identiques.
    SITE_START_DATE=2026-11-01
    ```
 
+   Optionnel : `SITE_RECRUITMENT_START_DATE=2024-03-01` relit tout le salon des recrutements depuis
+   cette date (grades, embauches et départs plus anciens que `SITE_START_DATE`). Le site garde
+   toujours l'information la plus récente : un vieux log ne remplace jamais un grade, une embauche ou
+   un départ plus récents. Même principe pour les autres salons (`SITE_<SALON>_START_DATE`).
+
    Sans `SITE_URL` ou `SITE_API_TOKEN`, le relais reste éteint ; le Google Sheets n'est jamais
    touché. Au premier démarrage, vinbot rattrape l'historique depuis `SITE_START_DATE`.
 

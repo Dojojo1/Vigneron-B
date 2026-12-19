@@ -284,4 +284,41 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     expect(milo).toMatchObject({ active: true, leftAt: null });
     expect(milo.hiredAt?.toISOString()).toBe('2026-12-15T08:00:00.000Z');
   });
+
+  it('never lets older history caught up later undo newer facts', async () => {
+    const quit = { playerId: '900102', playerCharacter: 'Milo Hart', jobName: 'Vigneron' };
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        'Modification du grade de Milo Hart: Vendeur',
+        { ...boss, ...recruit },
+        '2026-12-10T09:00:00+01:00',
+      ),
+      entry(
+        'recruitment',
+        "Milo Hart a quitté l'entreprise Vigneron",
+        quit,
+        '2026-12-12T09:00:00+01:00',
+      ),
+    ]);
+    // Historique plus ancien relu ensuite (salon rattrapé depuis le début).
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        "Recrutement de Milo Hart dans l'entreprise Vigneron",
+        { ...boss, ...recruit },
+        '2025-03-01T09:00:00+01:00',
+      ),
+      entry(
+        'recruitment',
+        'Modification du grade de Milo Hart: Saisonnier',
+        { ...boss, ...recruit },
+        '2025-03-01T09:01:00+01:00',
+      ),
+    ]);
+    expect(await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).toMatchObject({
+      active: false,
+      gameGrade: 'Vendeur',
+    });
+  });
 });

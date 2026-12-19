@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Historique : vinbot peut relire un salon depuis une date propre (`SITE_RECRUITMENT_START_DATE`) pour
+  retrouver les grades donnés avant le 1er novembre ; le site ne laisse jamais un log ancien remplacer
+  un grade, une embauche ou un départ plus récents. vinbot : correction d'un plantage au démarrage
+  et test qui vérifie chaque fichier.
 - Quotas : le grade de chaque employé vient de son grade en jeu (logs « Modification du grade »), relié
   au rôle Discord du même nom ; le rôle Discord ne sert plus que de secours. vinbot ne lit plus sur
   Discord que les employés sans grade connu, une fois par heure.
