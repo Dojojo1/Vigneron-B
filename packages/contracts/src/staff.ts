@@ -88,6 +88,8 @@ export const staffRulesSchema = z.object({
       /** Retirer au partant ses rôles du serveur, sauf ceux de `keepRoleIds` (Citoyen…). */
       stripRoles: z.boolean().default(false),
       keepRoleIds: z.array(snowflake).max(5).default([]),
+      /** Rôles mentionnés quand le compte Discord d'un employé n'est pas sur le serveur (Patron…). */
+      alertRoleIds: z.array(snowflake).max(5).default([]),
     })
     .prefault({}),
   /** Catégories de tickets que vinbot garde rangées par ordre alphabétique (runners…). */
@@ -130,8 +132,11 @@ export type GameCategory = z.infer<typeof gameCategorySchema>;
 export const staffNoticeSchema = z.object({
   employeeName: z.string().min(1).max(100),
   discordId: snowflake.nullable(),
-  /** « company » : départ de l'entreprise (log du jeu) ; « discord » : départ du serveur. */
-  reason: z.enum(['company', 'discord']),
+  /**
+   * « company » : départ de l'entreprise (log du jeu) ; « discord » : départ du serveur ;
+   * « account » : le compte Discord relié (logs du jeu) n'est pas sur le serveur, rien d'autre à faire.
+   */
+  reason: z.enum(['company', 'discord', 'account']),
   /** Heure du départ (ISO). */
   at: z.string().max(40),
   roleIds: z.array(snowflake).max(5),
@@ -144,6 +149,8 @@ export const staffNoticeSchema = z.object({
   gameId: z.string().max(20).nullable().default(null),
   grade: z.string().max(100).nullable().default(null),
   hiredAt: z.string().max(40).nullable().default(null),
+  /** Pseudo du compte Discord relié (logs du jeu). */
+  playerName: z.string().max(100).nullable().default(null),
 });
 export type StaffNotice = z.infer<typeof staffNoticeSchema>;
 

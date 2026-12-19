@@ -67,7 +67,8 @@ Fait le 2026-12-19 :
   données (version de production) : affichage, montée de grade, réglages, correction de prime,
   modification d'un employé, journal permanent. En ligne avec vinbot. Un compte Discord choisi à la
   main sur la fiche d'un employé n'est plus remplacé par celui des logs (joueur avec un autre compte
-  en jeu que sur le serveur).
+  en jeu que sur le serveur). Un compte absent du serveur est signalé dans le ticket perso (rôles
+  prévenus réglables) et en bandeau sur la page Employés.
 
 - **Sauvegarde quotidienne** vers le dépôt privé `heritage-save` (ADR 0007), à activer dans Coolify
   avec `BACKUP_GITHUB_REPO` et `BACKUP_GITHUB_TOKEN`. Restauration essayée sur une base neuve.

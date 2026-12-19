@@ -605,20 +605,86 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     // Démarrage de vinbot : il envoie ses rôles, le site lui demande qui est sur le serveur.
     const start = await sync.gameStaffSync(prisma, { ...base, roles: [] });
     expect(start.watch?.sort()).toEqual(['900000000000000101', '900000000000000102']);
-    await sync.gameStaffSync(prisma, {
+    const checked = await sync.gameStaffSync(prisma, {
       ...base,
       members: { present: ['900000000000000102'], absent: ['900000000000000101'] },
     });
+    expect(checked.notices.map((row) => row.notice.reason)).toEqual(['account']);
     expect(
       (await prisma.employee.findMany({ orderBy: { gameId: 'asc' } })).map((row) => row.onServer),
     ).toEqual([false, true]);
+    // Nora, jamais vérifiée et absente : problème de compte signalé une fois.
+    const notices = () => prisma.botRequest.count({ where: { kind: 'staff-notice' } });
+    expect(await notices()).toBe(1);
     // Milo quitte le serveur : signalé ; un second départ annoncé ne double rien.
     const first = await sync.gameStaffSync(prisma, { ...base, left: ['900000000000000102'] });
     expect(first.notices.map((row) => row.notice.reason)).toEqual(['discord']);
     await sync.gameStaffSync(prisma, { ...base, left: ['900000000000000102'] });
-    expect(await prisma.botRequest.count({ where: { kind: 'staff-notice' } })).toBe(1);
-    // Nora, déjà absente, ne déclenche rien.
+    expect(await notices()).toBe(2);
+    // Nora, déjà absente, ne déclenche rien de plus, même vérifiée à nouveau.
     await sync.gameStaffSync(prisma, { ...base, left: ['900000000000000101'] });
+    await sync.gameStaffSync(prisma, {
+      ...base,
+      members: { present: [], absent: ['900000000000000101'] },
+    });
+    expect(await notices()).toBe(2);
+  });
+
+  it('checks a new hire’s Discord account and flags it to the chosen roles when absent', async () => {
+    await prisma.setting.create({
+      data: {
+        key: 'staffRules',
+        value: {
+          departures: {
+            roleIds: ['900000000000000301'],
+            alertRoleIds: ['900000000000000302'],
+            archiveCategoryId: '900000000000000401',
+            recapChannelId: '900000000000000402',
+            stripRoles: true,
+          },
+        },
+      },
+    });
+    const base = { left: [], joined: [], done: [], failed: [], wait: false };
+    // Rien à vérifier tant que personne n'est arrivé.
+    expect((await sync.gameStaffSync(prisma, base)).watch).toBeUndefined();
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        "Recrutement de Milo Hart dans l'entreprise Vigneron",
+        { ...boss, ...recruit },
+        '2026-12-19T09:00:00+01:00',
+      ),
+    ]);
+    // Recrue jamais vérifiée : demandée à vinbot au passage suivant, sans attendre son redémarrage.
+    const ask = await sync.gameStaffSync(prisma, base);
+    expect(ask.watch?.sort()).toEqual(['900000000000000101', '900000000000000102']);
+    const told = await sync.gameStaffSync(prisma, {
+      ...base,
+      members: { present: ['900000000000000101'], absent: ['900000000000000102'] },
+    });
+    expect(told.watch).toBeUndefined();
+    expect(told.notices).toHaveLength(1);
+    // Simple message aux rôles prévenus : ni fiche, ni rôles retirés, ni ticket déplacé.
+    expect(told.notices[0]!.notice).toMatchObject({
+      employeeName: 'Milo Hart',
+      reason: 'account',
+      playerName: 'milo',
+      roleIds: ['900000000000000302'],
+      archiveCategoryId: null,
+      recapChannelId: null,
+      stripRoles: false,
+    });
+    // Relié à la main au bon compte : revérifié, présent, plus d'alerte.
+    await prisma.employee.update({
+      where: { gameId: '900102' },
+      data: { discordId: '900000000000000199', discordLocked: true, onServer: null },
+    });
+    expect((await sync.gameStaffSync(prisma, base)).watch).toEqual(['900000000000000199']);
+    await sync.gameStaffSync(prisma, {
+      ...base,
+      members: { present: ['900000000000000199'], absent: [] },
+    });
     expect(await prisma.botRequest.count({ where: { kind: 'staff-notice' } })).toBe(1);
   });
 });

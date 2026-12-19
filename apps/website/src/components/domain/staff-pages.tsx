@@ -107,6 +107,7 @@ export function StaffPage({
   const leftCount = data.employees.length - active.length;
   const shown = showLeft ? data.employees : active;
   const unlinked = active.filter((employee) => !employee.discordId).length;
+  const absent = active.filter((employee) => employee.discordId && employee.onServer === false);
   return (
     <>
       <section className="panel journal-panel">
@@ -119,6 +120,18 @@ export function StaffPage({
             ? ` ${unlinked} sans compte Discord relié : leur grade ne peut pas être changé par vinbot.`
             : ''}
         </p>
+        {absent.length ? (
+          <div className="staff-alert" role="alert">
+            <strong>Problème de compte Discord</strong>
+            <p>
+              {absent.map((employee) => employee.name).join(', ')} :{' '}
+              {absent.length > 1 ? 'leur compte relié n’est' : 'son compte relié n’est'} pas sur le
+              serveur. Soit la personne joue avec un autre compte Discord que celui du serveur, soit
+              elle a quitté le serveur. Clique sur « Modifier » et colle l’ID de son compte du
+              serveur (clic droit sur son nom dans Discord, « Copier l’identifiant »).
+            </p>
+          </div>
+        ) : null}
         <div className="toolbar">
           <button className="button glass" type="button" onClick={() => setEditing('new')}>
             Ajouter un employé
@@ -519,6 +532,9 @@ export function GradesPage({
         keepRoleIds: [
           ...new Set([0, 1].map((n) => text(values.get(`keepRole-${n}`))).filter(Boolean)),
         ],
+        alertRoleIds: [
+          ...new Set([0, 1].map((n) => text(values.get(`alertRole-${n}`))).filter(Boolean)),
+        ],
       },
       sortedCategoryIds: values.getAll('sortedCategory').map(String),
     };
@@ -756,6 +772,26 @@ export function GradesPage({
             <label className="field" key={n}>
               Rôle gardé {n + 1}
               <select name={`keepRole-${n}`} defaultValue={rules.departures.keepRoleIds[n] ?? ''}>
+                <option value="">Aucun</option>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+        <h3 className="staff-subtitle">Problème de compte Discord</h3>
+        <p className="form-note">
+          Quand le compte Discord d’un employé (lu dans les logs du jeu) n’est pas sur le serveur,
+          vinbot le signale dans son ticket perso en mentionnant ces rôles.
+        </p>
+        <div className="staff-grade-common">
+          {[0, 1].map((n) => (
+            <label className="field" key={n}>
+              Rôle prévenu {n + 1}
+              <select name={`alertRole-${n}`} defaultValue={rules.departures.alertRoleIds[n] ?? ''}>
                 <option value="">Aucun</option>
                 {roles.map((role) => (
                   <option key={role.id} value={role.id}>

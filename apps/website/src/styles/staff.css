@@ -218,3 +218,23 @@
 .staff-strip input {
   width: auto;
 }
+
+.staff-alert {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 1px solid #c36d7b55;
+  border-radius: 9px;
+  background: #7c253a26;
+  font-size: 11px;
+  line-height: 1.7;
+  color: #e7cfc9;
+}
+
+.staff-alert strong {
+  color: #f0b9b0;
+}
+
+.staff-alert p {
+  margin: 4px 0 0;
+  text-wrap: pretty;
+}

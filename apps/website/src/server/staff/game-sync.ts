@@ -25,10 +25,14 @@ export function noticeRequest(
     gameId?: string | null;
     gameGrade?: string | null;
     hiredAt?: Date | null;
+    playerName?: string | null;
   },
-  reason: 'company' | 'discord',
+  reason: 'company' | 'discord' | 'account',
   at: Date,
 ): Prisma.BotRequestCreateManyInput {
+  const { departures } = rules;
+  // Problème de compte : un simple message aux rôles prévenus, sans fiche, rôles ni déplacement.
+  const leaving = reason !== 'account';
   return {
     kind: NOTICE_KIND,
     payload: staffNoticeSchema.parse({
@@ -36,15 +40,16 @@ export function noticeRequest(
       discordId: employee.discordId,
       reason,
       at: at.toISOString(),
-      roleIds: rules.departures.roleIds,
-      fallbackChannelId: rules.departures.fallbackChannelId,
-      archiveCategoryId: rules.departures.archiveCategoryId,
-      recapChannelId: rules.departures.recapChannelId,
-      stripRoles: rules.departures.stripRoles,
-      keepRoleIds: rules.departures.keepRoleIds,
+      roleIds: leaving ? departures.roleIds : departures.alertRoleIds,
+      fallbackChannelId: departures.fallbackChannelId,
+      archiveCategoryId: leaving ? departures.archiveCategoryId : null,
+      recapChannelId: leaving ? departures.recapChannelId : null,
+      stripRoles: leaving && departures.stripRoles,
+      keepRoleIds: leaving ? departures.keepRoleIds : [],
       gameId: employee.gameId ?? null,
       grade: employee.gameGrade ?? null,
       hiredAt: employee.hiredAt?.toISOString() ?? null,
+      playerName: employee.playerName ?? null,
     }),
   };
 }
@@ -90,19 +95,22 @@ export async function gameStaffSync(
       work = await claim(prisma, now());
     }
     const rules = await readStaffRules(prisma);
-    // Au démarrage de vinbot (il envoie ses rôles) : il dit quels employés sont sur le serveur.
-    const watch = data.roles
-      ? (
-          await prisma.employee.findMany({
-            where: { active: true, discordId: { not: null } },
-            select: { discordId: true },
-          })
-        ).map((row) => row.discordId!)
-      : undefined;
+    // vinbot dit quels employés sont sur le serveur : tous à son démarrage (il envoie ses rôles),
+    // sinon ceux dont le compte n'a jamais été vérifié (nouvelle recrue, compte changé).
+    const watch = (
+      await prisma.employee.findMany({
+        where: {
+          active: true,
+          discordId: { not: null },
+          ...(data.roles ? {} : { onServer: null }),
+        },
+        select: { discordId: true },
+      })
+    ).map((row) => row.discordId!);
     return {
       status: 'ok',
       ...work,
-      ...(watch ? { watch } : {}),
+      ...(data.roles || watch.length ? { watch } : {}),
       sortedCategoryIds: rules.sortedCategoryIds,
     };
   } finally {
@@ -143,6 +151,25 @@ async function report(prisma: Database, data: GameStaffRequest, at: Date) {
         });
       }
       if (data.members) {
+        // Compte jamais vérifié et absent du serveur : la personne joue avec un autre compte Discord
+        // que celui du serveur. Signalé une fois (Patron…), à relier à la main sur le site.
+        const unknown = await tx.employee.findMany({
+          where: { discordId: { in: data.members.absent }, active: true, onServer: null },
+          select: {
+            name: true,
+            discordId: true,
+            gameId: true,
+            gameGrade: true,
+            hiredAt: true,
+            playerName: true,
+          },
+        });
+        if (unknown.length) {
+          const rules = await readStaffRules(tx);
+          await tx.botRequest.createMany({
+            data: unknown.map((employee) => noticeRequest(rules, employee, 'account', at)),
+          });
+        }
         await tx.employee.updateMany({
           where: { discordId: { in: data.members.present } },
           data: { onServer: true },

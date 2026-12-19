@@ -256,11 +256,16 @@ async function rememberPerson(
   if (!who.gameId || !who.name) return;
   const current = await tx.employee.findUnique({
     where: { gameId: who.gameId },
-    select: { seenAt: true, discordLocked: true },
+    select: { seenAt: true, discordLocked: true, discordId: true },
   });
+  const newAccount = Boolean(
+    who.discordId && current && !current.discordLocked && current.discordId !== who.discordId,
+  );
   const identity = {
     name: who.name,
     ...(who.discordId && !current?.discordLocked ? { discordId: who.discordId } : {}),
+    // Autre compte Discord dans les logs : rôles et présence sur le serveur à relire par vinbot.
+    ...(newAccount ? { discordRoles: [], onServer: null } : {}),
     ...(who.playerName ? { playerName: who.playerName } : {}),
     seenAt: at,
   };
