@@ -29,8 +29,6 @@ import { writeSetting } from '@/server/settings-store';
 
 export type StaffResult = { ok: true } | { ok: false; error: string };
 
-const OWNER_ONLY = 'Cet accès est réservé à l’administrateur suprême.';
-
 export interface EmployeeInput {
   gameId: string;
   name: string;
@@ -131,8 +129,7 @@ function rulesProblem(input: unknown, path: readonly PropertyKey[] = []) {
 }
 
 export async function saveStaffRules(input: unknown): Promise<StaffResult> {
-  const { member, access } = await requireMember('quotas');
-  if (access.kind !== 'owner') return { ok: false, error: OWNER_ONLY };
+  const { member } = await requireMember('grades');
   const parsed = staffRulesSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false, error: rulesProblem(input, parsed.error.issues[0]?.path) };

@@ -117,7 +117,7 @@ describe('decideAccess', () => {
 
   it('gives an access code its chosen pages until its end date', () => {
     const accessAccount = {
-      pages: ['sales', 'council', 'rankings'],
+      pages: ['sales', 'council', 'rankings', 'grades'],
       expiresAt: new Date('2026-12-19T00:00:00Z'),
     };
     const access = decideAccess(
@@ -130,6 +130,8 @@ describe('decideAccess', () => {
     expect(canOpen(access, 'sales')).toBe(true);
     expect(canOpen(access, 'profile')).toBe(true);
     expect(canOpen(access, 'council')).toBe(false);
+    // Réglages des grades se donne comme les autres pages ; seul le Conseil reste au propriétaire.
+    expect(canOpen(access, 'grades')).toBe(true);
     // Classements suit Statistiques, même pour un code.
     expect(canOpen(access, 'rankings')).toBe(false);
 

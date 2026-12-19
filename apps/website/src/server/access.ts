@@ -68,7 +68,7 @@ export type MemberAccess =
 export const CODE_ROLE: RoleLike = { id: 'access-code', name: 'Accès individuel', position: 0 };
 
 /** Pages du seul propriétaire : jamais données par un rôle ou un accès individuel. */
-const OWNER_PAGES = new Set(['council', 'grades']);
+const OWNER_PAGES = new Set(['council']);
 
 export function decideAccess(
   member: MemberAccessInput,

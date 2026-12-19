@@ -112,7 +112,7 @@ la copie locale des données : toutes les tables identiques.
    Sans `SITE_URL` ou `SITE_API_TOKEN`, le relais reste éteint ; le Google Sheets n'est jamais
    touché. Au premier démarrage, vinbot rattrape l'historique depuis `SITE_START_DATE`.
 
-4. Page « Réglages des grades » (propriétaire) : grades du plus haut au plus bas, quotas, primes,
+4. Page « Réglages des grades » (propriétaire, ou rôle autorisé au Conseil des Accès) : grades du plus haut au plus bas, quotas, primes,
    paliers, rôles (envoyés par vinbot), salon d'annonce ; rôles mentionnés aux départs, salon de
    secours, catégorie des tickets après un départ, catégories rangées par ordre alphabétique. Sur
    le serveur de l'entreprise, vinbot doit avoir **Gérer les rôles** (rôle au-dessus des grades),

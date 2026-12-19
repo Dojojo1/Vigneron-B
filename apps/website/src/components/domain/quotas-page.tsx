@@ -324,7 +324,7 @@ export function QuotasPage({
         ) : null}
       </section>
 
-      {viewer.supreme ? (
+      {viewer.pages.includes('grades') ? (
         <div className="toolbar">
           <Link className="button glass" href="/app/grades">
             Réglages des grades et des primes

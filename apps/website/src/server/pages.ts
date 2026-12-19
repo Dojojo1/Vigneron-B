@@ -119,7 +119,7 @@ export const PAGES = [
   {
     id: 'grades',
     label: 'Réglages des grades',
-    kind: 'supreme',
+    kind: 'private',
     icon: 'gain',
     title: ['Grades', 'et primes'],
     subtitle: 'Les quotas, les primes et les montées de chaque grade.',

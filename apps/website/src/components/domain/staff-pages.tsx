@@ -253,7 +253,7 @@ const letters = (name: string) =>
     .toLowerCase();
 
 /**
- * Page Réglages des grades (propriétaire) : un bloc par grade, nommé comme en jeu, avec son quota,
+ * Page Réglages des grades (droit donné au Conseil des Accès) : un bloc par grade, nommé comme en jeu, avec son quota,
  * sa prime, sa prime par recrutement et sa montée ; puis les réglages communs à tous les grades.
  */
 export function GradesPage({

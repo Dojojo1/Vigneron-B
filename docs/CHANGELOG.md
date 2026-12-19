@@ -2,6 +2,9 @@
 
 ## 2026-12-20
 
+- Conseil des Accès : « Réglages des grades » se donne maintenant à un rôle ou à un accès par code,
+  comme les autres pages (avant : propriétaire seul). Seul le Conseil reste au propriétaire ;
+  Classements suit toujours la case Statistiques.
 - Réglages des grades : un enregistrement refusé reste affiché à côté du bouton (avant, une bulle
   disparaissait seule et rien n'était enregistré). Le message dit quel grade et quelle case posent
   problème, ou quels grades ont le même rôle Discord ; une coupure du site est aussi signalée.
