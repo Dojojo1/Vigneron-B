@@ -1,8 +1,8 @@
 # L’Héritage — nouvelle version
 
 Nouvelle version du site de gestion du domaine L’Héritage (Next.js) et de son bot Discord
-(discord.js), sur le modèle de Carter Family. **En construction** : le site `Vigneron-B` et le bot
-`bot_blanchiment` (Python) restent en service, sans modification, jusqu'à la bascule.
+(discord.js), sur le modèle de Carter Family. En service sur heritage.dojojo.be ; il remplace l'ancien
+site Python et le bot `bot_blanchiment`.
 
 ## Branches du dépôt `Dojojo1/Vigneron-B`
 
