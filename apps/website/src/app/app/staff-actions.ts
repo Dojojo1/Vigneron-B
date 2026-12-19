@@ -104,14 +104,48 @@ export async function saveEmployee(input: EmployeeInput): Promise<StaffResult> {
 }
 
 /** Grades, quotas, primes et salon d'annonce : propriétaire seulement. */
+/** Libellé de chaque case de la page Réglages des grades, pour dire laquelle est refusée. */
+const RULE_FIELDS: Record<string, string> = {
+  name: 'Grade en jeu',
+  minimum: 'Minimum',
+  promoteAt: 'Palier',
+  next: 'Grade suivant',
+  salary: 'Salaire fixe',
+  bonus: 'Prime fixe',
+  perRecruit: 'Par recrutement',
+  perBottle: 'Par bouteille',
+  salesPercent: '% des factures',
+  ticketEmoji: 'Emoji du ticket',
+};
+
+/** Réglage refusé, dit comme sur la page : « Vendeur, case Salaire fixe : valeur refusée. » */
+function rulesProblem(input: unknown, path: readonly PropertyKey[] = []) {
+  const [section, index, field] = path;
+  if (section !== 'grades' || typeof index !== 'number') {
+    return 'Réglages refusés : une valeur des réglages communs n’est pas valable.';
+  }
+  const grades = (input as { grades?: { name?: unknown }[] }).grades;
+  const name = typeof grades?.[index]?.name === 'string' ? grades[index].name : `n° ${index + 1}`;
+  const label = typeof field === 'string' ? RULE_FIELDS[field] : undefined;
+  return `Grade « ${name} »${label ? `, case ${label}` : ''} : valeur refusée (nombre trop grand ou mal écrit).`;
+}
+
 export async function saveStaffRules(input: unknown): Promise<StaffResult> {
   const { member, access } = await requireMember('quotas');
   if (access.kind !== 'owner') return { ok: false, error: OWNER_ONLY };
   const parsed = staffRulesSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: 'Réglages invalides : vérifie les nombres.' };
-  const roles = parsed.data.grades.flatMap((grade) => (grade.roleId ? [grade.roleId] : []));
-  if (new Set(roles).size !== roles.length) {
-    return { ok: false, error: 'Un même rôle est choisi pour deux grades.' };
+  if (!parsed.success)
+    return { ok: false, error: rulesProblem(input, parsed.error.issues[0]?.path) };
+  const grades = parsed.data.grades;
+  const twin = grades.findIndex(
+    (grade, i) => grade.roleId && grades.slice(0, i).some((other) => other.roleId === grade.roleId),
+  );
+  if (twin >= 0) {
+    const first = grades.find((grade) => grade.roleId === grades[twin]!.roleId)!;
+    return {
+      ok: false,
+      error: `« ${first.name} » et « ${grades[twin]!.name} » ont le même rôle Discord : choisis-en un autre.`,
+    };
   }
   const db = requireDatabase();
   await db.$transaction(async (tx) => {

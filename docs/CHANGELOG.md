@@ -2,6 +2,9 @@
 
 ## 2026-12-20
 
+- Réglages des grades : un enregistrement refusé reste affiché à côté du bouton (avant, une bulle
+  disparaissait seule et rien n'était enregistré). Le message dit quel grade et quelle case posent
+  problème, ou quels grades ont le même rôle Discord ; une coupure du site est aussi signalée.
 - Réglages des grades : jusqu'à 3 catégories de ticket par grade (Discord limite une catégorie à
   50 salons). vinbot laisse le ticket s'il est déjà dans l'une d'elles, sinon le range dans la
   première qui a de la place. Une catégorie déjà réglée est relue comme la première de la liste.

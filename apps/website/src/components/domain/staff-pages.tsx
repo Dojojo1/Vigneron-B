@@ -283,6 +283,8 @@ export function GradesPage({
     edit(next);
   };
   const [busy, setBusy] = useState(false);
+  // Refus du serveur, gardé à côté du bouton tant qu'il n'est pas réglé (la bulle disparaît seule).
+  const [refused, setRefused] = useState<string | null>(null);
   const held = (name: string) =>
     counts
       .filter((row) => name && letters(row.name) === letters(name))
@@ -343,7 +345,15 @@ export function GradesPage({
     };
     setBusy(true);
     try {
-      if (await submit(() => save(next), 'Réglages enregistrés.')) unsaved.saved();
+      const done = await submit(async () => {
+        const result = await save(next);
+        setRefused(result.ok ? null : result.error);
+        return result;
+      }, 'Réglages enregistrés.');
+      if (done) unsaved.saved();
+    } catch {
+      // Le site n'a pas répondu (coupure, erreur du serveur) : rien n'est enregistré.
+      setRefused('le site n’a pas répondu. Réessaie dans un instant.');
     } finally {
       setBusy(false);
     }
@@ -650,7 +660,11 @@ export function GradesPage({
       </section>
 
       <div className="staff-grades-save">
-        {unsaved.dirty ? (
+        {refused ? (
+          <p className="staff-unsaved refused" role="alert">
+            Pas enregistré : {refused}
+          </p>
+        ) : unsaved.dirty ? (
           <p className="staff-unsaved" role="status">
             Changements pas encore enregistrés
           </p>
