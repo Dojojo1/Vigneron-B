@@ -66,6 +66,22 @@ describe('account statement', () => {
     expect(guessCategory('#1 Contrats LSC', null, {})).toBe('Contrats Garage');
     expect(guessCategory('#1 Facture', 'SafeGuard Assurance', {})).toBe("Police d'assurance");
     expect(guessCategory('#1 Location entrepot', null, {})).toBeNull();
+    // Entreprises de la liste : le nom suffit, même sans mot-clé.
+    expect(guessCategory('#1 Burger Shot Nord', null, {})).toBe(
+      'Paniers repas / menus employés (50 %)',
+    );
+    expect(guessCategory('#1 Ltd sandy', null, {})).toBe('Essence');
+    expect(guessCategory('#1 Facture', 'Harmony Repairs', {})).toBe('Contrats Garage');
+    expect(guessCategory('#1 Loup Blanc', null, {})).toBe(
+      'Achats produits Farm (dont frais de livraison)',
+    );
+    expect(guessCategory('#1 Horny’s', null, {})).toBe('Paniers repas / menus employés (50 %)');
+    expect(guessCategory('#1 Bella Flora', null, {})).toBe(
+      'Matière première spécifique validée (ex. fleurs WWI Bella Flora)',
+    );
+    expect(guessCategory('#1 Commande', 'Globe Oil', {})).toBe('Essence');
+    // Une entreprise sans catégorie ne force rien.
+    expect(guessCategory('#1 Weazel News', null, {})).toBeNull();
     // Un choix fait une fois pour une entreprise vaut pour ses prochains virements.
     expect(
       guessCategory('#1 Autre chose', 'Club Test', { 'to:club test': 'Événements publics' }),

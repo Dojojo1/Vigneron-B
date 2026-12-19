@@ -2,6 +2,12 @@
 
 ## 2026-12-19
 
+- Déclaration : liste des entreprises du serveur (validée par le propriétaire,
+  `server/staff/companies.ts`). Le nom d'une entreprise dans le libellé ou le log suffit à deviner la
+  catégorie déductible : LTD, Globe Oil, Oil Roxwood → Essence ; Fast Food → Paniers repas (50 %) ;
+  garages → Contrats Garage ; Farm → Achats produits Farm ; Bella Flora → Matière première ;
+  Équipe G6 → Formation Gruppe 6 ; Safeguard → Police d'assurance. Night, Artistique et Service :
+  choix à la main, retenu ensuite.
 - Fiche de compta plus belle : montants alignés à droite, montants à zéro en gris, nom en gras,
   fond uni sombre avec une ligne sur deux plus claire (plus de bandes de couleurs différentes sous
   les colonnes fixes), badges arrondis, colonne « À verser » teintée et en doré.

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { findCompany } from './companies';
 import { nameKey } from './parse';
 
 /**
@@ -37,7 +38,7 @@ const CATEGORY_WORDS: [DeductibleCategory, RegExp][] = [
     /fleur|bella ?flora|matiere/,
   ],
   ['Achat de containers WWI', /container|conteneur/],
-  ['Essence', /essence|carburant|bidon|globe ?oil|station/],
+  ['Essence', /essence|carburant|bidon|globe ?oil|station|\bltd\b/],
   ["Police d'assurance", /assurance|safeguard/],
   ['Contrats Garage', /contrat|garage|lsc|benny/],
   ['Paniers repas / menus employés (50 %)', /menu|repas|panier|pizza|restaurant|umami/],
@@ -148,6 +149,9 @@ export function guessCategory(
   if (remembered && (DEDUCTIBLE_CATEGORIES as readonly string[]).includes(remembered)) {
     return remembered as DeductibleCategory;
   }
+  // L'entreprise payée (log, puis libellé) d'abord, ensuite les mots du libellé.
+  const company = (recipient ? findCompany(recipient) : null) ?? findCompany(labelKey(label));
+  if (company?.category) return company.category;
   const words = nameKey(`${labelKey(label)} ${recipient ?? ''}`);
   return CATEGORY_WORDS.find(([, pattern]) => pattern.test(words))?.[0] ?? null;
 }
