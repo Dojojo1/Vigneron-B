@@ -449,6 +449,7 @@ const ALL_PAGES = [
   'quotas',
   'recruitment',
   'accounting',
+  'declaration',
   'grades',
   'team',
   'profile',

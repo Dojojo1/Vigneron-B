@@ -326,3 +326,52 @@
   right: 0;
   box-shadow: -1px 0 0 #c49d6252;
 }
+
+/* Déclaration : relevé du compte rangé par onglet. */
+.declaration-table .numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+.declaration-table td small {
+  display: block;
+  margin-top: 3px;
+}
+.declaration-table tfoot td {
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+}
+.declaration-select {
+  min-height: 40px;
+  max-width: 260px;
+  padding: 6px 10px;
+  border: 1px solid #c7a26c70;
+  border-radius: 8px;
+  background: #09151d;
+  color: #f1e1c8;
+  font: inherit;
+  font-size: 14px;
+}
+.declaration-select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.declaration-removed li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.declaration-table td:has(> .declaration-select) {
+  min-width: 150px;
+}
+.declaration-table td:nth-child(3):has(> .declaration-select) {
+  min-width: 290px;
+}
+.declaration-table .declaration-select {
+  width: 100%;
+  max-width: none;
+}
+.declaration-warning {
+  font-size: 15px;
+}

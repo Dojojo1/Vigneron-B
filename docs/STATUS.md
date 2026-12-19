@@ -81,6 +81,14 @@ Fait le 2026-12-19 :
   relance plus aucun déploiement (vérifié par le propriétaire).
 - **Ancien site Python** retiré ; ancien dossier local `Desktop\GitHub\Vigneron` supprimé.
 
+Fait le 2026-12-19 (suite) :
+
+- **Déclaration de la semaine** (ADR 0009) : page « Déclaration » où le propriétaire colle le relevé
+  du compte ; rangement dans les onglets de son tableau, vérification avec les logs, catégories
+  déductibles devinées puis retenues, corrections par ligne, « Tout copier » par onglet. Essayé dans
+  un navigateur sur de fausses données. Droit `declaration` à donner dans le Conseil des Accès pour
+  d'autres rôles que le propriétaire.
+
 ## Dernières vérifications (2026-12-19)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.

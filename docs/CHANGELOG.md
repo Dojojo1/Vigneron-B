@@ -2,6 +2,12 @@
 
 ## 2026-12-19
 
+- Nouvelle page **Déclaration** (ADR 0009) : le relevé du compte entreprise collé est rangé dans les
+  onglets du tableau de déclaration (Factures & encaissements, Dépenses déductibles « #1 », Retraits
+  « #2 » ou sans #, Subventions & dons ; salaires à part), vérifié avec les logs du bot (sorties sans
+  log, logs absents du relevé), catégorie déductible devinée et retenue après un choix, lignes
+  déplaçables, retirées ou remises, « Tout copier » par onglet dans l'ordre du tableau. Les onglets
+  de la Comptabilité et de la Déclaration partagent le même composant.
 - Lisibilité de l'espace connecté : tableaux en 16 px et en clair (au lieu de 10 px ternes), titres de
   colonnes et badges en 13 px (au lieu de 7-8), notes en 16 px, boutons en 14 px, champs en 15-16 px ;
   plus aucun texte sous 12 px sur les 17 pages. Au survol, la photo du domaine ne passe plus devant

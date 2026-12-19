@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { useState, type FormEvent } from 'react';
 
 import type { StaffRules } from '@heritage/contracts';
 
@@ -18,6 +18,7 @@ import type {
 
 import { useShell } from '../shell-context';
 import { Field, FormDialog } from './form-dialog';
+import { useTabs } from './tabs';
 
 /** Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). */
 
@@ -42,7 +43,7 @@ const hours = (ms: number) => {
 };
 const frenchWeek = (key: string) => key.split('-').reverse().join('/');
 
-function WeekNav({
+export function WeekNav({
   week,
   page,
   tab,
@@ -74,7 +75,7 @@ function WeekNav({
   );
 }
 
-function SourceLink({ url }: { url: string | null }) {
+export function SourceLink({ url }: { url: string | null }) {
   return url ? (
     <a href={url} target="_blank" rel="noopener noreferrer">
       Voir le log ↗
@@ -84,7 +85,7 @@ function SourceLink({ url }: { url: string | null }) {
   );
 }
 
-function useSubmit() {
+export function useSubmit() {
   const { toast } = useShell();
   const router = useRouter();
   return async (run: () => Promise<StaffResult>, success: string) => {
@@ -958,14 +959,6 @@ export function AccountingPage({
   const { toast } = useShell();
   const [editing, setEditing] = useState<AccountingView['bonuses'][number] | null>(null);
   const [pasting, setPasting] = useState(false);
-  const params = useSearchParams();
-  const tabs = ACCOUNTING_TABS.filter((item) => item.id !== 'check' || data.toCheck.length);
-  const asked = params.get('tab');
-  const [chosen, setTab] = useState<AccountingTab>(
-    tabs.find((item) => item.id === asked)?.id ?? 'sheet',
-  );
-  // « À vérifier » peut disparaître pendant une mise à jour en direct : retour à la fiche.
-  const tab = tabs.some((item) => item.id === chosen) ? chosen : 'sheet';
   const counts: Record<AccountingTab, number> = {
     sheet: data.sheet.lines.length,
     bonuses: data.bonuses.length,
@@ -974,39 +967,13 @@ export function AccountingPage({
     invoices: data.invoices.length,
     check: data.toCheck.length,
   };
-  // Onglet gardé dans l'adresse sans recharger la page : retour, rechargement et lien partagé.
-  const open = (next: AccountingTab) => {
-    setTab(next);
-    const query = new URLSearchParams(window.location.search);
-    if (next === 'sheet') query.delete('tab');
-    else query.set('tab', next);
-    const text = query.toString();
-    window.history.replaceState(null, '', text ? `?${text}` : window.location.pathname);
-  };
-  // Flèches gauche/droite, Début et Fin entre les onglets (motif ARIA des onglets).
-  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const index = tabs.findIndex((item) => item.id === tab);
-    const target =
-      event.key === 'ArrowRight'
-        ? (index + 1) % tabs.length
-        : event.key === 'ArrowLeft'
-          ? (index - 1 + tabs.length) % tabs.length
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? tabs.length - 1
-              : null;
-    if (target === null) return;
-    event.preventDefault();
-    open(tabs[target]!.id);
-    document.getElementById(`accounting-tab-${tabs[target]!.id}`)?.focus();
-  };
-  const panel = (id: AccountingTab) => ({
-    id: `accounting-panel-${id}`,
-    role: 'tabpanel',
-    'aria-labelledby': `accounting-tab-${id}`,
-    tabIndex: 0,
-  });
+  const { tab, panel, list, kept } = useTabs(
+    'accounting',
+    ACCOUNTING_TABS.filter((item) => item.id !== 'check' || data.toCheck.length).map((item) => ({
+      ...item,
+      count: counts[item.id],
+    })),
+  );
   const copySheet = async () => {
     try {
       await navigator.clipboard.writeText(data.sheet.text);
@@ -1029,7 +996,7 @@ export function AccountingPage({
   ];
   return (
     <>
-      <WeekNav week={data.week} page="accounting" tab={tab === 'sheet' ? undefined : tab} />
+      <WeekNav week={data.week} page="accounting" tab={kept} />
       <section className="panel">
         <p className="eyebrow">LA SEMAINE EN CHIFFRES</p>
         <dl className="staff-totals">
@@ -1042,25 +1009,7 @@ export function AccountingPage({
         </dl>
       </section>
 
-      <div className="staff-tabs" role="tablist" aria-label="Parties de la comptabilité">
-        {tabs.map((item) => (
-          <button
-            key={item.id}
-            id={`accounting-tab-${item.id}`}
-            className="staff-tab"
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            aria-controls={`accounting-panel-${item.id}`}
-            tabIndex={tab === item.id ? 0 : -1}
-            onClick={() => open(item.id)}
-            onKeyDown={onTabKey}
-          >
-            {item.label}
-            <span className="staff-tab-count">{counts[item.id]}</span>
-          </button>
-        ))}
-      </div>
+      {list('Parties de la comptabilité')}
 
       {tab === 'sheet' ? (
         <section className="panel journal-panel" {...panel('sheet')}>

@@ -109,6 +109,14 @@ export const PAGES = [
     subtitle: 'Ventes, factures, transferts et primes de la semaine.',
   },
   {
+    id: 'declaration',
+    label: 'Déclaration',
+    kind: 'private',
+    icon: 'history',
+    title: ['La déclaration', 'de la semaine'],
+    subtitle: 'Le relevé du compte, vérifié et prêt à coller.',
+  },
+  {
     id: 'grades',
     label: 'Réglages des grades',
     kind: 'supreme',

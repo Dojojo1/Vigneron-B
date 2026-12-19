@@ -42,6 +42,7 @@ const PAGE_ICONS: Record<string, IconName> = {
   quotas: 'gain',
   recruitment: 'team',
   accounting: 'funds',
+  declaration: 'funds',
   promote: 'gain',
 };
 const DESCRIPTIONS: Record<string, string> = {
@@ -58,11 +59,12 @@ const DESCRIPTIONS: Record<string, string> = {
   quotas: 'Quotas de la semaine et montées de grade',
   recruitment: 'Recrutements et recruteurs',
   accounting: 'Ventes, factures, transferts et primes',
+  declaration: 'Relevé du compte et déclaration de la semaine',
   promote: 'Cliquer « Monter de grade » (avec Quotas & grades)',
 };
 const GENERAL = ['overview', 'sales', 'machines', 'tombola'];
 const TRACKING = ['history', 'stats', 'journal', 'logs'];
-const STAFF = ['staff', 'quotas', 'recruitment', 'accounting', 'promote'];
+const STAFF = ['staff', 'quotas', 'recruitment', 'accounting', 'declaration', 'promote'];
 
 /** « ✦ · Nom » : le symbole du rôle à part (static/access-council.js, `roleHeading`). */
 function RoleHeading({ name }: { name: string }) {

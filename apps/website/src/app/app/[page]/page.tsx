@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { CouncilPage } from '@/components/domain/council-page';
+import { DeclarationPage } from '@/components/domain/declaration-page';
+import { declarationPage } from '@/server/staff/declaration';
+import { editStatementLine, saveStatement } from '../declaration-actions';
 import { Hero } from '@/components/domain/hero';
 import { canOpen } from '@/server/access';
 import { councilData } from '@/server/council';
@@ -215,6 +218,14 @@ async function content(
           data={await accountingPage(db, one(search.week))}
           adjust={saveBonusAdjustment}
           saveSheet={saveAccountingSheet}
+        />
+      );
+    case 'declaration':
+      return (
+        <DeclarationPage
+          data={await declarationPage(db, one(search.week))}
+          saveStatement={saveStatement}
+          editLine={editStatementLine}
         />
       );
     case 'logs':

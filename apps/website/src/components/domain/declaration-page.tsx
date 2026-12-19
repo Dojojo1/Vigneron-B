@@ -1,0 +1,393 @@
+'use client';
+
+import { useState } from 'react';
+
+import type { LineChange } from '@/app/app/declaration-actions';
+import type { StaffResult } from '@/app/app/staff-actions';
+import type { DeclarationView } from '@/server/staff/declaration';
+import {
+  DEDUCTIBLE_CATEGORIES,
+  frenchDay,
+  type DeductibleCategory,
+  type StatementTab,
+} from '@/server/staff/statement';
+
+import { useShell } from '../shell-context';
+import { FormDialog } from './form-dialog';
+import { SourceLink, useSubmit, WeekNav } from './staff-pages';
+import { useTabs } from './tabs';
+
+/** Page Déclaration (ADR 0009) : relevé du compte collé, rangé, vérifié et prêt à coller. */
+
+const number = new Intl.NumberFormat('fr-FR');
+const money = (value: number) => `${number.format(value)} $`;
+const clock = new Intl.DateTimeFormat('fr-BE', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Brussels',
+});
+
+type Line = DeclarationView['lines'][number];
+type DeclarationTab = StatementTab | 'check';
+
+/** Chaque onglet du tableau de déclaration, avec les colonnes que « Tout copier » remplit. */
+const TABS: Record<StatementTab, { label: string; short: string; columns: string; empty: string }> =
+  {
+    income: {
+      label: 'Factures & encaissements',
+      short: 'Encaissements',
+      columns: 'Date, Référence / client, Nature (FACTURE), Montant',
+      empty: 'Aucune entrée d’argent cette semaine.',
+    },
+    deductible: {
+      label: 'Dépenses déductibles',
+      short: 'Déductibles',
+      columns: 'Date, Catégorie déductible, Justificatif, Montant',
+      empty: 'Aucune dépense « #1 » cette semaine.',
+    },
+    withdrawal: {
+      label: 'Retraits',
+      short: 'Retraits',
+      columns: 'Date, Justificatif, Montant',
+      empty: 'Aucun retrait cette semaine.',
+    },
+    grant: {
+      label: 'Subventions & dons',
+      short: 'Subventions',
+      columns: 'Date, Donateur / subvention, Montant',
+      empty: 'Aucune subvention cette semaine.',
+    },
+    salary: {
+      label: 'Salaires',
+      short: 'Salaires',
+      columns: '',
+      empty: 'Aucun salaire dans le relevé.',
+    },
+  };
+const ORDER: StatementTab[] = ['income', 'deductible', 'withdrawal', 'grant', 'salary'];
+
+function LogBadge({ line }: { line: Line }) {
+  if (line.log) {
+    return (
+      <span className="badge done" title={line.log.party ?? undefined}>
+        Vérifié
+      </span>
+    );
+  }
+  // Le jeu ne publie aucun log pour l'argent qui rentre : rien d'anormal.
+  return line.amount > 0 ? (
+    <span className="badge">Pas de log</span>
+  ) : (
+    <span className="badge wait">Absent des logs</span>
+  );
+}
+
+export function DeclarationPage({
+  data,
+  saveStatement,
+  editLine,
+}: {
+  data: DeclarationView;
+  saveStatement: (input: { week: string; text: string }) => Promise<StaffResult>;
+  editLine: (input: LineChange) => Promise<StaffResult>;
+}) {
+  const submit = useSubmit();
+  const { toast } = useShell();
+  const [pasting, setPasting] = useState(false);
+  const live = data.lines.filter((line) => !line.deleted);
+  const unchecked = live.filter((line) => !line.log && line.amount < 0).length;
+  const count = (tab: StatementTab) => live.filter((line) => line.tab === tab).length;
+  const { tab, panel, list, kept } = useTabs<DeclarationTab>('declaration', [
+    ...ORDER.map((id) => ({ id, label: TABS[id].label, count: count(id) })),
+    { id: 'check', label: 'Contrôle', count: data.missing.length + unchecked },
+  ]);
+
+  const change = (line: Line, patch: Omit<LineChange, 'week' | 'id'>, done: string) =>
+    submit(() => editLine({ week: data.week.key, id: line.id, ...patch }), done);
+
+  const copy = async (which: StatementTab) => {
+    const text = data.copy[which];
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(`${TABS[which].label} : lignes copiées, colle-les dans le tableau.`);
+    } catch {
+      toast('Copie refusée par le navigateur.');
+    }
+  };
+
+  const table = (which: StatementTab) => {
+    const lines = data.lines.filter((line) => line.tab === which);
+    const shown = lines.filter((line) => !line.deleted);
+    const removed = lines.filter((line) => line.deleted);
+    const noCategory = which === 'deductible' ? shown.filter((line) => !line.category).length : 0;
+    const total = shown.reduce((sum, line) => sum + Math.abs(line.amount), 0);
+    return (
+      <section className="panel journal-panel" {...panel(which)}>
+        <div className="staff-sheet-head">
+          <h2>{TABS[which].label}</h2>
+          {which === 'salary' ? null : (
+            <button
+              className="button primary"
+              type="button"
+              disabled={!shown.length}
+              onClick={() => copy(which)}
+            >
+              Tout copier
+            </button>
+          )}
+        </div>
+        {which === 'salary' ? (
+          <p className="form-note">
+            Les salaires et primes sont déjà dans la fiche de compta (page Comptabilité) : ils ne
+            vont dans aucun onglet de la déclaration. Une ligne rangée ici par erreur peut être
+            déplacée.
+          </p>
+        ) : (
+          <p className="form-note">
+            « Tout copier » donne une ligne par opération, colonnes {TABS[which].columns}. La preuve
+            (ta capture) reste à ajouter dans le tableau.
+          </p>
+        )}
+        {noCategory ? (
+          <p className="staff-errors declaration-warning" role="status">
+            {noCategory === 1
+              ? '1 dépense sans catégorie : choisis-la ci-dessous, le site la retiendra pour la suite.'
+              : `${noCategory} dépenses sans catégorie : choisis-les ci-dessous, le site les retiendra pour la suite.`}
+          </p>
+        ) : null}
+        {shown.length ? (
+          <div className="table-wrap">
+            <table className="history-table declaration-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Libellé</th>
+                  {which === 'deductible' ? <th>Catégorie</th> : null}
+                  <th className="numeric">Montant</th>
+                  <th>Logs</th>
+                  <th>Ranger dans</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((line) => (
+                  <tr key={line.id}>
+                    <td>{frenchDay(line.day)}</td>
+                    <td>
+                      {line.label}
+                      {line.log?.party &&
+                      !line.label.toLowerCase().includes(line.log.party.toLowerCase()) ? (
+                        <small>{line.log.party}</small>
+                      ) : null}
+                    </td>
+                    {which === 'deductible' ? (
+                      <td>
+                        <select
+                          className="declaration-select"
+                          aria-label={`Catégorie de ${line.label}`}
+                          value={line.category ?? ''}
+                          onChange={(event) =>
+                            change(
+                              line,
+                              {
+                                category: event.target.value as DeductibleCategory,
+                                party: line.log?.party ?? null,
+                              },
+                              'Catégorie retenue.',
+                            )
+                          }
+                        >
+                          <option value="" disabled>
+                            À choisir
+                          </option>
+                          {DEDUCTIBLE_CATEGORIES.map((category) => (
+                            <option key={category} value={category}>
+                              {category}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    ) : null}
+                    <td className="numeric">
+                      <strong>{money(Math.abs(line.amount))}</strong>
+                    </td>
+                    <td>
+                      <LogBadge line={line} />
+                    </td>
+                    <td>
+                      <select
+                        className="declaration-select"
+                        aria-label={`Onglet de ${line.label}`}
+                        value={line.tab}
+                        onChange={(event) => {
+                          const next = event.target.value as StatementTab;
+                          void change(
+                            line,
+                            { tab: next === line.autoTab ? null : next },
+                            `Ligne rangée dans « ${TABS[next].label} ».`,
+                          );
+                        }}
+                      >
+                        {ORDER.map((id) => (
+                          <option key={id} value={id}>
+                            {TABS[id].short}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <button
+                        className="button glass"
+                        type="button"
+                        onClick={() => change(line, { deleted: true }, 'Ligne retirée.')}
+                      >
+                        Retirer
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={which === 'deductible' ? 3 : 2}>
+                    Total · {shown.length} {shown.length === 1 ? 'ligne' : 'lignes'}
+                  </td>
+                  <td className="numeric">
+                    <strong>{money(total)}</strong>
+                  </td>
+                  <td colSpan={3} />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        ) : (
+          <p className="empty">
+            {data.lines.length ? TABS[which].empty : 'Colle d’abord le relevé.'}
+          </p>
+        )}
+        {removed.length ? (
+          <div className="declaration-removed">
+            <h3 className="staff-subtitle">Lignes retirées</h3>
+            <ul className="staff-check">
+              {removed.map((line) => (
+                <li key={line.id}>
+                  <span>
+                    {frenchDay(line.day)} · {line.label} · {money(Math.abs(line.amount))}
+                  </span>
+                  <button
+                    className="button glass"
+                    type="button"
+                    onClick={() => change(line, { deleted: false }, 'Ligne remise.')}
+                  >
+                    Remettre
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+    );
+  };
+
+  const withoutLog = live.filter((line) => !line.log && line.amount < 0);
+  return (
+    <>
+      <WeekNav week={data.week} page="declaration" tab={kept} />
+      <section className="panel journal-panel">
+        <div className="staff-sheet-head">
+          <h2>Relevé du compte</h2>
+          <button className="button primary" type="button" onClick={() => setPasting(true)}>
+            {data.savedAt ? 'Recoller le relevé' : 'Coller le relevé'}
+          </button>
+        </div>
+        <p className="form-note">
+          {data.savedAt
+            ? `Relevé collé le ${clock.format(data.savedAt)} : ${live.length} opérations rangées, ${
+                live.filter((line) => line.log).length
+              } confirmées par les logs du bot.`
+            : 'Copie l’historique du compte entreprise dans le jeu et colle-le ici : chaque opération est rangée dans son onglet et vérifiée avec les logs du bot.'}
+          {data.outside
+            ? ` ${data.outside} ${data.outside === 1 ? 'ligne est' : 'lignes sont'} hors de cette semaine et ignorée${data.outside === 1 ? '' : 's'}.`
+            : ''}
+        </p>
+      </section>
+
+      {list('Onglets de la déclaration')}
+
+      {tab === 'check' ? (
+        <section className="panel journal-panel" {...panel('check')}>
+          <h2>Contrôle avec les logs</h2>
+          <h3 className="staff-subtitle">Dans les logs, absents du relevé</h3>
+          {data.missing.length ? (
+            <ul className="staff-check">
+              {data.missing.map((log) => (
+                <li key={log.id}>
+                  <span>
+                    {frenchDay(log.day)} · {log.party ?? '?'}
+                    {log.text ? ` — ${log.text}` : ''} · {money(log.amount)}
+                  </span>{' '}
+                  <SourceLink url={log.sourceUrl} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty">Tous les mouvements vus par le bot sont dans le relevé.</p>
+          )}
+          <h3 className="staff-subtitle">Dans le relevé, absents des logs</h3>
+          {withoutLog.length ? (
+            <ul className="staff-check">
+              {withoutLog.map((line) => (
+                <li key={line.id}>
+                  {frenchDay(line.day)} · {line.label} · {money(Math.abs(line.amount))}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="empty">Chaque sortie d’argent du relevé a son log.</p>
+          )}
+          <p className="form-note">
+            L’argent qui rentre (virements reçus) n’a pas de log dans le jeu : ces lignes ne sont
+            pas contrôlées.
+          </p>
+        </section>
+      ) : (
+        table(tab)
+      )}
+
+      {pasting ? (
+        <FormDialog
+          title="Coller le relevé du compte"
+          submitLabel="Enregistrer le relevé"
+          onClose={() => setPasting(false)}
+          onSubmit={(values) =>
+            submit(
+              () => saveStatement({ week: data.week.key, text: values.statement ?? '' }),
+              values.statement?.trim() ? 'Relevé enregistré.' : 'Relevé effacé.',
+            )
+          }
+        >
+          <label className="field staff-sheet-input">
+            Relevé de la semaine du {frenchDay(data.week.key)}
+            <textarea
+              name="statement"
+              rows={12}
+              spellCheck={false}
+              placeholder={
+                '19/12/2026\t#2 impot vigneron\t−387 382$\n16/12/2026\t#1 Location…\t−100 000$'
+              }
+            />
+          </label>
+          <p className="form-note">
+            Une ligne par opération : date, libellé, montant (négatif pour une sortie). Les
+            corrections déjà faites restent attachées à leurs lignes. Laisse vide puis enregistre
+            pour effacer.
+          </p>
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}
