@@ -101,8 +101,10 @@ async function reparseIfNeeded(tx: Transaction) {
       details: true,
       actorGameId: true,
       targetGameId: true,
+      eventAt: true,
     },
   });
+  const changed: { parsed: ParsedGameLog; at: Date }[] = [];
   for (const log of logs) {
     const parsed = parseGameLog({
       channel: log.channel as GameLogEntry['channel'],
@@ -114,8 +116,11 @@ async function reparseIfNeeded(tx: Transaction) {
       parsed.kind === log.kind &&
       amount === log.amount &&
       parsed.quantity === log.quantity &&
+      (parsed.actor.gameId ?? log.actorGameId) === log.actorGameId &&
+      (parsed.target.gameId ?? log.targetGameId) === log.targetGameId &&
       JSON.stringify(parsed.details) === JSON.stringify(log.details);
     if (same) continue;
+    changed.push({ parsed, at: log.eventAt });
     await tx.gameLog.update({
       where: { sourceId: log.sourceId },
       data: {
@@ -132,6 +137,9 @@ async function reparseIfNeeded(tx: Transaction) {
       },
     });
   }
+  // Les employés profitent aussi de la nouvelle lecture (un départ mal lu, par exemple).
+  changed.sort((a, b) => a.at.getTime() - b.at.getTime());
+  for (const { parsed, at } of changed) await applyToEmployees(tx, parsed, at);
   await tx.setting.upsert({
     where: { key: PARSER_KEY },
     create: { key: PARSER_KEY, value: GAME_LOG_PARSER_VERSION },

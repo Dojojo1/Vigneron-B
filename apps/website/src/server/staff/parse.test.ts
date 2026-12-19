@@ -112,6 +112,33 @@ describe('game logs', () => {
     });
   });
 
+  it('reads a departure without a target as the author leaving', () => {
+    const log = parseGameLog({
+      channel: 'recruitment',
+      description: "Milo Hart a quitté l'entreprise Vigneron",
+      fields: {
+        playerId: '900102',
+        playerCharacter: 'Milo Hart',
+        jobName: 'Vigneron',
+      },
+    });
+    expect(log.kind).toBe('fire');
+    expect(log.target.gameId).toBe('900102');
+  });
+
+  it('reads a withdrawal from the company account with its reason', () => {
+    const log = parseGameLog({
+      channel: 'company',
+      description: "a retiré 4500000$ du compte de l'entreprise Vigneron. Motif: Achat de matériel",
+      fields: { ...recruiter, jobName: 'Vigneron' },
+    });
+    expect(log).toMatchObject({
+      kind: 'transfer',
+      amount: 4500000,
+      details: { withdrawal: 1, toJob: 'Retrait', reason: 'Achat de matériel' },
+    });
+  });
+
   it('reads a salary paid from the company account', () => {
     const log = parseGameLog({
       channel: 'company',

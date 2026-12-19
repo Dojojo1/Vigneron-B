@@ -39,7 +39,7 @@ export interface ParsedGameLog {
 const COMPANY = 'vigneron';
 
 /** À augmenter quand la lecture change : les logs déjà reçus sont alors relus (voir store.ts). */
-export const GAME_LOG_PARSER_VERSION = 2;
+export const GAME_LOG_PARSER_VERSION = 3;
 
 const clean = (value: string | undefined) => {
   const text = value?.trim();
@@ -130,7 +130,9 @@ export function parseGameLog(
     if (grade?.[2]) return { ...result, kind: 'grade', details: { grade: grade[2].trim() } };
     if (/^Recrutement de /i.test(text)) return { ...result, kind: 'hire' };
     if (/licenci|renvoi|renvoy|exclu|d[ée]mission|quitt/i.test(text)) {
-      return { ...result, kind: 'fire' };
+      // « X a quitté l'entreprise » : pas de cible, c'est l'auteur du log qui part.
+      const leaver = result.target.gameId ? result.target : result.actor;
+      return { ...result, kind: 'fire', target: leaver };
     }
     return result;
   }
@@ -174,6 +176,16 @@ export function parseGameLog(
         reason: transfer[4]?.trim() ?? '',
         ...(toJob ? { toJob } : {}),
       },
+    };
+  }
+  // « a retiré 4500000$ du compte de l'entreprise Vigneron. Motif: … » : retrait par un patron.
+  const withdrawal = /a retir[ée]\s+([\d\s.,]+)\$\s+du compte.*?(?:Motif\s*:\s*(.*))?$/i.exec(text);
+  if (withdrawal) {
+    return {
+      ...result,
+      kind: 'transfer',
+      amount: integer(withdrawal[1]),
+      details: { withdrawal: 1, toJob: 'Retrait', reason: withdrawal[2]?.trim() ?? '' },
     };
   }
   // « X a versé un salaire/prime de 5000$ à Y » : paie sortie du compte de l'entreprise.

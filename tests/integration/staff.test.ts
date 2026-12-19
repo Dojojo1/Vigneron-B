@@ -149,6 +149,39 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     expect(row).toMatchObject({ kind: 'salary', amount: 25000n, targetName: 'Milo Hart' });
   });
 
+  it('applies a reread departure to the staff list', async () => {
+    const quit = entry(
+      'recruitment',
+      "Milo Hart a quitté l'entreprise Vigneron",
+      { playerId: '900102', playerCharacter: 'Milo Hart', jobName: 'Vigneron' },
+      '2026-12-12T09:00:00+01:00',
+    );
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        "Recrutement de Milo Hart dans l'entreprise Vigneron",
+        { ...boss, ...recruit },
+        '2026-12-10T09:00:00+01:00',
+      ),
+      quit,
+    ]);
+    // Comme rangé par l'ancienne lecture : départ sans cible, employé resté actif.
+    await prisma.gameLog.update({
+      where: { sourceId: quit.sourceId },
+      data: { targetGameId: null },
+    });
+    await prisma.employee.update({
+      where: { gameId: '900102' },
+      data: { active: true, leftAt: null },
+    });
+    await prisma.setting.update({ where: { key: 'gameLogParser' }, data: { value: 2 } });
+
+    await store.storeGameLogs(prisma, []);
+    expect(await prisma.employee.findUniqueOrThrow({ where: { gameId: '900102' } })).toMatchObject({
+      active: false,
+    });
+  });
+
   it('marks a departure but lets a later rehire win', async () => {
     const hire = entry(
       'recruitment',

@@ -2,6 +2,9 @@
 
 ## 2026-12-19
 
+- Logs du jeu : « X a quitté l'entreprise » marque bien l'employé comme parti (il restait actif) ;
+  les retraits du compte entreprise (« a retiré … Motif : … ») sont lus avec leur motif. La relecture
+  de l'historique met aussi à jour la liste des employés.
 - Dépôt : `nextjs` devient la branche principale ; la branche `main` de l'ancien site Python est
   supprimée de GitHub.
 - Logs du jeu : les ventes arrivées avant que le vendeur soit connu sont rattachées dès qu'il apparaît ;
