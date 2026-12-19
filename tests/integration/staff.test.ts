@@ -339,6 +339,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       roleId: '900000000000000302',
       ticketCategoryId: '900000000000000060',
       emoji: '🍷',
+      back: { roleId: '900000000000000301', ticketCategoryId: null, emoji: null },
       problem: null,
       sent: null,
     });
@@ -387,6 +388,35 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     expect(work.announcements.map((item) => item.announcement.mentionIds)).toEqual([
       ['900000000000000102'],
     ]);
+    // Montée annulée (retour à l'ancien grade en attente) : la personne est de nouveau proposée.
+    const promoted = await prisma.botRequest.findFirstOrThrow({ where: { kind: 'promote' } });
+    await prisma.botRequest.update({
+      where: { id: promoted.id },
+      data: {
+        payload: {
+          ...(promoted.payload as Record<string, unknown>),
+          cancelledAt: now.toISOString(),
+        },
+      },
+    });
+    await prisma.botRequest.create({
+      data: {
+        kind: 'promote',
+        payload: {
+          discordId: '900000000000000102',
+          removeRoleIds: ['900000000000000302'],
+          addRoleId: '900000000000000301',
+          channelId: null,
+          employeeName: 'Milo Hart',
+          fromGrade: 'Chef de Culture',
+          toGrade: 'Saisonnier',
+          bottles: 20,
+          revert: true,
+        },
+      },
+    });
+    const cancelled = await views.quotasPage(prisma, '2026-12-14', now);
+    expect(cancelled.rows.find((row) => row.gameId === '900102')!.promotion?.sent).toBeNull();
   });
 
   it('answers a waiting vinbot as soon as a promotion is validated', async () => {

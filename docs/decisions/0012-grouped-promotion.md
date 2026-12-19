@@ -35,6 +35,9 @@ personne.
 - vinbot renomme le ticket en gardant son séparateur et son nom : « 🧺┆milo-hart » devient
   « 🍷┆milo-hart ». Si le ticket est introuvable ou refusé, les rôles restent changés et l'erreur
   s'affiche sur le site.
+- **« Annuler la montée »** : une montée pas encore prise par vinbot est retirée ; sinon une demande
+  `promote` de retour (`revert`) remet le grade actuel en jeu (rôles, catégorie et emoji du
+  ticket), sans annonce. La montée annulée porte `cancelledAt` et ne compte plus comme envoyée.
 - Le bouton individuel reste. Il range et renomme aussi le ticket, et garde son annonce
   individuelle.
 - Les avertissements pour quota non fait ont été demandés, puis mis de côté par le propriétaire

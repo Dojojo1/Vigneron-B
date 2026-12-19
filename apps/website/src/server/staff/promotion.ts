@@ -32,8 +32,9 @@ export const DEFAULT_PROMOTION_MESSAGE = [
   '',
   'Bon travail à tous ! 🍇',
   '',
-  '🍷 ・Erwan Valmora      🍷 ・Mr Carter',
-  '               Patron | Marlowe Vineyard     Co-Patron | Marlowe Vineyard',
+  // Espaces réglés à l'œil sur Discord : chaque titre centré sous son nom.
+  '   🍷 ・Erwan Valmora' + ' '.repeat(22) + '🍷 ・Mr Carter',
+  'Patron | Marlowe Vineyard' + ' '.repeat(6) + 'Co-Patron | Marlowe Vineyard',
 ].join('\n');
 
 const EMOJI =

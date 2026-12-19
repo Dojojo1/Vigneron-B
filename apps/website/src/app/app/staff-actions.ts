@@ -280,6 +280,8 @@ function promotionRequest(
       bottles: row.bottles,
       ticketCategoryId: promotion.ticketCategoryId,
       ticketEmoji: promotion.emoji,
+      revert: false,
+      cancelledAt: null,
     },
   };
 }
@@ -335,6 +337,92 @@ export async function promoteEmployee(input: {
         to: request.toGrade,
         bottles: row.bottles,
       },
+    });
+  });
+  announce('domain', 'bot', 'grades');
+  return { ok: true };
+}
+
+/**
+ * Montée annulée (la personne ne veut pas monter, ou essai) : pas encore prise par vinbot, elle
+ * est simplement retirée ; sinon vinbot remet l'ancien grade (rôles, catégorie et emoji du ticket),
+ * sans annonce. La personne redevient proposée.
+ */
+export async function cancelPromotion(input: {
+  week: string;
+  gameId: string;
+}): Promise<StaffResult> {
+  const session = await requirePromoter();
+  if (!session) return { ok: false, error: NO_PROMOTE };
+  const db = requireDatabase();
+  const view = await quotasPage(db, text(input?.week, 10));
+  const row = view.rows.find((item) => item.gameId === text(input?.gameId, 12));
+  const promotion = row?.promotion;
+  if (!row || !promotion?.sent || !row.discordId) {
+    return { ok: false, error: 'Aucune montée envoyée à annuler pour cette personne.' };
+  }
+  const target = view.rules.grades[promotion.order]!;
+  const current = row.gradeIndex === null ? null : view.rules.grades[row.gradeIndex];
+  const sent = (
+    await db.botRequest.findMany({
+      where: {
+        kind: 'promote',
+        error: null,
+        createdAt: { gte: view.week.start },
+        payload: { path: ['discordId'], equals: row.discordId },
+      },
+      orderBy: { id: 'desc' },
+    })
+  ).find((request) => {
+    const payload = request.payload as Partial<PromotionRequest>;
+    return !payload.revert && !payload.cancelledAt && payload.toGrade === target.name;
+  });
+  if (!sent) return { ok: false, error: 'Montée introuvable : recharge la page.' };
+  const untouched = !sent.doneAt && !sent.claimedAt;
+  if (!untouched && (!current?.roleId || !promotion.back?.roleId)) {
+    return {
+      ok: false,
+      error: `Rôle Discord du grade « ${current?.name ?? row.grade ?? '?'} » à choisir dans les réglages.`,
+    };
+  }
+  const now = new Date();
+  await db.$transaction(async (tx) => {
+    const payload = {
+      ...(sent.payload as Prisma.JsonObject),
+      cancelledAt: now.toISOString(),
+    };
+    await tx.botRequest.update({
+      where: { id: sent.id },
+      // Pas encore prise : vinbot ne la recevra jamais.
+      data: untouched ? { payload, doneAt: now } : { payload },
+    });
+    if (!untouched) {
+      const back: PromotionRequest = {
+        discordId: row.discordId!,
+        removeRoleIds: view.rules.grades
+          .filter((grade) => grade !== current && grade.roleId)
+          .map((grade) => grade.roleId!),
+        addRoleId: current!.roleId!,
+        channelId: null,
+        employeeName: row.name,
+        fromGrade: target.name,
+        toGrade: current!.name,
+        bottles: row.bottles,
+        ticketCategoryId: promotion.back!.ticketCategoryId,
+        ticketEmoji: promotion.back!.emoji,
+        revert: true,
+        cancelledAt: null,
+      };
+      await tx.botRequest.create({
+        data: { kind: 'promote', payload: back as unknown as Prisma.InputJsonObject },
+      });
+    }
+    await audit(tx, {
+      actorId: session.member.id,
+      kind: 'promotion_cancelled',
+      page: 'quotas',
+      result: 'success',
+      detail: { week: view.week.key, gameId: row.gameId, name: row.name, to: target.name },
     });
   });
   announce('domain', 'bot', 'grades');

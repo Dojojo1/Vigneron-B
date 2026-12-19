@@ -99,7 +99,7 @@ Fait le 2026-12-19 (suite) :
 - **Salaire et prime du Patron et du Co-Patron** par le barème DOT 2026 (ADR 0011), calculés
   chaque semaine.
 - **Montée de grade groupée** (ADR 0012) : bouton « Tout monter de grade » sur Quotas & grades
-  (rôles, ticket rangé et renommé, annonce unique). **À régler par le propriétaire** : ID du salon
+  (rôles, ticket rangé et renommé, annonce unique), et « Annuler la montée » pour revenir en arrière. **À régler par le propriétaire** : ID du salon
   d'annonce dans Réglages des grades, puis catégorie (et emoji si besoin) du ticket pour chaque grade.
   Demande à vinbot la permission « Gérer les salons » sur les tickets. Avertissements pour quota non
   fait : mis de côté.

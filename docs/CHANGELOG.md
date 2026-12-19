@@ -9,7 +9,11 @@
   emoji du ticket par grade. Une montée déjà envoyée est marquée « Montée envoyée » ou « Montée
   faite ».
 - Annonce des montées : le message proposé reprend le modèle du propriétaire, avec le cadre en
-  haut et la signature du Patron et du Co-Patron en bas.
+  haut et la signature du Patron et du Co-Patron côte à côte en bas.
+- Quotas & grades : bouton **« Annuler la montée »** à côté d'une montée envoyée ou faite (la
+  personne ne veut pas monter, ou essai). Pas encore prise par vinbot, elle est retirée ; sinon
+  vinbot remet l'ancien grade (rôles, catégorie et emoji du ticket), sans annonce. La personne
+  redevient proposée.
 - Fiche de compta : la longue note au-dessus du tableau est remplacée par le **numéro de la
   semaine de l'année** (« Semaine 51 »), avec un rappel seulement si la fiche du jeu n'est pas collée.
 - Plus compact : sur la Déclaration, relevé et captures dans un seul cadre d'une ligne (état à

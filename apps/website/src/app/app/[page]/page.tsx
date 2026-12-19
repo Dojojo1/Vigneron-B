@@ -35,6 +35,7 @@ import {
   staffListPage,
 } from '@/server/staff/views';
 import {
+  cancelPromotion,
   promoteAll,
   promoteEmployee,
   saveAccountingSheet,
@@ -208,6 +209,7 @@ async function content(
           data={await quotasPage(db, one(search.week))}
           promote={promoteEmployee}
           promoteAll={promoteAll}
+          cancelPromotion={cancelPromotion}
           canPromote={session.access.kind === 'owner' || canOpen(session.access, 'promote')}
         />
       );

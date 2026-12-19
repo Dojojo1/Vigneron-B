@@ -441,10 +441,12 @@ export function QuotasPage({
   data,
   promote,
   promoteAll,
+  cancelPromotion,
   canPromote,
 }: {
   data: QuotasView;
   promote: (input: { week: string; gameId: string }) => Promise<StaffResult>;
+  cancelPromotion: (input: { week: string; gameId: string }) => Promise<StaffResult>;
   promoteAll: (input: { week: string; gameIds: string[]; message: string }) => Promise<StaffResult>;
   /** Propriétaire, ou rôle autorisé par la case « Valider les montées de grade » du Conseil. */
   canPromote: boolean;
@@ -488,8 +490,34 @@ export function QuotasPage({
                   {number.format(row.bottles)} bouteilles
                 </span>
                 {row.promotion?.sent ? (
-                  <span className="badge done">
-                    {row.promotion.sent === 'done' ? 'Montée faite' : 'Montée envoyée'}
+                  <span className="staff-proposal-sent">
+                    <span className="badge done">
+                      {row.promotion.sent === 'done' ? 'Montée faite' : 'Montée envoyée'}
+                    </span>
+                    {canPromote ? (
+                      <button
+                        className="button glass"
+                        type="button"
+                        disabled={busy === row.gameId}
+                        onClick={async () => {
+                          if (
+                            !window.confirm(
+                              `Annuler la montée de ${row.name} ? vinbot lui remet son grade « ${row.grade ?? '?'} » (rôles et ticket), sans annonce.`,
+                            )
+                          ) {
+                            return;
+                          }
+                          setBusy(row.gameId);
+                          await submit(
+                            () => cancelPromotion({ week: data.week.key, gameId: row.gameId }),
+                            'Montée annulée : vinbot remet l’ancien grade.',
+                          );
+                          setBusy(null);
+                        }}
+                      >
+                        Annuler la montée
+                      </button>
+                    ) : null}
                   </span>
                 ) : canPromote ? (
                   <button

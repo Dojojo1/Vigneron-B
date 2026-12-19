@@ -295,6 +295,7 @@ export async function quotasPage(db: Database, requested: string | undefined, no
     // Montées déjà envoyées depuis le début de la semaine (en attente ou faites).
     db.botRequest.findMany({
       where: { kind: 'promote', error: null, createdAt: { gte: week.start } },
+      orderBy: { id: 'asc' },
       select: { payload: true, doneAt: true },
     }),
     readGameCategories(db),
@@ -302,7 +303,14 @@ export async function quotasPage(db: Database, requested: string | undefined, no
   ]);
   const sent = new Map<string, 'pending' | 'done'>();
   for (const request of sentPromotions) {
-    const payload = request.payload as { discordId?: string; toGrade?: string };
+    const payload = request.payload as {
+      discordId?: string;
+      toGrade?: string;
+      revert?: boolean;
+      cancelledAt?: string | null;
+    };
+    // Retours à l'ancien grade et montées annulées : la personne est de nouveau proposée.
+    if (payload.revert || payload.cancelledAt) continue;
     if (payload.discordId && payload.toGrade) {
       sent.set(`${payload.discordId}:${payload.toGrade}`, request.doneAt ? 'done' : 'pending');
     }
@@ -320,6 +328,13 @@ export async function quotasPage(db: Database, requested: string | undefined, no
     rows: rows.map((row) => {
       const target = row.promoteTo === null ? null : (rules.grades[row.promoteTo] ?? null);
       const nextGrade = target?.name ?? null;
+      const current = row.gradeIndex === null ? null : (rules.grades[row.gradeIndex] ?? null);
+      const emojiOf = (grade: StaffRules['grades'][number]) =>
+        ticketEmoji(
+          grade,
+          grade.roleId ? roleName.get(grade.roleId) : null,
+          grade.ticketCategoryId ? categoryName.get(grade.ticketCategoryId) : null,
+        );
       return {
         ...row,
         // Grade en jeu absent des réglages : affiché tel quel, sans quota ni prime.
@@ -334,11 +349,15 @@ export async function quotasPage(db: Database, requested: string | undefined, no
                 order: row.promoteTo,
                 roleId: target.roleId,
                 ticketCategoryId: target.ticketCategoryId,
-                emoji: ticketEmoji(
-                  target,
-                  target.roleId ? roleName.get(target.roleId) : null,
-                  target.ticketCategoryId ? categoryName.get(target.ticketCategoryId) : null,
-                ),
+                emoji: emojiOf(target),
+                // Grade actuel, pour annuler une montée : rôle et ticket remis comme avant.
+                back: current
+                  ? {
+                      roleId: current.roleId,
+                      ticketCategoryId: current.ticketCategoryId,
+                      emoji: emojiOf(current),
+                    }
+                  : null,
                 // Ce qui empêche la montée : compte Discord ou rôle du grade manquant.
                 problem: !row.discordId
                   ? 'Compte Discord à relier dans Employés'
