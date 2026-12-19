@@ -21,6 +21,7 @@ import '@/styles/heritage/light-mode.css';
 import '@/styles/heritage-motion.css';
 import '@/styles/site.css';
 import '@/styles/staff.css';
+import '@/styles/legibility.css';
 
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';

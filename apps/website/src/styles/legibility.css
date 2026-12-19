@@ -1,0 +1,98 @@
+/*
+ * Lisibilité de l'espace connecté. Les styles repris de l'ancien site (dossier heritage/) écrivent
+ * tableaux, badges, notes et boutons entre 6 et 11 px. Cette couche, chargée en dernier, ne change
+ * que les tailles (et l'interlignage qui va avec) : couleurs, polices, cadres et animations restent
+ * ceux du site. Elle ne touche que le contenu des pages, sous la barre du haut (`main > .topbar ~ *`),
+ * jamais l'accueil public.
+ *
+ * Échelle par rôle (DM Sans sur fond sombre) :
+ *   texte des tableaux, notes, champs, messages vides : 14 px
+ *   boutons : 12.5 px · petits textes (<small>) : 12.5 px
+ *   titres de colonnes, badges : 11.5 px · surtitres en capitales : 10.5 px
+ */
+
+/* Tableaux : la donnée d'abord. */
+main > .topbar ~ * .history-table td {
+  font-size: 14px;
+  line-height: 1.45;
+}
+main > .topbar ~ * .history-table th,
+main > .topbar ~ * .machine-history-table th {
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+}
+main > .topbar ~ * .history-table td small,
+main > .topbar ~ * small {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* Badges d'état (« Quota fait », « absent de la fiche »…). */
+main > .topbar ~ * .badge {
+  font-size: 11.5px;
+  padding: 4px 9px;
+  letter-spacing: 0.02em;
+}
+
+/* Notes d'explication : texte courant, longueur de ligne confortable. */
+main > .topbar ~ * .form-note {
+  font-size: 14px;
+  line-height: 1.65;
+  max-width: 75ch;
+  text-wrap: pretty;
+}
+main > .topbar ~ * .empty {
+  font-size: 14px;
+}
+
+/* Boutons : le libellé se lit sans plisser les yeux. */
+main > .topbar ~ * .button,
+main > .topbar ~ * .record-actions button {
+  font-size: 12.5px;
+}
+
+/* Surtitres en capitales espacées au-dessus des titres. */
+main > .topbar ~ * .eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+}
+
+/* Formulaires : étiquettes et saisie. */
+main > .topbar ~ * .field {
+  font-size: 14px;
+}
+main > .topbar ~ * .field :is(input, select, textarea) {
+  font-size: 15px;
+}
+main > .topbar ~ * .staff-sheet-input textarea {
+  font-size: 13px;
+}
+
+/* Bas de page. */
+main > footer span {
+  font-size: 11px;
+}
+
+/* Petits libellés propres à certaines pages. */
+main > .topbar ~ * :is(.section-label, .night-heading-actions a, .machine-summary span) {
+  font-size: 11.5px;
+}
+main > .topbar ~ * :is(.panel-header p, .demo-notice) {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+main > .topbar ~ * :is(.text-link, .machine-history-filters label, .chart-column span) {
+  font-size: 12.5px;
+}
+main > .topbar ~ * :is(.split-donut small, .estate-quote span) {
+  font-size: 11px;
+}
+main > .topbar ~ * .member p {
+  font-size: 13px;
+}
+main
+  > .topbar
+  ~ *
+  :is(.individual-provider, .individual-field-label, .staff-grade-row legend span) {
+  font-size: 12px;
+}
