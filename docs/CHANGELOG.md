@@ -2,6 +2,12 @@
 
 ## 2026-12-19
 
+- Tour visuel : le menu de gauche défile quand l'écran est bas (Le Conseil des Accès n'est plus
+  coupé) et garde la page ouverte en vue ; liens plus serrés sur les petits écrans. Conseil des
+  Accès : le cadre « Les autorisations du domaine » a ses marges, textes et infos des comptes en
+  16 px. Petits textes (heures du Journal, pagination, compteurs de grades, rôle de Mon Registre)
+  agrandis ; titre de la fiche de compta dans le style des autres cadres ; bouton flottant
+  « Enregistrer les réglages » avec une ombre. Noms classés naturellement (Test 2 avant Test 10).
 - Déclaration : « Copier la preuve N » dans chaque onglet. Le site de la DOT ne prend les images
   qu'une case à la fois : le bouton copie la preuve de la ligne en cours (surlignée dans le tableau)
   puis passe à la suivante, dans l'ordre de « Tout copier ». Ligne sans capture : « passer ».

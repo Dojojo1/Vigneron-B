@@ -94,11 +94,13 @@ Fait le 2026-12-19 (suite) :
 - **Liste des entreprises** pour deviner la catégorie déductible (validée par le propriétaire).
 - **Fiche de compta plus lisible** : montants alignés à droite, zéros atténués, fond uni avec une
   ligne sur deux, « À verser » en doré.
+- **Tour visuel** (en cours) : menu de gauche qui défile sur petit écran, Conseil des Accès et petits
+  textes agrandis, noms triés naturellement. Pages vues dans un navigateur sur de fausses données.
 
 ## Dernières vérifications (2026-12-19)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 151 tests réussis. Les règles
+- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 156 tests réussis. Les règles
   métier ont leurs tests : primes (grade, bouteilles, recrutements, part des factures, moitié à
   85 %), démission à 0 %, montées de grade, fiche de compta et « Tout copier », comptes Discord
   choisis à la main, employé supprimé, réembauche, départs signalés, historique rattrapé, découpage

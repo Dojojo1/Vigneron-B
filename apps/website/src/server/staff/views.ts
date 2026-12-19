@@ -171,7 +171,7 @@ export async function staffListPage(db: Database, now = new Date()) {
         (a, b) =>
           Number(b.active) - Number(a.active) ||
           gradeRank(rules, a.gameGrade) - gradeRank(rules, b.gameGrade) ||
-          a.name.localeCompare(b.name, 'fr'),
+          a.name.localeCompare(b.name, 'fr', { numeric: true }),
       ),
   };
 }
@@ -281,7 +281,10 @@ export async function recruitmentPage(
   return {
     week,
     recruiters: [...counts.values()].sort(
-      (a, b) => b.week - a.week || b.total - a.total || a.name.localeCompare(b.name, 'fr'),
+      (a, b) =>
+        b.week - a.week ||
+        b.total - a.total ||
+        a.name.localeCompare(b.name, 'fr', { numeric: true }),
     ),
     hires: hires.slice(0, 200).map((hire) => ({
       id: hire.sourceId,

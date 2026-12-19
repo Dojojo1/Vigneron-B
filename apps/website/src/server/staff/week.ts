@@ -212,6 +212,6 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
       (a, b) =>
         ranks.get(a.gameId)! - ranks.get(b.gameId)! ||
         b.bottles - a.bottles ||
-        a.name.localeCompare(b.name, 'fr'),
+        a.name.localeCompare(b.name, 'fr', { numeric: true }),
     );
 }

@@ -132,6 +132,13 @@ export function DomainShell({
     setPanel(null);
   }
 
+  // Menu qui défile : la page ouverte reste visible dans la liste.
+  useEffect(() => {
+    document
+      .querySelector<HTMLElement>('#navigation a[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+
   // Page refusée : même message que le site actuel, puis l'adresse est nettoyée (le message part).
   useEffect(() => {
     if (!refused) return;

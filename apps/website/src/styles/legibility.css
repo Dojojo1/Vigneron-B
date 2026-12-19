@@ -99,7 +99,7 @@ html body:not(.on-entry) #content :is(.member p, .individual-provider, .individu
   font-size: 14px;
 }
 html body:not(.on-entry) #content .staff-grade-row legend span {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 /* Bas de page. */
@@ -145,7 +145,7 @@ html
     .individual-list-heading span
   ),
 html body:not(.on-entry) #content .panel dt {
-  font-size: 13px;
+  font-size: 15px;
 }
 html
   body:not(.on-entry)
@@ -157,4 +157,88 @@ html
     .record-actions span
   ) {
   font-size: 14px;
+}
+
+/*
+ * Menu de gauche : 18 pages ne tiennent plus sur un écran de hauteur courante. La liste des liens
+ * défile dans le menu (le logo reste en haut) ; sur un écran bas, les liens se resserrent un peu,
+ * sans réduire le texte.
+ */
+html body:not(.on-entry) .sidebar > nav {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #856437 transparent;
+}
+@media (max-height: 1000px) and (min-width: 761px) {
+  html body:not(.on-entry) .sidebar nav a {
+    min-height: 42px;
+    margin: 1px 0;
+    padding-block: 7px;
+  }
+}
+
+/*
+ * Conseil des Accès. Le cadre des autorisations était transparent sur l'ancien site (aucune marge
+ * sur les côtés) ; il a maintenant le même verre que les autres : mêmes marges qu'eux. Les phrases
+ * d'explication passent en texte courant.
+ */
+html body:not(.on-entry) #content .council-panel.access-matrix-panel {
+  padding: 28px;
+}
+html body:not(.on-entry) #content .council-panel > p:not(.eyebrow),
+html body:not(.on-entry) #content .council-panel .domain-roles > p {
+  max-width: 75ch;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #d8ccb2;
+}
+html body:not(.on-entry) #content .access-matrix-panel #access-save-status {
+  font-size: 14px;
+}
+
+/*
+ * Derniers petits textes du tour visuel : titres des cadres à boutons (même serif que les autres
+ * titres de cadre), sous-titres, cases à cocher, valeurs des fiches (Mon Registre), légendes des
+ * grades.
+ */
+html body:not(.on-entry) #content .staff-sheet-head h2 {
+  margin: 0;
+  font: 500 30px/1.2 var(--serif);
+  color: #f0d7ac;
+}
+html body:not(.on-entry) #content .staff-subtitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #f0d29f;
+}
+html body:not(.on-entry) #content .checkbox-field {
+  font-size: 16px;
+  color: #ece2cf;
+}
+html body:not(.on-entry) #content .panel dd {
+  font-size: 16px;
+  color: #ece2cf;
+}
+html body:not(.on-entry) #content .staff-grade-row legend {
+  font-size: 16px;
+}
+
+/* Conseil : message vide et infos des comptes lisibles. */
+html body:not(.on-entry) #content .access-empty {
+  margin: 8px 0 16px;
+  padding: 0;
+  font-size: 16px;
+  color: #e6dccb;
+}
+
+html body:not(.on-entry) #content .individual-account-info p {
+  font-size: 16px;
+}
+
+/* Mon Registre : le rôle sous le nom. */
+html body:not(.on-entry) #content .register-heading p:not(.eyebrow) {
+  font-size: 16px;
+  color: #f0d29f;
 }
