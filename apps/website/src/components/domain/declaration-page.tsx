@@ -584,48 +584,41 @@ export function DeclarationPage({
   return (
     <>
       <WeekNav week={data.week} page="declaration" tab={kept} />
-      <section className="panel journal-panel">
-        <div className="staff-sheet-head">
-          <h2>Relevé du compte</h2>
+      <section className="panel journal-panel declaration-captures declaration-sources">
+        <dl className="declaration-source-list">
+          <div>
+            <dt>Relevé</dt>
+            <dd>
+              {data.savedAt
+                ? `collé le ${clock.format(data.savedAt)} · ${live.length} opérations, ${
+                    live.filter((line) => line.log).length
+                  } confirmées par le bot`
+                : 'pas encore collé (historique du compte entreprise dans le jeu)'}
+              {data.outside
+                ? ` · ${data.outside} hors semaine, ignorée${data.outside === 1 ? '' : 's'}`
+                : ''}
+            </dd>
+          </div>
+          <div>
+            <dt>Captures</dt>
+            <dd className="declaration-captures-status" role="status">
+              {captureStatus}
+            </dd>
+          </div>
+        </dl>
+        <div className="staff-sheet-actions">
           <button className="button primary" type="button" onClick={() => setPasting(true)}>
             {data.savedAt ? 'Recoller le relevé' : 'Coller le relevé'}
           </button>
-        </div>
-        <p className="form-note">
-          {data.savedAt
-            ? `Relevé collé le ${clock.format(data.savedAt)} : ${live.length} opérations rangées, ${
-                live.filter((line) => line.log).length
-              } confirmées par les logs du bot.`
-            : 'Copie l’historique du compte entreprise dans le jeu et colle-le ici : chaque opération est rangée dans son onglet et vérifiée avec les logs du bot.'}
-          {data.outside
-            ? ` ${data.outside} ${data.outside === 1 ? 'ligne est' : 'lignes sont'} hors de cette semaine et ignorée${data.outside === 1 ? '' : 's'}.`
-            : ''}
-        </p>
-      </section>
-
-      <section className="panel journal-panel declaration-captures">
-        <div className="staff-sheet-head">
-          <h2>Captures du relevé</h2>
-          <div className="staff-sheet-actions">
-            <button className="button primary" type="button" onClick={() => setCapturing(true)}>
-              Ajouter des captures
+          <button className="button primary" type="button" onClick={() => setCapturing(true)}>
+            Ajouter des captures
+          </button>
+          {shots.captures ? (
+            <button className="button glass" type="button" onClick={shots.clear}>
+              Effacer les captures
             </button>
-            {shots.captures ? (
-              <button className="button glass" type="button" onClick={shots.clear}>
-                Effacer les captures
-              </button>
-            ) : null}
-          </div>
+          ) : null}
         </div>
-        <p className="form-note">
-          Fais une capture du relevé dans le jeu, puis « Ajouter des captures » : colle-la ou
-          choisis-la dans tes dossiers. Chaque ligne retrouvée reçoit sa preuve, découpée dans ta
-          capture. Les captures restent dans ton navigateur, sur ton ordinateur (rien n’est envoyé
-          au site) : elles reviennent si tu recharges la page, jusqu’à « Effacer les captures ».
-        </p>
-        <p className="declaration-captures-status" role="status">
-          {captureStatus}
-        </p>
         {shots.failed ? <p className="staff-errors">{shots.failed}</p> : null}
       </section>
 

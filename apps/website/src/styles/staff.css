@@ -678,3 +678,81 @@ html body:not(.on-entry) #content .staff-sheet-progress {
   font-weight: 600;
   color: #f0d29f;
 }
+
+/* Déclaration : relevé et captures dans un seul cadre compact (état à gauche, boutons à droite). */
+html body:not(.on-entry) #content .declaration-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding-block: 18px;
+}
+html body:not(.on-entry) #content .declaration-source-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+html body:not(.on-entry) #content .declaration-source-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+html body:not(.on-entry) #content .declaration-source-list dt {
+  min-width: 80px;
+  color: #c9a86a;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+html body:not(.on-entry) #content .declaration-source-list dd {
+  margin: 0;
+  color: #f0e6d4;
+  font-size: 16px;
+}
+html body:not(.on-entry) #content .declaration-source-list dd.declaration-captures-status {
+  margin: 0;
+  color: #f0d29f;
+}
+
+/* Onglet « Barème DOT » : le calcul ligne à ligne, puis le barème avec la tranche de la semaine. */
+html body:not(.on-entry) #content .dot-calc {
+  width: min(100%, 760px);
+  margin: 6px 0 14px;
+  border-collapse: collapse;
+  font-size: 17px;
+}
+html body:not(.on-entry) #content .dot-calc :is(th, td) {
+  padding: 9px 12px;
+  border-bottom: 1px solid #c49d6226;
+}
+html body:not(.on-entry) #content .dot-calc th {
+  color: #e6dccb;
+  font-weight: 400;
+  text-align: left;
+}
+html body:not(.on-entry) #content .dot-calc td {
+  color: #f6ecda;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+html body:not(.on-entry) #content .dot-calc tr.dot-sum :is(th, td) {
+  font-weight: 600;
+  border-bottom-color: #c49d6266;
+}
+html body:not(.on-entry) #content .dot-calc tr.dot-result :is(th, td) {
+  color: #f3cf8d;
+  font-weight: 600;
+  font-size: 18px;
+}
+html body:not(.on-entry) #content .dot-brackets .num {
+  text-align: right;
+}
+html body:not(.on-entry) #content .dot-brackets tr.dot-current td {
+  background: #d5ac6833;
+  color: #f3cf8d;
+  font-weight: 700;
+}

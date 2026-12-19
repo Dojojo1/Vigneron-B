@@ -2,6 +2,10 @@
 
 ## 2026-12-19
 
+- Plus compact : sur la Déclaration, relevé et captures dans un seul cadre d'une ligne (état à
+  gauche, boutons à droite, sans explications). Dans la Comptabilité, le barème DOT quitte le haut
+  de la page pour son propre onglet « Barème DOT » : le calcul ligne à ligne puis le barème entier,
+  tranche de la semaine surlignée.
 - Barème DOT : le Patron et le Co-Patron reçoivent aussi le **salaire max** de la tranche (patron /
   employé), déduit du bénéfice ; le site retient la tranche la plus haute qui tient une fois ces
   salaires déduits. Recrue du jeudi ou après **sans prise de service** : pas d'averto, mais pas de

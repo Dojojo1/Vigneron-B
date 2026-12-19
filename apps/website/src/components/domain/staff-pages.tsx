@@ -16,6 +16,8 @@ import type {
   WeekBounds,
 } from '@/server/staff/views';
 
+import { TAX_BRACKETS } from '@/server/staff/tax';
+
 import { useShell } from '../shell-context';
 import { Field, FormDialog } from './form-dialog';
 import { useTabs } from './tabs';
@@ -947,12 +949,13 @@ export function RecruitmentPage({ data }: { data: RecruitmentView }) {
 // ── Comptabilité ──────────────────────────────────────────────────────────────────────────
 
 type AccountingTab =
-  'sheet' | 'payouts' | 'bonuses' | 'salaries' | 'transfers' | 'invoices' | 'check';
+  'sheet' | 'payouts' | 'dot' | 'bonuses' | 'salaries' | 'transfers' | 'invoices' | 'check';
 
 /** Une partie de la Comptabilité à la fois, au lieu d'une longue page. */
 const ACCOUNTING_TABS: { id: AccountingTab; label: string }[] = [
   { id: 'sheet', label: 'Fiche de compta' },
   { id: 'payouts', label: 'À verser' },
+  { id: 'dot', label: 'Barème DOT' },
   { id: 'bonuses', label: 'Primes' },
   { id: 'salaries', label: 'Paie versée' },
   { id: 'transfers', label: 'Transferts' },
@@ -1016,6 +1019,7 @@ export function AccountingPage({
   const counts: Record<AccountingTab, number> = {
     sheet: data.sheet.lines.length,
     payouts: toPay.length,
+    dot: 0,
     bonuses: data.bonuses.length,
     salaries: data.salaries.length,
     transfers: data.transfers.length,
@@ -1026,7 +1030,7 @@ export function AccountingPage({
     'accounting',
     ACCOUNTING_TABS.filter((item) => item.id !== 'check' || data.toCheck.length).map((item) => ({
       ...item,
-      count: counts[item.id],
+      ...(item.id === 'dot' ? {} : { count: counts[item.id] }),
     })),
   );
   const copySheet = async () => {
@@ -1062,54 +1066,6 @@ export function AccountingPage({
             </div>
           ))}
         </dl>
-      </section>
-
-      <section className="panel">
-        <p className="eyebrow">BARÈME DOT 2026 · PRIME DU PATRON ET DU CO-PATRON</p>
-        <dl className="staff-totals">
-          {(
-            [
-              ['CA des employés (fiche du jeu)', money(data.profit.employeeRevenue)],
-              ['Factures & encaissements', money(data.profit.income)],
-              ['CA brut', money(data.profit.revenue)],
-              ['Dépenses déductibles', money(data.profit.expenses)],
-              ['Salaires (direction comprise)', money(data.profit.salaries)],
-              [
-                data.profit.capped ? 'Total déductible (plafond 2 000 000 $)' : 'Total déductible',
-                money(data.profit.deductible),
-              ],
-              ['Bénéfice de la semaine', money(data.profit.profit)],
-              [
-                'Tranche',
-                data.profit.bracket
-                  ? `${money(data.profit.bracket.from)} → ${money(data.profit.bracket.to)} · ${data.profit.bracket.rate} %`
-                  : 'sous 100 $ : pas de prime',
-              ],
-              [
-                'Patron : salaire + prime',
-                `${money(data.profit.leaderSalaries.patron)} + ${money(data.profit.primes.patron)}`,
-              ],
-              [
-                'Co-Patron : salaire + prime',
-                `${money(data.profit.leaderSalaries.copatron)} + ${money(data.profit.primes.copatron)}`,
-              ],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="form-note">
-          Bénéfice = CA brut − dépenses déductibles. CA brut : colonne « Total entreprise » de la
-          fiche du jeu + « Factures & encaissements » de la Déclaration. Déductible : onglet «
-          Dépenses déductibles » de la Déclaration (à la part de sa catégorie) + salaire fixe de
-          chaque employé, sans les primes. Le Patron reçoit le salaire et la prime « max patron » de
-          la tranche, le Co-Patron ceux « max employé ». Leur salaire étant lui-même déduit, le site
-          retient la tranche la plus haute qui tient une fois ces salaires déduits. Le calcul suit
-          la fiche et la Déclaration collées pour la semaine.
-        </p>
       </section>
 
       {list('Parties de la comptabilité')}
@@ -1282,6 +1238,94 @@ export function AccountingPage({
               jeu.
             </p>
           )}
+        </section>
+      ) : null}
+
+      {tab === 'dot' ? (
+        <section className="panel journal-panel" {...panel('dot')}>
+          <p className="eyebrow">BARÈME DOT 2026 · LS NORD</p>
+          <h2>Salaire et prime du Patron et du Co-Patron</h2>
+          <table className="dot-calc">
+            <tbody>
+              <tr>
+                <th>CA des employés (fiche du jeu)</th>
+                <td>{money(data.profit.employeeRevenue)}</td>
+              </tr>
+              <tr>
+                <th>+ Factures & encaissements (Déclaration)</th>
+                <td>{money(data.profit.income)}</td>
+              </tr>
+              <tr className="dot-sum">
+                <th>= CA brut</th>
+                <td>{money(data.profit.revenue)}</td>
+              </tr>
+              <tr>
+                <th>Dépenses déductibles (Déclaration, à la part de leur catégorie)</th>
+                <td>{money(data.profit.expenses)}</td>
+              </tr>
+              <tr>
+                <th>+ Salaires fixes, direction comprise (sans les primes)</th>
+                <td>{money(data.profit.salaries)}</td>
+              </tr>
+              <tr className="dot-sum">
+                <th>= Total déductible{data.profit.capped ? ' (plafonné à 2 000 000 $)' : ''}</th>
+                <td>{money(data.profit.deductible)}</td>
+              </tr>
+              <tr className="dot-result">
+                <th>Bénéfice de la semaine (CA brut − déductible)</th>
+                <td>{money(data.profit.profit)}</td>
+              </tr>
+              <tr className="dot-result">
+                <th>Patron : salaire + prime</th>
+                <td>
+                  {money(data.profit.leaderSalaries.patron)} + {money(data.profit.primes.patron)}
+                </td>
+              </tr>
+              <tr className="dot-result">
+                <th>Co-Patron : salaire + prime</th>
+                <td>
+                  {money(data.profit.leaderSalaries.copatron)} +{' '}
+                  {money(data.profit.primes.copatron)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="form-note">
+            Le salaire du Patron et du Co-Patron est lui-même déduit : le site retient la tranche la
+            plus haute qui tient une fois ces salaires déduits. Calcul fait avec la fiche du jeu et
+            la Déclaration collées pour la semaine. Ta tranche est surlignée ci-dessous.
+          </p>
+          <div className="table-wrap">
+            <table className="history-table dot-brackets">
+              <thead>
+                <tr>
+                  <th>Bénéfice de la semaine</th>
+                  <th className="num">Taux</th>
+                  <th className="num">Salaire max employé</th>
+                  <th className="num">Salaire max patron</th>
+                  <th className="num">Prime max employé</th>
+                  <th className="num">Prime max patron</th>
+                </tr>
+              </thead>
+              <tbody>
+                {TAX_BRACKETS.map((row) => (
+                  <tr
+                    key={row.from}
+                    className={data.profit.bracket?.from === row.from ? 'dot-current' : undefined}
+                  >
+                    <td>
+                      {money(row.from)} → {money(row.to)}
+                    </td>
+                    <td className="num">{row.rate} %</td>
+                    <td className="num">{money(row.salaryEmployee)}</td>
+                    <td className="num">{money(row.salaryBoss)}</td>
+                    <td className="num">{money(row.primeEmployee)}</td>
+                    <td className="num">{money(row.primeBoss)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       ) : null}
 

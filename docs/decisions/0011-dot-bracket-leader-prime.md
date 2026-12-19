@@ -25,7 +25,8 @@ du Patron et du Co-Patron à la main en fin de semaine.
   s'appliquent comme pour tous. Sous 100 $ de bénéfice : ni salaire ni prime du barème.
 - Leur salaire dépend de la tranche mais il est lui-même déduit du bénéfice : le site retient la
   **tranche la plus haute qui tient encore une fois leurs salaires déduits** (testé).
-- Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans un cadre de la page :
+- Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans l'onglet « Barème DOT »
+  (calcul ligne à ligne, barème avec la tranche de la semaine surlignée) :
   il suit la fiche et la Déclaration collées pour la semaine.
 - La lecture de la Déclaration enregistrée passe par `server/staff/declaration-store.ts`, partagé
   par la page Déclaration et la Comptabilité.
