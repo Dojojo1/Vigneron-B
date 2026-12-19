@@ -243,6 +243,19 @@ const emptyGrade = (name = ''): GradeRow => ({
 /** Catégories de ticket par grade : la suivante sert quand la précédente est pleine. */
 const TICKET_SLOTS = [0, 1, 2];
 
+/** Catégories au même nom (« Saisonnier » ×2) numérotées dans l'ordre du serveur, pour les distinguer. */
+function numbered<T extends { name: string }>(categories: readonly T[]) {
+  const total = new Map<string, number>();
+  for (const { name } of categories) total.set(name, (total.get(name) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  return categories.map((category) => {
+    if (total.get(category.name) === 1) return category;
+    const n = (seen.get(category.name) ?? 0) + 1;
+    seen.set(category.name, n);
+    return { ...category, name: `${category.name} · ${n}` };
+  });
+}
+
 let rowSeed = 0;
 const keyed = (grade: GradeRow) => ({ key: ++rowSeed, grade });
 
@@ -264,7 +277,8 @@ export function GradesPage({
   save: (rules: StaffRules) => Promise<StaffResult>;
 }) {
   const submit = useSubmit();
-  const { rules, roles, known, counts, categories } = data;
+  const { rules, roles, known, counts } = data;
+  const categories = numbered(data.categories);
   // Clé stable par ligne : déplacer un grade garde ce qui a déjà été tapé.
   const [rows, setRows] = useState(() =>
     (rules.grades.length ? rules.grades : known.map((name) => emptyGrade(name))).map(keyed),

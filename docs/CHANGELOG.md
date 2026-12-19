@@ -2,6 +2,9 @@
 
 ## 2026-12-20
 
+- Réglages des grades : deux catégories Discord au même nom (les deux « Saisonnier ») sont
+  numérotées « · 1 », « · 2 » dans les listes. Essai sur le vrai site, à la demande du
+  propriétaire, avec un accès par code : enregistrement, rechargement, valeur remise à l'origine.
 - Conseil des Accès : « Réglages des grades » se donne maintenant à un rôle ou à un accès par code,
   comme les autres pages (avant : propriétaire seul). Seul le Conseil reste au propriétaire ;
   Classements suit toujours la case Statistiques.
