@@ -305,26 +305,78 @@
  * Fiche de compta : 12 colonnes. Le nom (à gauche) et « À verser » (à droite) restent fixes ; les
  * colonnes du milieu défilent sur le côté quand l'écran est trop étroit.
  */
-.staff-sheet :is(th, td) {
-  padding-inline: 10px;
+.staff-sheet {
+  --sheet-bg: #0d1a22;
+  --sheet-bg-alt: #112029;
+  --sheet-bg-hover: #182a33;
+  --sheet-line: #c49d6233;
 }
-.staff-sheet td:first-child .badge {
+html body:not(.on-entry) #content .staff-sheet :is(th, td) {
+  padding: 14px 14px;
+  vertical-align: middle;
+}
+html body:not(.on-entry) #content .staff-sheet thead th {
+  background: #142630;
+  border-bottom: 1px solid #c49d6266;
+  white-space: nowrap;
+}
+html body:not(.on-entry) #content .staff-sheet tbody tr,
+html body:not(.on-entry) #content .staff-sheet tbody tr:hover {
+  background: none;
+}
+html body:not(.on-entry) #content .staff-sheet tbody td {
+  background-color: var(--sheet-bg);
+  border-bottom: 1px solid var(--sheet-line);
+  transition: background-color 0.2s ease;
+}
+html body:not(.on-entry) #content .staff-sheet tbody tr:nth-child(even) td {
+  background-color: var(--sheet-bg-alt);
+}
+html body:not(.on-entry) #content .staff-sheet tbody tr:hover td {
+  background-color: var(--sheet-bg-hover);
+}
+html body:not(.on-entry) #content .staff-sheet .num {
+  text-align: right;
+}
+html body:not(.on-entry) #content .staff-sheet td.zero {
+  color: #8f8a7e;
+}
+html body:not(.on-entry) #content .staff-sheet .staff-sheet-name {
+  color: #f6ecda;
+  font-weight: 600;
+}
+html body:not(.on-entry) #content .staff-sheet .staff-sheet-rank {
+  color: #d6c3a0;
+}
+html body:not(.on-entry) #content .staff-sheet td:first-child .badge {
   display: flex;
   width: fit-content;
-  margin-top: 5px;
+  margin-top: 6px;
 }
-.staff-sheet :is(th, td):is(:first-child, :last-child) {
+html body:not(.on-entry) #content .staff-sheet .badge {
+  border-radius: 999px;
+}
+html body:not(.on-entry) #content .staff-sheet td.staff-sheet-total {
+  color: #f3cf8d;
+  font-size: 17px;
+}
+html body:not(.on-entry) #content .staff-sheet td.staff-sheet-total.zero {
+  color: #8f8a7e;
+}
+html body:not(.on-entry) #content .staff-sheet :is(th, td):is(:first-child, :last-child) {
   position: sticky;
   z-index: 1;
-  background: #0c1921;
 }
-.staff-sheet :is(th, td):first-child {
+html body:not(.on-entry) #content .staff-sheet :is(th, td):first-child {
   left: 0;
-  box-shadow: 1px 0 0 #c49d6252;
+  box-shadow: inset -1px 0 0 var(--sheet-line);
 }
-.staff-sheet :is(th, td):last-child {
+html body:not(.on-entry) #content .staff-sheet :is(th, td):last-child {
   right: 0;
-  box-shadow: -1px 0 0 #c49d6252;
+  box-shadow: inset 1px 0 0 #c49d6266;
+}
+html body:not(.on-entry) #content .staff-sheet tbody td:last-child {
+  background-image: linear-gradient(#d5ac6814, #d5ac6814);
 }
 
 /* Déclaration : relevé du compte rangé par onglet. */

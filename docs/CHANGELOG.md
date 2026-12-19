@@ -2,6 +2,9 @@
 
 ## 2026-12-19
 
+- Fiche de compta plus belle : montants alignés à droite, montants à zéro en gris, nom en gras,
+  fond uni sombre avec une ligne sur deux plus claire (plus de bandes de couleurs différentes sous
+  les colonnes fixes), badges arrondis, colonne « À verser » teintée et en doré.
 - Nouvelle page **Déclaration** (ADR 0009) : le relevé du compte entreprise collé est rangé dans les
   onglets du tableau de déclaration (Factures & encaissements, Dépenses déductibles « #1 », Retraits
   « #2 » ou sans #, Subventions & dons ; salaires à part), vérifié avec les logs du bot (sorties sans

@@ -309,6 +309,11 @@ export function StaffPage({
 
 // ── Quotas & grades ───────────────────────────────────────────────────────────────────────
 
+/** Montant de la fiche de compta : aligné à droite, atténué quand il vaut zéro. */
+function SheetAmount({ value, empty }: { value: number; empty?: string }) {
+  return <td className={value ? 'num' : 'num zero'}>{!value && empty ? empty : money(value)}</td>;
+}
+
 const STATUS = {
   done: { label: 'Quota fait', className: 'badge done' },
   missed: { label: 'Quota non fait', className: 'badge wait' },
@@ -1044,32 +1049,32 @@ export function AccountingPage({
                   <tr>
                     <th>Nom</th>
                     <th>Rang</th>
-                    <th>Factures</th>
-                    <th>Runs</th>
-                    <th>Ventes</th>
-                    <th>Total entreprise</th>
-                    <th>Part employé</th>
-                    <th>Salaires</th>
+                    <th className="num">Factures</th>
+                    <th className="num">Runs</th>
+                    <th className="num">Ventes</th>
+                    <th className="num">Total entreprise</th>
+                    <th className="num">Part employé</th>
+                    <th className="num">Salaires</th>
                     <th>Quota</th>
-                    <th>Prime</th>
-                    <th>Correction</th>
-                    <th>À verser</th>
+                    <th className="num">Prime</th>
+                    <th className="num">Correction</th>
+                    <th className="num">À verser</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.sheet.lines.map((line, index) => (
                     <tr key={`${line.gameId ?? line.name}-${index}`}>
                       <td>
-                        {line.name}{' '}
+                        <span className="staff-sheet-name">{line.name}</span>
                         {line.added ? <span className="badge wait">absent de la fiche</span> : null}
                       </td>
-                      <td>{line.rank || '—'}</td>
-                      <td>{money(line.invoices)}</td>
-                      <td>{money(line.runs)}</td>
-                      <td>{money(line.sales)}</td>
-                      <td>{money(line.company)}</td>
-                      <td>{money(line.share)}</td>
-                      <td>{money(line.salaries)}</td>
+                      <td className="staff-sheet-rank">{line.rank || '—'}</td>
+                      <SheetAmount value={line.invoices} />
+                      <SheetAmount value={line.runs} />
+                      <SheetAmount value={line.sales} />
+                      <SheetAmount value={line.company} />
+                      <SheetAmount value={line.share} />
+                      <SheetAmount value={line.salaries} />
                       <td>
                         {line.status ? (
                           <span className={STATUS[line.status].className}>
@@ -1079,9 +1084,13 @@ export function AccountingPage({
                           <span className="badge wait">inconnu du site</span>
                         )}
                       </td>
-                      <td>{money(line.prime)}</td>
-                      <td>{line.adjustment ? money(line.adjustment) : '—'}</td>
-                      <td>
+                      <SheetAmount value={line.prime} />
+                      <SheetAmount value={line.adjustment} empty="—" />
+                      <td
+                        className={
+                          line.total ? 'num staff-sheet-total' : 'num staff-sheet-total zero'
+                        }
+                      >
                         <strong>{money(line.total)}</strong>
                       </td>
                     </tr>
