@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- vinbot a sa propre clé (`GAME_LOGS_API_TOKEN` sur le site), valable seulement pour l'envoi des logs
+  du jeu : la clé du bot Héritage n'a pas à être recopiée ni partagée.
 - Gestion des employés, étapes 2 à 5 (ADR 0008) : vinbot relaie les logs du jeu au site (Google
   Sheets inchangé) ; pages **Employés**, **Quotas & grades**, **Recrutements** et **Comptabilité** ;
   montée de grade validée sur le site, faite par le bot (rôles Discord) et annoncée dans un salon ;

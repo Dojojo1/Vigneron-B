@@ -20,10 +20,15 @@ async function readBotRequest<T extends z.ZodType>(
   request: Request,
   schema: T,
   maxBytes = MAX_BODY_BYTES,
+  extraCredential?: string,
 ) {
   const header = request.headers.get('authorization') ?? '';
   const provided = header.startsWith('Bearer ') ? header.slice(7) : undefined;
-  if (!verifyServiceToken(provided, process.env.API_SERVICE_CREDENTIAL ?? '')) {
+  const accepted =
+    verifyServiceToken(provided, process.env.API_SERVICE_CREDENTIAL ?? '') ||
+    (extraCredential !== undefined &&
+      verifyServiceToken(provided, process.env[extraCredential] ?? ''));
+  if (!accepted) {
     return { failure: apiFailure(401, 'UNAUTHORIZED', 'Service credential required.') };
   }
   const raw = await request.text();
@@ -53,8 +58,10 @@ export async function handleBotRequest<T extends z.ZodType, R>(
   schema: T,
   handle: (data: z.infer<T>, prisma: Database) => Promise<R>,
   maxBytes?: number,
+  /** Variable d'une clé acceptée en plus, pour cette route seulement (ex. celle de vinbot). */
+  extraCredential?: string,
 ): Promise<Response> {
-  const result = await readBotRequest(request, schema, maxBytes);
+  const result = await readBotRequest(request, schema, maxBytes, extraCredential);
   if (result.failure) return result.failure;
   let response: R;
   try {

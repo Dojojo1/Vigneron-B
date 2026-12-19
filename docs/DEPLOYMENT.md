@@ -82,15 +82,17 @@ la copie locale des données : toutes les tables identiques.
 
 ## Logs du jeu et gestion des employés (ADR 0008)
 
-1. Redéployer **le site** (nouvelle migration appliquée au démarrage) puis **le bot** (montées de
-   grade).
+1. Créer une clé pour vinbot (au moins 32 caractères, au hasard), l'ajouter **au site**
+   (`GAME_LOGS_API_TOKEN=<clé>`, verrouillée), puis redéployer **le site** (nouvelle migration
+   appliquée au démarrage) et **le bot** (montées de grade). Cette clé n'ouvre que la route des logs
+   du jeu ; celle du bot Héritage (`API_SERVICE_CREDENTIAL`) n'est pas partagée.
 2. Dans le Conseil des Accès, ouvrir aux rôles voulus les pages Employés, Quotas & grades,
    Recrutements et Comptabilité (l'Administrateur Suprême les voit déjà).
 3. Dans **vinbot** (application Coolify à part), ajouter puis redéployer :
 
    ```
    SITE_URL=https://heritage.dojojo.be
-   SITE_API_TOKEN=<même valeur que API_SERVICE_CREDENTIAL du site>
+   SITE_API_TOKEN=<même valeur que GAME_LOGS_API_TOKEN du site>
    SITE_RECRUITMENT_CHANNEL_ID=<salon Recrutements du serveur du jeu>
    SITE_SERVICE_CHANNEL_ID=<salon Prise de service>
    SITE_INVOICE_CHANNEL_ID=<salon Facture>

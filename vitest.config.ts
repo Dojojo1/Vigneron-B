@@ -3,9 +3,14 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: {
-    alias: {
-      'server-only': fileURLToPath(new URL('./tests/stubs/server-only.ts', import.meta.url)),
-    },
+    alias: [
+      {
+        find: 'server-only',
+        replacement: fileURLToPath(new URL('./tests/stubs/server-only.ts', import.meta.url)),
+      },
+      // Chemins « @/… » du site, comme dans apps/website/tsconfig.json.
+      { find: /^@\//, replacement: fileURLToPath(new URL('./apps/website/src/', import.meta.url)) },
+    ],
   },
   test: {
     environment: 'node',
