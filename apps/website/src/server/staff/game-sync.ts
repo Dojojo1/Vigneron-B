@@ -19,7 +19,13 @@ export const CATEGORIES_KEY = 'gameCategories';
 /** Demande de signalement d'un départ, avec les réglages en cours (rôles, salon de secours). */
 export function noticeRequest(
   rules: StaffRules,
-  employee: { name: string; discordId: string | null },
+  employee: {
+    name: string;
+    discordId: string | null;
+    gameId?: string | null;
+    gameGrade?: string | null;
+    hiredAt?: Date | null;
+  },
   reason: 'company' | 'discord',
   at: Date,
 ): Prisma.BotRequestCreateManyInput {
@@ -33,6 +39,10 @@ export function noticeRequest(
       roleIds: rules.departures.roleIds,
       fallbackChannelId: rules.departures.fallbackChannelId,
       archiveCategoryId: rules.departures.archiveCategoryId,
+      recapChannelId: rules.departures.recapChannelId,
+      gameId: employee.gameId ?? null,
+      grade: employee.gameGrade ?? null,
+      hiredAt: employee.hiredAt?.toISOString() ?? null,
     }),
   };
 }
@@ -150,7 +160,7 @@ async function report(prisma: Database, data: GameStaffRequest, at: Date) {
         // Un employé en poste quitte le serveur : signalé une fois dans son ticket.
         const leaving = await tx.employee.findMany({
           where: { discordId: { in: data.left }, active: true, onServer: { not: false } },
-          select: { name: true, discordId: true },
+          select: { name: true, discordId: true, gameId: true, gameGrade: true, hiredAt: true },
         });
         if (leaving.length) {
           const rules = await readStaffRules(tx);

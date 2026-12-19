@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Départs : vinbot poste aussi une fiche récap du partant (nom, ID en jeu, téléphone, RIB, photos
+  relus dans son ticket ; valeurs devinées marquées « à vérifier ») dans le salon des fiches.
 - Départs : quand un employé quitte l'entreprise (log du jeu) ou le serveur Discord de l'entreprise,
   vinbot le signale dans son ticket perso en mentionnant les rôles choisis (RH, DRH…) et déplace le
   ticket dans la catégorie des départs. Présence des employés sur le serveur relue au démarrage de

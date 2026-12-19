@@ -514,6 +514,7 @@ export function GradesPage({
         ],
         fallbackChannelId: text(values.get('fallbackChannelId')) || null,
         archiveCategoryId: text(values.get('archiveCategoryId')) || null,
+        recapChannelId: text(values.get('recapChannelId')) || null,
       },
       sortedCategoryIds: values.getAll('sortedCategory').map(String),
     };
@@ -688,8 +689,9 @@ export function GradesPage({
         <p className="form-note">
           Quand un employé quitte l’entreprise (log du jeu) ou le serveur Discord, vinbot le signale
           dans son ticket perso (salon à son nom, par exemple « 🧺┆albert-dupont ») en mentionnant
-          les rôles choisis, puis déplace le ticket dans la catégorie des départs. Ticket
-          introuvable : message dans le salon de secours.
+          les rôles choisis, poste une fiche récap (nom, ID en jeu, téléphone, RIB, pièces relus
+          dans le ticket) dans le salon des fiches, puis déplace le ticket dans la catégorie des
+          départs. Ticket introuvable : message dans le salon de secours.
         </p>
         <div className="staff-grade-common">
           {[0, 1, 2].map((n) => (
@@ -711,6 +713,13 @@ export function GradesPage({
             inputMode="numeric"
             maxLength={20}
             defaultValue={rules.departures.fallbackChannelId ?? ''}
+          />
+          <Field
+            label="ID du salon des fiches de départ"
+            name="recapChannelId"
+            inputMode="numeric"
+            maxLength={20}
+            defaultValue={rules.departures.recapChannelId ?? ''}
           />
           <label className="field">
             Catégorie des tickets après un départ

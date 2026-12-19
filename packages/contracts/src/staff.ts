@@ -83,6 +83,8 @@ export const staffRulesSchema = z.object({
       fallbackChannelId: snowflake.nullable().default(null),
       /** Catégorie où le ticket est déplacé après le signalement ; null : il reste en place. */
       archiveCategoryId: snowflake.nullable().default(null),
+      /** Salon où vinbot poste la fiche récap du partant (infos relues dans son ticket). */
+      recapChannelId: snowflake.nullable().default(null),
     })
     .prefault({}),
   /** Catégories de tickets que vinbot garde rangées par ordre alphabétique (runners…). */
@@ -132,6 +134,11 @@ export const staffNoticeSchema = z.object({
   roleIds: z.array(snowflake).max(5),
   fallbackChannelId: snowflake.nullable(),
   archiveCategoryId: snowflake.nullable().default(null),
+  recapChannelId: snowflake.nullable().default(null),
+  /** Ce que le site sait de l'employé, repris dans la fiche récap. */
+  gameId: z.string().max(20).nullable().default(null),
+  grade: z.string().max(100).nullable().default(null),
+  hiredAt: z.string().max(40).nullable().default(null),
 });
 export type StaffNotice = z.infer<typeof staffNoticeSchema>;
 

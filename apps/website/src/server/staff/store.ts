@@ -19,6 +19,9 @@ const NOTICE_MAX_AGE_MS = 48 * 3_600_000;
 interface Departure {
   name: string;
   discordId: string | null;
+  gameId: string;
+  gameGrade: string | null;
+  hiredAt: Date | null;
   at: Date;
 }
 const PARSER_KEY = 'gameLogParser';
@@ -336,6 +339,9 @@ async function applyToEmployees(
         departures.push({
           name: current.name,
           discordId: current.discordId ?? parsed.target.discordId,
+          gameId: current.gameId,
+          gameGrade: current.gameGrade,
+          hiredAt: current.hiredAt,
           at,
         });
       }
