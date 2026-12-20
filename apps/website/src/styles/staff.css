@@ -1245,3 +1245,18 @@ html body:not(.on-entry) #content .sheet-layout .dot-side {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Report de paie (barème DOT) : surplus reporté en doré, départ avec un report en rouge. */
+html body:not(.on-entry) #content .staff-sheet .staff-sheet-fix.carry-out {
+  color: #f3cf8d;
+  font-weight: 600;
+}
+html body:not(.on-entry) #content .staff-sheet tbody tr.staff-sheet-left-carry td {
+  background-color: #4a1f1acc;
+  color: #ffd2ca;
+}
+html body:not(.on-entry) #content .staff-sheet .badge.left-carry {
+  border-color: #ff8a7a99;
+  background: #6b231a;
+  color: #ffd2ca;
+}

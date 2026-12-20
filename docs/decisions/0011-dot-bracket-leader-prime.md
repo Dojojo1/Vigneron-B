@@ -43,7 +43,22 @@ du Patron et du Co-Patron à la main en fin de semaine.
 - La lecture de la Déclaration enregistrée passe par `server/staff/declaration-store.ts`, partagé
   par la page Déclaration et la Comptabilité.
 
+- **Paie plafonnée par le barème** (décision du propriétaire, 2026-12-20) : chaque employé touche
+  au plus le salaire et la prime maximum de la tranche de la semaine (« patron » pour le Patron,
+  « employé » pour tous les autres). Le surplus est **reporté à la semaine suivante, dans la même
+  case** (salaire en salaire, prime en prime), plafonné à nouveau ; premier report : S51 → S52.
+  Sous le barème, rien n'est versé et tout est reporté. Comme les salaires plafonnés sont déduits
+  du bénéfice, la tranche retenue est la plus haute qui tient une fois ces salaires déduits.
+- **Recrutements = salaire**, pour tous les grades (plus de la prime) : dus même sans quota, sauf
+  au départ ; déduits du bénéfice et plafonnés avec le salaire.
+- Un employé **parti avec un report** en attente le touche, dans la limite du barème, et sa ligne
+  est en rouge dans la fiche pour que le propriétaire décide.
+- Le report est recalculé à chaque affichage depuis la S51 (`server/staff/payroll.ts`, testé).
+
 ## Conséquences
 
 - La prime n'est juste qu'une fois la fiche du jeu et le relevé de la semaine collés.
 - Le salaire fixe réglé pour les grades Patron et Co-Patron n'est plus utilisé.
+- Corriger la fiche ou les primes d'une semaine passée change les reports des semaines suivantes.
+- Chaque page recalcule les semaines depuis la S51 : à surveiller si elle ralentit au fil des
+  mois (il faudrait alors figer le report de chaque semaine close).

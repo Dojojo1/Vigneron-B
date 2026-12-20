@@ -107,6 +107,8 @@ export interface WeekRowForSheet {
   grade: string | null;
   status: QuotaStatus;
   bonus: { computed: number; adjustment: number; total: number };
+  /** Recrutements payés en salaire. */
+  recruitPay?: number;
 }
 
 const emptyAmounts = { invoices: 0, runs: 0, sales: 0, company: 0, share: 0, salaries: 0 };
@@ -141,7 +143,8 @@ export function mergeSheet(
       adjustment: left ? 0 : (match?.bonus.adjustment ?? 0),
       total: left ? 0 : (match?.bonus.total ?? 0),
       // Le grade de la fiche du jeu, celui affiché et copié ; vide : parti, pas de salaire.
-      salary: row.rank ? salaryOf(row.rank) : 0,
+      // Les recrutements s'ajoutent au salaire.
+      salary: row.rank ? salaryOf(row.rank) + (match?.recruitPay ?? 0) : 0,
       pay: 0,
       key: '',
       added: false,
@@ -158,7 +161,7 @@ export function mergeSheet(
       prime: row.bonus.computed,
       adjustment: row.bonus.adjustment,
       total: row.bonus.total,
-      salary: salaryOf(row.grade),
+      salary: row.status === 'left' ? 0 : salaryOf(row.grade) + (row.recruitPay ?? 0),
       pay: 0,
       key: '',
       added: true,
@@ -168,10 +171,16 @@ export function mergeSheet(
     line.pay = line.salary + line.total;
     line.key = line.gameId ?? `name:${nameKey(line.name)}`;
   }
-  if (!rankOf) return lines;
-  const ranks = lines.map((line) => rankOf(line.rank || null));
+  return rankOf ? rankLines(lines, rankOf) : lines;
+}
+
+/** Lignes classées par grade (Patron d'abord) ; à grade égal, l'ordre de départ est gardé. */
+export function rankLines<T extends { rank: string }>(
+  lines: readonly T[],
+  rankOf: (grade: string | null) => number,
+): T[] {
   return lines
-    .map((line, index) => ({ line, rank: ranks[index]!, index }))
+    .map((line, index) => ({ line, rank: rankOf(line.rank || null), index }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map(({ line }) => line);
 }

@@ -12,7 +12,8 @@ import {
   parseIsoDay,
 } from '../domain/time';
 import { nameKey } from './parse';
-import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
+import { mergeSheet, rankLines, sheetRowSchema, sheetText, type SheetRow } from './sheet';
+import { CARRY_START_WEEK, carryOutOf, payroll, type Carry } from './payroll';
 import { weekDeclaration } from './declaration-store';
 import { accountCheck, readDotWeek } from './dot-week';
 import type { StatementTab } from './statement';
@@ -24,7 +25,7 @@ import {
   sentPromotions,
   type GradeTarget,
 } from './promotion-store';
-import { deductibleShare, weekProfit } from './tax';
+import { deductibleShare, weekProfit, type TaxBracket } from './tax';
 import { findGrade, gradeRank, leaderOf, staffWeek, type EmployeeWeek, type WeekLog } from './week';
 import { readSetting, writeSetting } from '../settings-store';
 
@@ -100,7 +101,29 @@ export function weekBounds(requested: string | undefined, now = new Date()): Wee
 
 const num = (value: bigint | null) => (value === null ? null : Number(value));
 
-async function weekData(db: Database, week: WeekBounds, now: Date) {
+/** Reports de paie déjà calculés pendant une même page, par lundi de la semaine qui les donne. */
+type CarryMemo = Map<string, Promise<ReadonlyMap<string, Carry>>>;
+
+/**
+ * Report de paie reçu par `week` (payroll.ts) : le surplus de la semaine passée, calculée de la même
+ * façon depuis la S51.
+ */
+function carryInto(
+  db: Database,
+  week: WeekBounds,
+  now: Date,
+  memo: CarryMemo,
+): Promise<ReadonlyMap<string, Carry>> {
+  if (week.previous < CARRY_START_WEEK) return Promise.resolve(new Map());
+  let carry = memo.get(week.previous);
+  if (!carry) {
+    carry = weekData(db, weekBounds(week.previous, now), now, memo).then((data) => data.carryOut);
+    memo.set(week.previous, carry);
+  }
+  return carry;
+}
+
+async function weekData(db: Database, week: WeekBounds, now: Date, memo: CarryMemo = new Map()) {
   const [employees, logs, rules, adjustments] = await Promise.all([
     db.employee.findMany(),
     db.gameLog.findMany({
@@ -162,11 +185,9 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     undefined,
     gradeSalary,
   );
-  const leaders = { patron: 0, copatron: 0 };
-  for (const line of preview) {
-    const leader = leaderOf(line.rank || null);
-    if (leader && line.status !== 'left') leaders[leader] += 1;
-  }
+  // Paie plafonnée par la tranche, avec le report de la semaine passée.
+  const carryIn = await carryInto(db, week, now, memo);
+  const payAt = (row: TaxBracket | null) => payroll(preview, row, carryIn, leaderOf);
   const computed = weekProfit({
     employeeRevenue: sheet.rows.reduce((total, row) => total + row.company, 0),
     income: tabTotal('income'),
@@ -175,8 +196,7 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
         .filter((line) => line.tab === 'deductible')
         .reduce((total, line) => total + Math.abs(line.amount) * deductibleShare(line.category), 0),
     ),
-    salaries: preview.reduce((total, line) => total + line.salary, 0),
-    leaders,
+    salaries: (row) => payAt(row).reduce((total, line) => total + line.salary, 0),
   });
   // Ce que la Déclaration de la semaine apporte, et ce qu'elle contient sans entrer dans le calcul.
   const profit = {
@@ -195,18 +215,25 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
       paid: tabTotal('salary'),
     },
   };
-  // Patron et Co-Patron : salaire du barème ; les autres : salaire fixe de leur grade.
-  const salaryOf = (grade: string | null) => {
-    const leader = leaderOf(grade);
-    return leader ? profit.leaderSalaries[leader] : gradeSalary(grade);
-  };
+  const lines = payAt(profit.bracket);
+  // Prime versée (plafonnée, report compris) reprise par les pages Primes, Quotas et Employés.
+  const paidById = new Map(lines.flatMap((line) => (line.gameId ? [[line.gameId, line]] : [])));
   const rows = measured.map((row): EmployeeWeek => {
-    const leader = leaderOf(gradeOf(row));
-    if (!leader || row.status === 'left') return row;
-    const computed = profit.primes[leader];
-    return { ...row, bonus: { ...row.bonus, computed, total: computed + row.bonus.adjustment } };
+    const line = paidById.get(row.gameId);
+    if (!line) return row;
+    return { ...row, bonus: { ...row.bonus, computed: line.prime, total: line.total } };
   });
-  return { employees, rows, rules, adjustments, sheet, gradeOf, salaryOf, profit };
+  return {
+    employees,
+    rows,
+    rules,
+    adjustments,
+    sheet,
+    gradeOf,
+    lines,
+    carryOut: carryOutOf(lines),
+    profit,
+  };
 }
 
 async function gradeNames(db: Database, rules: StaffRules) {
@@ -438,13 +465,8 @@ export async function accountingPage(
   now = new Date(),
 ) {
   const week = weekBounds(requested, now);
-  const { rows, rules, sheet: stored, gradeOf, salaryOf, profit } = await weekData(db, week, now);
-  const sheetLines = mergeSheet(
-    stored.rows,
-    rows.map((row) => ({ ...row, grade: gradeOf(row) })),
-    (grade) => gradeRank(rules, grade),
-    salaryOf,
-  );
+  const { rows, rules, sheet: stored, lines, profit } = await weekData(db, week, now);
+  const sheetLines = rankLines(lines, (grade) => gradeRank(rules, grade));
   const logs = await db.gameLog.findMany({
     where: {
       eventAt: { gte: week.start, lt: week.end },

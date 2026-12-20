@@ -2,6 +2,12 @@
 
 ## 2026-12-20
 
+- **Paie plafonnée par le barème DOT, avec report** : chaque employé touche au plus le salaire et
+  la prime maximum de la tranche ; le surplus revient la semaine suivante dans la même case
+  (« reporté 17 500 $ » sous le montant, « dont report » la semaine d'après). Premier report : S51 →
+  S52. Les **recrutements** sont maintenant un **salaire** (tous les grades), plus une prime. Un
+  employé parti avec un report est payé mais sa ligne est **en rouge**, à décider. Testé (exemple :
+  prime 60 000 $ en tranche 29 % → 42 500 $ versés, 17 500 $ reportés).
 - Contrôle du compte : la ligne des dépenses s'appelle « Dépenses de la Déclaration » (« #1 »,
   montant payé, sans les salaires) pour ne plus la confondre avec les dépenses déductibles du
   bénéfice, qui comptent les salaires.

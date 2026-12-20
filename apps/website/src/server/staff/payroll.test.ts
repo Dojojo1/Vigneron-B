@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+
+import { carryOutOf, payroll } from './payroll';
+import type { SheetLine } from './sheet';
+import { bracketOf } from './tax';
+
+const line = (name: string, rank: string, values: Partial<SheetLine> = {}): SheetLine => ({
+  name,
+  rank,
+  invoices: 0,
+  runs: 0,
+  sales: 0,
+  company: 0,
+  share: 0,
+  salaries: 0,
+  gameId: name,
+  status: 'done',
+  prime: 0,
+  adjustment: 0,
+  total: 0,
+  salary: 0,
+  pay: 0,
+  key: name,
+  added: false,
+  ...values,
+});
+const leaderOf = (rank: string | null) =>
+  rank === 'Patron' ? ('patron' as const) : rank === 'Co-Patron' ? ('copatron' as const) : null;
+// Tranche 600 000 → 899 999 : salaire max 85 000 / 90 000, prime max 42 500 / 45 000.
+const row = bracketOf(627_105);
+
+describe('payroll capped by the DOT brackets', () => {
+  it('pays at most the bracket prime and carries the rest to next week, in the same box', () => {
+    const [nelson] = payroll([line('Nelson', 'RH', { prime: 60_000 })], row, new Map(), leaderOf);
+    expect(nelson).toMatchObject({
+      total: 42_500,
+      pay: 42_500,
+      carryOut: { salary: 0, prime: 17_500 },
+    });
+    // Semaine suivante : Nelson commence avec 17 500 de prime, plafonnée à nouveau.
+    const next = payroll(
+      [line('Nelson', 'RH', { prime: 30_000 })],
+      row,
+      carryOutOf([nelson!]),
+      leaderOf,
+    );
+    expect(next[0]).toMatchObject({
+      carryIn: { prime: 17_500 },
+      total: 42_500,
+      carryOut: { prime: 5_000 },
+    });
+  });
+
+  it('caps the salary, recruitments included, and gives the leaders the bracket amounts', () => {
+    const lines = payroll(
+      [
+        line('Rh', 'RH', { salary: 50_000 + 9 * 5_000 }),
+        line('Boss', 'Patron', { salary: 5_000 }),
+        line('Co', 'Co-Patron', { adjustment: -2_500 }),
+      ],
+      row,
+      new Map(),
+      leaderOf,
+    );
+    expect(lines.map((paid) => [paid.salary, paid.total, paid.carryOut])).toEqual([
+      [85_000, 0, { salary: 10_000, prime: 0 }],
+      // Patron : salaire et prime « patron » ; son recrutement dépasse et part en report.
+      [90_000, 45_000, { salary: 5_000, prime: 0 }],
+      // Co-Patron : salaire et prime « employé », correction appliquée.
+      [85_000, 40_000, { salary: 0, prime: 0 }],
+    ]);
+  });
+
+  it('pays a leaver the carry within the bracket and flags the line', () => {
+    const [gone] = payroll(
+      [line('Gone', '', { status: 'left' })],
+      row,
+      new Map([['Gone', { salary: 0, prime: 50_000 }]]),
+      leaderOf,
+    );
+    expect(gone).toMatchObject({
+      total: 42_500,
+      leftWithCarry: true,
+      carryOut: { prime: 7_500 },
+    });
+  });
+
+  it('pays nothing under the brackets and carries everything', () => {
+    const [low] = payroll(
+      [line('Low', 'Vendeur', { salary: 20_000, prime: 10_000 })],
+      null,
+      new Map(),
+      leaderOf,
+    );
+    expect(low).toMatchObject({ pay: 0, carryOut: { salary: 20_000, prime: 10_000 } });
+  });
+});

@@ -71,16 +71,17 @@ export interface ProfitInput {
   income: number;
   /** Onglet « Dépenses déductibles », déjà à la part de chaque catégorie. */
   expenses: number;
-  /** Salaires fixes des autres employés de la semaine (sans les primes ni la direction). */
-  salaries: number;
-  /** Nombre de Patrons et de Co-Patrons payés cette semaine. */
-  leaders: { patron: number; copatron: number };
+  /**
+   * Salaires versés si la semaine tombe dans la tranche `row` (sans les primes) : ceux de la
+   * direction suivent la tranche, et tous sont plafonnés par elle (payroll.ts).
+   */
+  salaries: (row: TaxBracket | null) => number;
 }
 
 /**
- * Le salaire du Patron (« salaire max patron ») et du Co-Patron (« salaire max employé ») dépend de
- * la tranche, mais il est lui-même déduit du bénéfice. On retient la tranche la plus haute qui tient
- * encore une fois leurs salaires déduits.
+ * Les salaires dépendent de la tranche (celui du Patron et du Co-Patron, et le plafond de tous),
+ * mais ils sont eux-mêmes déduits du bénéfice. On retient la tranche la plus haute qui tient encore
+ * une fois ses salaires déduits.
  */
 export function weekProfit(input: ProfitInput) {
   const revenue = input.employeeRevenue + input.income;
@@ -89,10 +90,7 @@ export function weekProfit(input: ProfitInput) {
       patron: row?.salaryBoss ?? 0,
       copatron: row?.salaryEmployee ?? 0,
     };
-    const salaries =
-      input.salaries +
-      input.leaders.patron * leaderSalaries.patron +
-      input.leaders.copatron * leaderSalaries.copatron;
+    const salaries = input.salaries(row);
     const total = input.expenses + salaries;
     const deductible = Math.min(DEDUCTIBLE_CAP, total);
     return { leaderSalaries, salaries, deductible, capped: total > DEDUCTIBLE_CAP };

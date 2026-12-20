@@ -26,8 +26,7 @@ describe('DOT 2026 brackets', () => {
       employeeRevenue: 300_000,
       income: 50_000,
       expenses: 40_000,
-      salaries: 60_000,
-      leaders: { patron: 0, copatron: 0 },
+      salaries: () => 60_000,
     });
     expect(result).toMatchObject({
       revenue: 350_000,
@@ -45,8 +44,7 @@ describe('DOT 2026 brackets', () => {
       employeeRevenue: 3_000_000,
       income: 0,
       expenses: 2_500_000,
-      salaries: 0,
-      leaders: { patron: 0, copatron: 0 },
+      salaries: () => 0,
     });
     expect(big).toMatchObject({ deductible: 2_000_000, capped: true, profit: 1_000_000 });
     expect(big.primes).toEqual({ patron: 50_000, copatron: 47_500 });
@@ -54,8 +52,7 @@ describe('DOT 2026 brackets', () => {
       employeeRevenue: 0,
       income: 0,
       expenses: 5_000,
-      salaries: 0,
-      leaders: { patron: 1, copatron: 0 },
+      salaries: (row) => row?.salaryBoss ?? 0,
     });
     expect(loss.primes).toEqual({ patron: 0, copatron: 0 });
     expect(loss).toMatchObject({ profit: -5_000, rate: 0, tax: 0 });
@@ -65,8 +62,7 @@ describe('DOT 2026 brackets', () => {
         employeeRevenue: 99,
         income: 0,
         expenses: 0,
-        salaries: 0,
-        leaders: { patron: 0, copatron: 0 },
+        salaries: () => 0,
       }),
     ).toMatchObject({ profit: 99, rate: 0, tax: 0 });
   });
@@ -78,8 +74,7 @@ describe('DOT 2026 brackets', () => {
       employeeRevenue: 300_000,
       income: 50_000,
       expenses: 40_000,
-      salaries: 60_000,
-      leaders: { patron: 1, copatron: 1 },
+      salaries: (row) => 60_000 + (row?.salaryBoss ?? 0) + (row?.salaryEmployee ?? 0),
     });
     expect(result).toMatchObject({
       salaries: 175_000,

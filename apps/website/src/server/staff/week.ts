@@ -62,6 +62,8 @@ export interface EmployeeWeek {
   /** Grade suivant proposé (rang) ; null : pas de montée cette semaine. */
   promoteTo: number | null;
   bonus: { computed: number; adjustment: number; total: number };
+  /** Recrutements × montant par recrutement du grade : payés en salaire, pas en prime. */
+  recruitPay: number;
 }
 
 export interface WeekInput {
@@ -202,10 +204,7 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
       // rien sinon ni pour un départ.
       const sales = input.sales?.get(employee.gameId) ?? 0;
       const full = grade
-        ? grade.bonus +
-          recruits * grade.perRecruit +
-          bottles * grade.perBottle +
-          (sales * grade.salesPercent) / 100
+        ? grade.bonus + bottles * grade.perBottle + (sales * grade.salesPercent) / 100
         : 0;
       // Recrue du jeudi ou après : prime entière seulement si elle s'est mise en service.
       const share =
@@ -215,6 +214,8 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
             ? 0.5
             : 0;
       const computed = Math.round(full * share);
+      // Recrutements : un salaire (règle du propriétaire), dû même sans quota, sauf au départ.
+      const recruitPay = grade && status !== 'left' ? recruits * grade.perRecruit : 0;
       const adjustment = input.adjustments.get(employee.gameId) ?? 0;
       return {
         gameId: employee.gameId,
@@ -232,6 +233,7 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
         status,
         promoteTo,
         bonus: { computed, adjustment, total: computed + adjustment },
+        recruitPay,
       };
     })
     .sort(

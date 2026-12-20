@@ -118,7 +118,9 @@ describe('staff week', () => {
       recruits: 1,
       gradeIndex: 0,
       promoteTo: 1,
-      bonus: { computed: 3200 + 5000 + 20000, adjustment: -2000, total: 26200 },
+      // Le recrutement est un salaire, hors de la prime.
+      bonus: { computed: 3200 + 20000, adjustment: -2000, total: 21200 },
+      recruitPay: 5000,
     });
   });
 
@@ -230,7 +232,7 @@ describe('staff week', () => {
     expect(rows['4']).toMatchObject({ status: 'done', bonus: { computed: 21500 } });
   });
 
-  it('pays each grade its own prime and the RH their recruitments', () => {
+  it('pays each grade its own prime, and the recruitments as salary', () => {
     const rh = staffRulesSchema.parse({
       grades: [
         { name: 'Saisonnier', minimum: 100, promoteAt: null, bonus: 10000 },
@@ -258,10 +260,11 @@ describe('staff week', () => {
         ],
         rules: rh,
         adjustments: new Map(),
-      }).map((row) => [row.gameId, row.bonus.computed]),
+      }).map((row) => [row.gameId, [row.bonus.computed, row.recruitPay]]),
     );
-    // Saisonnier quota fait : 10 000 ; RH : 30 000 + 2 × 2 500 ; Saisonnier sous le minimum : 0.
-    expect(rows).toEqual({ '1': 10000, '2': 35000, '3': 0 });
+    // Saisonnier quota fait : 10 000 ; RH : 30 000 de prime et 2 × 2 500 de salaire ; Saisonnier
+    // sous le minimum : 0.
+    expect(rows).toEqual({ '1': [10000, 0], '2': [30000, 5000], '3': [0, 0] });
   });
 
   it('pays half the prime from 85 % of the minimum, and sellers a share of the sheet invoices', () => {

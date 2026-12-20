@@ -19,6 +19,18 @@ function SheetAmount({ value, empty }: { value: number; empty?: string }) {
   return <td className={value ? 'num' : 'num zero'}>{!value && empty ? empty : money(value)}</td>;
 }
 
+/** Report de paie (barème DOT) : reçu de la semaine passée, et surplus reporté à la suivante. */
+function CarryNotes({ carryIn, carryOut }: { carryIn: number; carryOut: number }) {
+  return (
+    <>
+      {carryIn ? <small className="staff-sheet-fix">dont report +{money(carryIn)}</small> : null}
+      {carryOut ? (
+        <small className="staff-sheet-fix carry-out">reporté {money(carryOut)}</small>
+      ) : null}
+    </>
+  );
+}
+
 type AccountingTab =
   'sheet' | 'payouts' | 'dot' | 'bonuses' | 'salaries' | 'transfers' | 'invoices' | 'check';
 
@@ -188,12 +200,20 @@ export function AccountingPage({
                   </thead>
                   <tbody>
                     {data.sheet.lines.map((line, index) => (
-                      <tr key={`${line.gameId ?? line.name}-${index}`}>
+                      <tr
+                        key={`${line.gameId ?? line.name}-${index}`}
+                        className={line.leftWithCarry ? 'staff-sheet-left-carry' : undefined}
+                      >
                         <td>
                           <span className="staff-sheet-name">{line.name}</span>
                           <span className="staff-sheet-rank">{line.rank || '—'}</span>
                           {line.added ? (
                             <span className="badge wait">absent de la fiche</span>
+                          ) : null}
+                          {line.leftWithCarry ? (
+                            <span className="badge left-carry">
+                              parti avec un report : à décider
+                            </span>
                           ) : null}
                         </td>
                         <SheetAmount value={line.invoices} />
@@ -202,15 +222,24 @@ export function AccountingPage({
                         <SheetAmount value={line.company} />
                         <SheetAmount value={line.share} />
                         <SheetAmount value={line.salaries} />
-                        <SheetAmount value={line.salary} empty="—" />
-                        <td className={line.prime || line.adjustment ? 'num' : 'num zero'}>
-                          {money(line.prime)}
+                        <td className={line.salary ? 'num' : 'num zero'}>
+                          {line.salary || line.carryIn.salary || line.carryOut.salary
+                            ? money(line.salary)
+                            : '—'}
+                          <CarryNotes
+                            carryIn={line.carryIn.salary}
+                            carryOut={line.carryOut.salary}
+                          />
+                        </td>
+                        <td className={line.total ? 'num' : 'num zero'}>
+                          {money(line.total)}
                           {line.adjustment ? (
                             <small className="staff-sheet-fix">
                               correction {line.adjustment > 0 ? '+' : ''}
                               {money(line.adjustment)}
                             </small>
                           ) : null}
+                          <CarryNotes carryIn={line.carryIn.prime} carryOut={line.carryOut.prime} />
                         </td>
                         <td
                           className={
