@@ -11,7 +11,8 @@ Family (Next.js, React, discord.js, PostgreSQL), en les rendant **plus réactifs
 donnée ni une règle** et **sans couper le site ni le bot actuels** pendant la construction.
 
 L'ancien site (`Vigneron-B-propre`, Python FastAPI + SQLite) a servi de référence ; il est retiré
-depuis la bascule. Le bot Python `bot_blanchiment` reste une référence en lecture (ADR 0005).
+depuis la bascule. Le bot Python `bot_blanchiment` est arrêté ; son code reste une référence en
+lecture (ADR 0005).
 
 ## Règles du chantier
 

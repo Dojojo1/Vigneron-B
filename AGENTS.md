@@ -9,8 +9,9 @@ Code en anglais, échanges et docs en français.
   dans la branche `nextjs`, branche principale du dépôt `Dojojo1/Vigneron-B`, déployée par Coolify.
 - **Ancien site Python** : retiré. Sa branche `main` a été supprimée de GitHub le 2026-12-19 ; son
   code ne reste que dans la sauvegarde du PC Linux.
-- **Bot actuel** (`bot_blanchiment`, Python, PC Linux) : en service, jamais modifié. Référence en
-  lecture pour le nouveau bot `apps/discord-bot` (ADR 0005). Seul le serveur Discord Vigneron est servi.
+- **Ancien bot** (`bot_blanchiment`, Python) : arrêté (confirmé le 2026-12-20), remplacé par
+  `apps/discord-bot` (ADR 0005). Son code ne reste que dans la sauvegarde du PC Linux, en lecture.
+  Seul le serveur Discord Vigneron est servi.
 - **Carter Family** : modèle technique ; ne pas le modifier depuis ce projet.
 
 ## Règles

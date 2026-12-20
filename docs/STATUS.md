@@ -52,10 +52,11 @@ Rien en attente : suite selon les demandes du propriétaire. Avertissements pour
 
 ## Questions pour le propriétaire
 
-- L'ancien bot Python `bot_blanchiment` tourne-t-il encore sur le PC Linux au disque défaillant ?
+Aucune pour le moment.
 
 ## Réponses reçues
 
+- 2026-12-20 : l'ancien bot Python `bot_blanchiment` **ne tourne plus** sur le PC Linux.
 - 2026-12-16 : dépôt GitHub `Dojojo1/Vigneron-B` (public) réutilisé ; ce projet vit dans la branche
   `nextjs` jusqu'à la bascule. L'ancienne copie locale `Vigneron/Vigneron-B` a été supprimée à la
   demande du propriétaire.
