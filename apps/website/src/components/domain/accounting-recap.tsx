@@ -3,14 +3,16 @@
 import type { DeclarationView } from '@/server/staff/declaration';
 import type { AccountingView } from '@/server/staff/views';
 
+import { DEDUCTIBLE_CAP } from '@/server/staff/tax';
+
 import { DeclarationNote } from './dot-panel';
 import { money, number } from './staff-common';
 import type { TabPanelProps } from './tabs';
 
 /**
- * Onglet « Récapitulatif » de la Comptabilité, ouvert en arrivant : la paie, le compte, l'activité
- * et les meilleurs vendeurs de la semaine, puis ce qu'il reste à faire, chaque point menant à son
- * onglet.
+ * Onglet « Récapitulatif » de la Comptabilité : la paie, le compte, la marge avant la tranche
+ * d'impôts suivante, les ventes et les meilleurs vendeurs, puis ce qu'il reste à faire, chaque point
+ * menant à son onglet.
  */
 
 export type RecapTarget = 'sheet' | 'payouts' | 'check' | 'income' | 'control';
@@ -54,6 +56,7 @@ export function AccountingRecap({
   const carried = sum(lines, (line) => line.carryOut.salary + line.carryOut.prime);
   const paidShare = toPay.length ? Math.round((paidCount / toPay.length) * 100) : 0;
   const { account, totals } = data;
+  const { margin } = data.profit;
   const sellers = [...lines]
     .filter((line) => line.company > 0)
     .sort((a, b) => b.company - a.company)
@@ -76,7 +79,7 @@ export function AccountingRecap({
       ? [
           {
             label: 'Relevé de la déclaration',
-            detail: declaration.savedAt ? 'collé' : 'à coller (barre du relevé, plus haut)',
+            detail: declaration.savedAt ? 'collé' : 'à coller depuis un onglet de la Déclaration',
             done: Boolean(declaration.savedAt),
             target: 'income' as const,
           },
@@ -198,18 +201,20 @@ export function AccountingRecap({
         </article>
 
         <article className="recap-card">
-          <h3>Activité du domaine</h3>
-          <p className="recap-big">{money(totals.wineCompany)}</p>
+          <h3>Avant la tranche suivante</h3>
+          <p className="recap-big">{margin ? money(margin.remaining) : '—'}</p>
           <p className="recap-caption">
-            ventes de vin (société) · {number.format(totals.bottles)} bouteilles
+            {margin
+              ? `de bénéfice avant de passer à ${margin.rate} % d’impôts (environ)`
+              : 'Dernière tranche du barème atteinte'}
           </p>
           <dl>
-            <Figure label="Factures des vendeurs" value={money(totals.invoices)} />
-            <Figure label="Transferts sortants" value={money(totals.transfers)} />
+            <Figure label="Taux de la semaine" value={`${data.profit.rate} %`} />
             <Figure
-              label="Dernier solde connu"
-              value={totals.balance === null ? '—' : money(totals.balance)}
+              label="Dépenses déductibles encore possibles"
+              value={money(Math.max(0, DEDUCTIBLE_CAP - data.profit.deductible))}
             />
+            <Figure label="Plafond déductible" value={money(DEDUCTIBLE_CAP)} />
           </dl>
         </article>
       </div>
@@ -217,6 +222,10 @@ export function AccountingRecap({
       <div className="recap-grid recap-grid-wide">
         <article className="recap-card">
           <h3>Meilleurs vendeurs</h3>
+          <p className="recap-caption recap-sales">
+            Ventes de vin (société) : <strong>{money(totals.wineCompany)}</strong> ·{' '}
+            {number.format(totals.bottles)} bouteilles
+          </p>
           {sellers.length ? (
             <ol className="recap-sellers">
               {sellers.map((line) => (

@@ -288,12 +288,14 @@ export function DeclarationPage({
   );
 }
 
+const isDeclarationTab = (tab: string): tab is DeclarationTab =>
+  (DECLARATION_TABS as readonly string[]).includes(tab);
 const isStatementTab = (tab: string): tab is StatementTab =>
   (ORDER as readonly string[]).includes(tab);
 
 /**
- * Relevé et captures (barre du haut), la barre d'onglets reçue (`tabs`), puis l'onglet de la
- * déclaration ouvert, s'il en est un. Les captures restent chargées d'un onglet à l'autre.
+ * La barre d'onglets reçue (`tabs`), puis, sur un onglet de la déclaration, une barre compacte du
+ * relevé et des captures et l'onglet ouvert. Les captures restent chargées d'un onglet à l'autre.
  */
 export function DeclarationPart({
   data,
@@ -624,45 +626,47 @@ export function DeclarationPart({
   const unlogged = withoutLog(data);
   return (
     <>
-      <section className="panel journal-panel declaration-captures declaration-sources">
-        <dl className="declaration-source-list">
-          <div>
-            <dt>Relevé</dt>
-            <dd>
-              {data.savedAt
-                ? `collé le ${clock.format(data.savedAt)} · ${live.length} opérations, ${
-                    live.filter((line) => line.log).length
-                  } confirmées par le bot`
-                : 'pas encore collé (historique du compte entreprise dans le jeu)'}
-              {data.outside
-                ? ` · ${data.outside} hors semaine, ignorée${data.outside === 1 ? '' : 's'}`
-                : ''}
-            </dd>
-          </div>
-          <div>
-            <dt>Captures</dt>
-            <dd className="declaration-captures-status" role="status">
-              {captureStatus}
-            </dd>
-          </div>
-        </dl>
-        <div className="staff-sheet-actions">
-          <button className="button primary" type="button" onClick={() => setPasting(true)}>
-            {data.savedAt ? 'Recoller le relevé' : 'Coller le relevé'}
-          </button>
-          <button className="button primary" type="button" onClick={() => setCapturing(true)}>
-            Ajouter des captures
-          </button>
-          {shots.captures ? (
-            <button className="button glass" type="button" onClick={shots.clear}>
-              Effacer les captures
-            </button>
-          ) : null}
-        </div>
-        {shots.failed ? <p className="staff-errors">{shots.failed}</p> : null}
-      </section>
-
       {tabs}
+
+      {isDeclarationTab(tab) ? (
+        <section className="declaration-bar" aria-label="Relevé et captures">
+          <dl className="declaration-source-list">
+            <div>
+              <dt>Relevé</dt>
+              <dd>
+                {data.savedAt
+                  ? `collé le ${clock.format(data.savedAt)} · ${live.length} opérations, ${
+                      live.filter((line) => line.log).length
+                    } confirmées par le bot`
+                  : 'pas encore collé (historique du compte entreprise dans le jeu)'}
+                {data.outside
+                  ? ` · ${data.outside} hors semaine, ignorée${data.outside === 1 ? '' : 's'}`
+                  : ''}
+              </dd>
+            </div>
+            <div>
+              <dt>Captures</dt>
+              <dd className="declaration-captures-status" role="status">
+                {captureStatus}
+              </dd>
+            </div>
+          </dl>
+          <div className="staff-sheet-actions">
+            <button className="button primary" type="button" onClick={() => setPasting(true)}>
+              {data.savedAt ? 'Recoller le relevé' : 'Coller le relevé'}
+            </button>
+            <button className="button primary" type="button" onClick={() => setCapturing(true)}>
+              Ajouter des captures
+            </button>
+            {shots.captures ? (
+              <button className="button glass" type="button" onClick={shots.clear}>
+                Effacer les captures
+              </button>
+            ) : null}
+          </div>
+          {shots.failed ? <p className="staff-errors">{shots.failed}</p> : null}
+        </section>
+      ) : null}
 
       {tab === 'control' ? (
         <section className="panel journal-panel" {...panel('control')}>

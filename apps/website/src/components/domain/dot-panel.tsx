@@ -29,8 +29,22 @@ const bracketLabel = (profit: Profit) =>
     ? `tranche ${money(profit.bracket.from)} → ${money(profit.bracket.to)}`
     : `sous le seuil de ${money(TAX_BRACKETS[0]!.from)}`;
 
-/** Bandeau : les cinq chiffres de la semaine, impôts mis en avant. */
+/** Écart avec la semaine passée : flèche et pourcentage, rien si la semaine passée est à 0. */
+function Trend({ now, before }: { now: number; before: number }) {
+  if (!before) return null;
+  const change = Math.round(((now - before) / Math.abs(before)) * 100);
+  const arrow = change > 0 ? '↑' : change < 0 ? '↓' : '=';
+  return (
+    <dd className="dot-trend" title={`Semaine passée : ${money(before)}`}>
+      {arrow} {change > 0 ? '+' : ''}
+      {change} % <span>vs sem. passée</span>
+    </dd>
+  );
+}
+
+/** Bandeau : les cinq chiffres de la semaine, impôts mis en avant, comparés à la semaine passée. */
 export function DotSummary({ profit }: { profit: Profit }) {
+  const { previous } = profit;
   const capShare = Math.min(100, Math.round((profit.deductible / DEDUCTIBLE_CAP) * 100));
   return (
     <dl className="dot-summary">
@@ -38,6 +52,7 @@ export function DotSummary({ profit }: { profit: Profit }) {
         <dt>CA brut</dt>
         <dd>{money(profit.revenue)}</dd>
         <dd className="dot-summary-note">{plural(profit.salaried, 'salarié')}</dd>
+        <Trend now={profit.revenue} before={previous.revenue} />
       </div>
       <div>
         <dt>Dépenses déductibles</dt>
@@ -48,6 +63,7 @@ export function DotSummary({ profit }: { profit: Profit }) {
           </span>
           <span className="dot-cap-text">{capShare} % du plafond</span>
         </dd>
+        <Trend now={profit.deductible} before={previous.deductible} />
       </div>
       <div>
         <dt>Bénéfice</dt>
@@ -55,11 +71,13 @@ export function DotSummary({ profit }: { profit: Profit }) {
         <dd className="dot-summary-note">
           {profit.bracket ? bracketLabel(profit) : 'sous le seuil d’imposition'}
         </dd>
+        <Trend now={profit.profit} before={previous.profit} />
       </div>
       <div className="dot-summary-tax">
         <dt>Impôts à payer</dt>
         <dd>{money(profit.tax)}</dd>
         <dd className="dot-summary-note">taux {profit.rate} %</dd>
+        <Trend now={profit.tax} before={previous.tax} />
       </div>
       <div>
         <dt>Reste après primes</dt>
@@ -67,6 +85,7 @@ export function DotSummary({ profit }: { profit: Profit }) {
           {money(profit.afterBonuses)}
         </dd>
         <dd className="dot-summary-note">primes {money(profit.bonuses)}</dd>
+        <Trend now={profit.afterBonuses} before={previous.afterBonuses} />
       </div>
     </dl>
   );
@@ -326,7 +345,7 @@ export function DeclarationNote({ profit }: { profit: Profit }) {
     return (
       <p className="dot-declaration missing" role="status">
         Relevé de la semaine pas encore collé : ses factures et ses dépenses déductibles comptent
-        pour 0 $. Colle-le avec « Coller le relevé », dans la barre du relevé plus haut.
+        pour 0 $. Colle-le depuis un onglet de la Déclaration (« Coller le relevé »).
       </p>
     );
   }

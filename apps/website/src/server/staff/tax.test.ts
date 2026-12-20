@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bracketOf, deductibleShare, weekProfit } from './tax';
+import { bracketMargin, bracketOf, deductibleShare, TAX_BRACKETS, weekProfit } from './tax';
 
 describe('DOT 2026 brackets', () => {
   it('finds the bracket of the weekly profit, edges included', () => {
@@ -85,5 +85,17 @@ describe('DOT 2026 brackets', () => {
       primes: { patron: 30_000, copatron: 27_500 },
       tax: 27_000,
     });
+  });
+});
+
+describe('margin before the next bracket', () => {
+  it('counts the profit left before the next bracket and gives its rate', () => {
+    expect(bracketMargin(1_613_500)).toEqual({ remaining: 186_500, rate: 39 });
+    expect(bracketMargin(50)).toEqual({ remaining: 50, rate: 6 });
+    expect(bracketMargin(99_999)).toEqual({ remaining: 1, rate: 20 });
+  });
+
+  it('has none in the last bracket', () => {
+    expect(bracketMargin(TAX_BRACKETS.at(-1)!.from)).toBeNull();
   });
 });

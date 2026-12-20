@@ -124,3 +124,12 @@ export function weekProfit(input: ProfitInput) {
   };
 }
 export type WeekProfit = ReturnType<typeof weekProfit>;
+
+/**
+ * Marge avant la tranche suivante : le bénéfice qu'il reste avant d'y passer et son taux. Approché :
+ * la tranche change aussi le salaire déductible de la direction. Null en dernière tranche.
+ */
+export function bracketMargin(profit: number) {
+  const next = TAX_BRACKETS.find((row) => row.from > profit);
+  return next ? { remaining: next.from - profit, rate: next.rate } : null;
+}

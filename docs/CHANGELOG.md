@@ -2,6 +2,19 @@
 
 ## 2026-12-20
 
+- Comptabilité : la page s'ouvre sur **Fiche de compta** ; le Récapitulatif reste un onglet à part.
+  La barre du relevé et des captures, plus petite, n'apparaît que dans les onglets de la
+  Déclaration.
+- **Versé coché tout seul** : les versements vus dans le jeu (logs de paie de la semaine suivante)
+  sont rapprochés de chaque ligne de « À verser », par identifiant puis par nom, en additionnant
+  salaire et prime. Ligne couverte : case cochée, « versé le … ». Versement partiel : « x sur y ».
+  Les versements à quelqu'un qui n'a rien à recevoir sont listés à part. L'onglet « Paie versée »
+  disparaît (fusionné dans « À verser »).
+- Bandeau des chiffres DOT : écart avec la semaine passée sous chaque chiffre (↑ +12 %).
+- Récapitulatif : carte **« Avant la tranche suivante »** (bénéfice restant avant le taux
+  suivant, dépenses déductibles encore possibles sous le plafond de 2 M$) à la place de
+  « Activité du domaine » ; les ventes de vin passent en tête des meilleurs vendeurs.
+- Listes de contrôle (Contrôle, À vérifier, autres versements) en 16 px.
 - **Comptabilité refaite (ADR 0014)** : les cinq chiffres DOT en haut de la page, la barre du
   relevé juste dessous, puis les onglets en trois rangées : Comptes, **Déclaration** (ses six
   onglets, qui quittent leur page) et Logs du jeu. La page « Déclaration » renvoie maintenant vers

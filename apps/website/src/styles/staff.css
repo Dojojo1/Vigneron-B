@@ -757,14 +757,40 @@ html body:not(.on-entry) #content .staff-sheet-progress {
   color: #f0d29f;
 }
 
-/* Déclaration : relevé et captures dans un seul cadre compact (état à gauche, boutons à droite). */
-html body:not(.on-entry) #content .declaration-sources {
+/* Déclaration : petite barre du relevé et des captures, en tête des onglets de la Déclaration. */
+html body:not(.on-entry) #content .declaration-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px 24px;
-  padding-block: 18px;
+  gap: 8px 20px;
+  margin: 0 0 14px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid #c49d6233;
+  border-radius: 12px;
+  background: #0b141a99;
+}
+html body:not(.on-entry) #content .declaration-bar .staff-sheet-actions {
+  gap: 6px;
+}
+html body:not(.on-entry) #content .declaration-bar .button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+html body:not(.on-entry) #content .declaration-bar .declaration-source-list {
+  gap: 2px;
+}
+html body:not(.on-entry) #content .declaration-bar .declaration-source-list dt {
+  min-width: 72px;
+  font-size: 12px;
+}
+html body:not(.on-entry) #content .declaration-bar .declaration-source-list dd {
+  font-size: 14px;
+}
+html body:not(.on-entry) #content .declaration-bar .staff-errors {
+  flex-basis: 100%;
+  margin: 0;
 }
 html body:not(.on-entry) #content .declaration-source-list {
   display: grid;
@@ -1698,9 +1724,29 @@ html body:not(.on-entry) #content .recap-head h2 {
 html body:not(.on-entry) #content .accounting-figures {
   margin-bottom: 16px;
 }
-html body:not(.on-entry) #content .accounting-figures + .declaration-sources {
-  margin-bottom: 16px;
-}
 html body:not(.on-entry) #content .journal-panel .history-table td .badge {
   vertical-align: middle;
+}
+html body:not(.on-entry) #content .panel .dot-summary dd.dot-trend {
+  margin-top: 2px;
+  color: #e5c07f;
+  font: 600 13px/1.3 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+html body:not(.on-entry) #content .panel .dot-summary dd.dot-trend span {
+  color: #bfb194;
+  font-weight: 400;
+}
+html body:not(.on-entry) #content .recap-sales {
+  margin: -4px 0 14px;
+}
+html body:not(.on-entry) #content .recap-sales strong {
+  color: #f0d29f;
+}
+
+/* Listes de contrôle (Contrôle, À vérifier, autres versements) : lisibles comme les tableaux. */
+html body:not(.on-entry) #content .staff-check li {
+  color: #e6dccb;
+  font-size: 16px;
+  line-height: 1.5;
 }

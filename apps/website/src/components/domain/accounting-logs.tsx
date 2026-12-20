@@ -2,15 +2,15 @@
 
 import type { AccountingView } from '@/server/staff/views';
 
-import { clock, day, money, SourceLink } from './staff-common';
+import { clock, money, SourceLink } from './staff-common';
 import type { TabPanelProps } from './tabs';
 
 /**
- * Onglets « Logs du jeu » de la Comptabilité : paie versée (la semaine suivante), transferts,
- * factures des vendeurs et logs non reconnus, tels que le bot les a relevés.
+ * Onglets « Logs du jeu » de la Comptabilité : transferts, factures des vendeurs et logs non
+ * reconnus, tels que le bot les a relevés. La paie versée est dans « À verser ».
  */
 
-export type LogTab = 'salaries' | 'transfers' | 'invoices' | 'check';
+export type LogTab = 'transfers' | 'invoices' | 'check';
 
 export function AccountingLogPanels({
   data,
@@ -23,48 +23,6 @@ export function AccountingLogPanels({
 }) {
   return (
     <>
-      {tab === 'salaries' ? (
-        <section className="panel journal-panel" {...panel('salaries')}>
-          <p className="eyebrow">LA PAIE</p>
-          <h2>Salaires et primes versés</h2>
-          <p className="form-note">
-            La paie d’une semaine se verse la semaine suivante : ici, ce qui a été versé du lundi{' '}
-            {day.format(new Date(data.week.end))} au dimanche suivant pour la semaine{' '}
-            {data.week.number}.
-          </p>
-          {data.salaries.length ? (
-            <div className="table-wrap">
-              <table className="history-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Versé par</th>
-                    <th>À</th>
-                    <th className="num">Montant</th>
-                    <th>Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.salaries.map((row) => (
-                    <tr key={row.id}>
-                      <td>{clock.format(row.at)}</td>
-                      <td>{row.by}</td>
-                      <td>{row.to}</td>
-                      <td className="num">{money(row.amount)}</td>
-                      <td>
-                        <SourceLink url={row.sourceUrl} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty">Rien de versé pour cette semaine pour l’instant.</p>
-          )}
-        </section>
-      ) : null}
-
       {tab === 'transfers' ? (
         <section className="panel journal-panel" {...panel('transfers')}>
           <p className="eyebrow">LE COMPTE ENTREPRISE</p>

@@ -20,7 +20,7 @@ import { DotPanel, DotSummary, SheetWithDot } from './dot-panel';
 import { type SaveSheetRows, SheetTable } from './sheet-table';
 import { Field, FormDialog } from './form-dialog';
 import { frenchDay } from './format';
-import { money, number, STATUS, useSubmit, WeekNav } from './staff-common';
+import { clock, money, number, STATUS, useSubmit, WeekNav } from './staff-common';
 import { type TabGroup, type TabItem, useTabs } from './tabs';
 
 /**
@@ -32,9 +32,9 @@ type AccountsTab = 'recap' | 'sheet' | 'payouts' | 'bonuses' | 'dot';
 type AccountingTab = AccountsTab | DeclarationTab | LogTab;
 
 const GROUPS: readonly TabGroup<AccountingTab>[] = [
-  { label: 'Comptes', ids: ['recap', 'sheet', 'payouts', 'bonuses', 'dot'] },
+  { label: 'Comptes', ids: ['sheet', 'recap', 'payouts', 'bonuses', 'dot'] },
   { label: 'Déclaration', ids: DECLARATION_TABS },
-  { label: 'Logs du jeu', ids: ['salaries', 'transfers', 'invoices', 'check'] },
+  { label: 'Logs du jeu', ids: ['transfers', 'invoices', 'check'] },
 ];
 
 export interface DeclarationProps {
@@ -96,21 +96,30 @@ export function AccountingPage({
       toast('Copie refusée par le navigateur.');
     }
   };
+  // Versée : cochée à la main, ou couverte par les versements vus dans le jeu.
+  const { payments } = data.sheet;
+  const inGame = (key: string) => payments.paid[key]?.amount ?? 0;
   const toPay = data.sheet.lines.filter((line) => line.pay > 0);
-  const paidCount = toPay.filter((line) => paid.has(line.key)).length;
+  const done = new Set(
+    toPay
+      .filter((line) => paid.has(line.key) || inGame(line.key) >= line.pay)
+      .map((line) => line.key),
+  );
+  const paidCount = done.size;
+  const toPayKeys = new Set(toPay.map((line) => line.key));
+  const otherPayments = data.salaries.filter((log) => !toPayKeys.has(payments.keyOf[log.id] ?? ''));
   const leftToPay = toPay
-    .filter((line) => !paid.has(line.key))
+    .filter((line) => !done.has(line.key))
     .reduce((sum, line) => sum + line.pay, 0);
   const [editing, setEditing] = useState<AccountingView['bonuses'][number] | null>(null);
   const [pasting, setPasting] = useState(false);
   const tabs: TabItem<AccountingTab>[] = [
-    { id: 'recap', label: 'Récapitulatif' },
     { id: 'sheet', label: 'Fiche de compta', count: data.sheet.lines.length },
+    { id: 'recap', label: 'Récapitulatif' },
     { id: 'payouts', label: 'À verser', count: toPay.length },
     { id: 'bonuses', label: 'Primes', count: data.bonuses.length },
     { id: 'dot', label: 'Barème DOT' },
     ...(declaration ? declarationTabs(declaration.data) : []),
-    { id: 'salaries', label: 'Paie versée', count: data.salaries.length },
     { id: 'transfers', label: 'Transferts', count: data.transfers.length },
     { id: 'invoices', label: 'Factures', count: data.invoices.length },
     ...(data.toCheck.length
@@ -144,7 +153,7 @@ export function AccountingPage({
         <AccountingRecap
           data={data}
           declaration={declaration?.data ?? null}
-          paid={paid}
+          paid={done}
           panel={panel('recap')}
           open={open}
         />
@@ -179,7 +188,7 @@ export function AccountingPage({
             <SheetTable
               week={data.week.key}
               lines={data.sheet.lines}
-              paid={paid}
+              paid={done}
               bonuses={data.bonuses}
               onPrime={setEditing}
               save={editSheet}
@@ -193,9 +202,9 @@ export function AccountingPage({
           <p className="eyebrow">LES VERSEMENTS</p>
           <h2>À verser</h2>
           <p className="form-note">
-            Clique sur un nom ou sur un montant pour le copier, colle-le dans le jeu, puis coche la
-            case une fois payé. Seuls ceux qui ont quelque chose à recevoir (salaire + prime) sont
-            listés.
+            Clique sur un nom ou sur un montant pour le copier et colle-le dans le jeu. La case se
+            coche toute seule quand le bot voit le versement dans le jeu (la semaine suivante) ; tu
+            peux aussi la cocher à la main.
           </p>
           {toPay.length ? (
             <>
@@ -208,14 +217,17 @@ export function AccountingPage({
                   <tr>
                     <th>Nom</th>
                     <th className="num">À verser</th>
+                    <th>Dans le jeu</th>
                     <th>Versé</th>
                   </tr>
                 </thead>
                 <tbody>
                   {toPay.map((line) => {
-                    const done = paid.has(line.key);
+                    const seen = payments.paid[line.key];
+                    const auto = (seen?.amount ?? 0) >= line.pay;
+                    const isDone = done.has(line.key);
                     return (
-                      <tr key={line.key} className={done ? 'staff-payout-done' : undefined}>
+                      <tr key={line.key} className={isDone ? 'staff-payout-done' : undefined}>
                         <td>
                           <button
                             type="button"
@@ -236,11 +248,24 @@ export function AccountingPage({
                             {money(line.pay)}
                           </button>
                         </td>
+                        <td className="staff-payout-seen">
+                          {seen ? (
+                            <span className={auto ? 'badge done' : 'badge wait'}>
+                              {auto
+                                ? `versé le ${clock.format(seen.last)}`
+                                : `${money(seen.amount)} sur ${money(line.pay)}`}
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
                         <td className="staff-payout-check">
                           <input
                             type="checkbox"
                             aria-label={`${line.name} versé`}
-                            checked={done}
+                            title={auto ? 'Versement vu dans le jeu' : undefined}
+                            checked={isDone}
+                            disabled={auto}
                             onChange={(event) => void togglePaid(line.key, event.target.checked)}
                           />
                         </td>
@@ -256,6 +281,21 @@ export function AccountingPage({
               jeu.
             </p>
           )}
+          {otherPayments.length ? (
+            <>
+              <h3 className="staff-subtitle">Autres versements vus dans le jeu</h3>
+              <p className="form-note">
+                Faits pour cette semaine à quelqu’un qui n’a rien à recevoir dans la fiche.
+              </p>
+              <ul className="staff-check">
+                {otherPayments.map((log) => (
+                  <li key={log.id}>
+                    {clock.format(log.at)} · {log.to} · {money(log.amount)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
         </section>
       ) : null}
 

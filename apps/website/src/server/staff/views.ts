@@ -25,7 +25,8 @@ import {
   sentPromotions,
   type GradeTarget,
 } from './promotion-store';
-import { deductibleShare, weekProfit, type TaxBracket } from './tax';
+import { bracketMargin, deductibleShare, weekProfit, type TaxBracket } from './tax';
+import { matchPayments } from './payments';
 import { findGrade, gradeRank, leaderOf, staffWeek, type EmployeeWeek, type WeekLog } from './week';
 import { readSetting, writeSetting } from '../settings-store';
 
@@ -474,7 +475,10 @@ export async function accountingPage(
   now = new Date(),
 ) {
   const week = weekBounds(requested, now);
-  const { rows, rules, sheet: stored, lines, profit } = await weekData(db, week, now);
+  const memo: CarryMemo = new Map();
+  const { rows, rules, sheet: stored, lines, profit } = await weekData(db, week, now, memo);
+  // Semaine passée, pour comparer les chiffres DOT (ses reports sont déjà calculés : `memo`).
+  const before = await weekData(db, weekBounds(week.previous, now), now, memo);
   const sheetLines = rankLines(lines, (grade) => gradeRank(rules, grade));
   // La page de la S50 montre la paie versée pendant la S51 (payBounds).
   const pay = payBounds(week);
@@ -524,6 +528,16 @@ export async function accountingPage(
   // Tous les employés de la semaine, y compris les départs (« Démission », 0 %).
   const bonuses = rows;
   const bonusTotal = bonuses.reduce((total, row) => total + row.bonus.total, 0);
+  const paidLogs = salaries.map((log) => ({
+    id: log.sourceId,
+    at: log.eventAt.getTime(),
+    by: log.actorName ?? '?',
+    to: log.targetName ?? String(detail(log, 'recipient') ?? '?'),
+    toGameId: log.targetGameId,
+    amount: Number(log.amount ?? 0),
+    sourceUrl: log.sourceUrl,
+  }));
+  const beforeBonuses = before.rows.reduce((total, row) => total + row.bonus.total, 0);
   const [dotWeek, previousDotWeek] = await Promise.all([
     readDotWeek(db, week.key),
     readDotWeek(db, week.previous),
@@ -580,6 +594,16 @@ export async function accountingPage(
       /** Primes de la semaine : non déductibles, retirées après les impôts. */
       bonuses: bonusTotal,
       afterBonuses: profit.profit - profit.tax - bonusTotal,
+      /** Bénéfice restant avant la tranche suivante (approché) ; null en dernière tranche. */
+      margin: bracketMargin(profit.profit),
+      /** Les mêmes chiffres la semaine passée, pour la comparaison du bandeau. */
+      previous: {
+        revenue: before.profit.revenue,
+        deductible: before.profit.deductible,
+        profit: before.profit.profit,
+        tax: before.profit.tax,
+        afterBonuses: before.profit.profit - before.profit.tax - beforeBonuses,
+      },
     },
     /** Contrôle du compte par la DOT : solde attendu et écart avec le solde réel saisi. */
     account: {
@@ -602,15 +626,10 @@ export async function accountingPage(
       lines: sheetLines,
       text: sheetText(sheetLines),
       paid: await readSheetPaid(db, week.key),
+      /** Versements vus dans le jeu (semaine suivante), par ligne, et ceux sans ligne. */
+      payments: matchPayments(sheetLines, paidLogs),
     },
-    salaries: salaries.map((log) => ({
-      id: log.sourceId,
-      at: log.eventAt.getTime(),
-      by: log.actorName ?? '?',
-      to: log.targetName ?? String(detail(log, 'recipient') ?? '?'),
-      amount: Number(log.amount ?? 0),
-      sourceUrl: log.sourceUrl,
-    })),
+    salaries: paidLogs,
     toCheck: logs
       .filter((log) => log.kind === 'unknown' || log.kind === 'other-company')
       .map((log) => ({
