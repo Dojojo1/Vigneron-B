@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- Barème DOT : bénéfice en vert (rouge en perte), reste après primes en rouge quand il est
+  négatif, avec l'alerte « Les dépenses, les impôts et les primes dépassent le CA de la semaine ».
+  Nouveau champ **« Note pour le DOT »**, gardé dans le navigateur pour la semaine, comme le relevé
+  du compte. Les tranches du barème tiennent sur une ligne.
 - Barème DOT : encadré **« Déclaration prise en compte »** sous le bandeau. Il dit ce que la
   Déclaration apporte au calcul (factures dans le CA, dépenses « #1 » déductibles à la part de leur
   catégorie) et ce qu'elle contient hors calcul (retraits « #2 », subventions, salaires et primes du

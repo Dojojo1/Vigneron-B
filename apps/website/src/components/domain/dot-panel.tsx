@@ -46,7 +46,7 @@ function DotSummary({ profit }: { profit: Profit }) {
       </div>
       <div>
         <dt>Bénéfice</dt>
-        <dd>{money(profit.profit)}</dd>
+        <dd className={toneOf(profit.profit)}>{money(profit.profit)}</dd>
         <dd className="dot-summary-note">
           {profit.bracket ? bracketLabel(profit) : 'sous le seuil d’imposition'}
         </dd>
@@ -58,30 +58,31 @@ function DotSummary({ profit }: { profit: Profit }) {
       </div>
       <div>
         <dt>Reste après primes</dt>
-        <dd>{money(profit.afterBonuses)}</dd>
+        <dd className={profit.afterBonuses < 0 ? 'loss' : undefined}>
+          {money(profit.afterBonuses)}
+        </dd>
         <dd className="dot-summary-note">primes {money(profit.bonuses)}</dd>
       </div>
     </dl>
   );
 }
 
-/** Relevé du compte saisi à la main, gardé dans ce navigateur pour la semaine. */
-const STATEMENT_EVENT = 'heritage:bank-statement';
-const statementKey = (week: string) => `heritage-bank-statement-${week}`;
+/** Saisie de la semaine gardée dans ce navigateur (relevé du compte, note pour le DOT). */
+const WEEK_VALUE_EVENT = 'heritage:dot-week-value';
 
-function useBankStatement(week: string) {
+function useWeekValue(key: string, clean: (text: string) => string = (text) => text) {
   const value = useSyncExternalStore(
     (notify) => {
-      window.addEventListener(STATEMENT_EVENT, notify);
+      window.addEventListener(WEEK_VALUE_EVENT, notify);
       window.addEventListener('storage', notify);
       return () => {
-        window.removeEventListener(STATEMENT_EVENT, notify);
+        window.removeEventListener(WEEK_VALUE_EVENT, notify);
         window.removeEventListener('storage', notify);
       };
     },
     () => {
       try {
-        return localStorage.getItem(statementKey(week)) ?? '';
+        return localStorage.getItem(key) ?? '';
       } catch {
         return '';
       }
@@ -89,17 +90,25 @@ function useBankStatement(week: string) {
     () => '',
   );
   const save = (text: string) => {
-    const digits = text.replace(/[^\d-]/g, '');
+    const kept = clean(text);
     try {
-      if (digits) localStorage.setItem(statementKey(week), digits);
-      else localStorage.removeItem(statementKey(week));
+      if (kept) localStorage.setItem(key, kept);
+      else localStorage.removeItem(key);
     } catch {
       // Stockage refusé : la saisie n'est pas gardée.
     }
-    window.dispatchEvent(new Event(STATEMENT_EVENT));
+    window.dispatchEvent(new Event(WEEK_VALUE_EVENT));
   };
   return [value, save] as const;
 }
+
+/** Montant signé : le signe et les chiffres seulement. */
+const signedDigits = (text: string) => text.replace(/[^\d-]/g, '');
+
+/** Couleur d'un résultat : vert en gain, rouge en perte. */
+type Tone = 'gain' | 'loss';
+const toneOf = (value: number): Tone | undefined =>
+  value > 0 ? 'gain' : value < 0 ? 'loss' : undefined;
 
 function CalcRow({
   sign,
@@ -107,15 +116,17 @@ function CalcRow({
   note,
   value,
   strong,
+  tone,
 }: {
   sign: string;
   label: string;
   note?: string;
   value: string;
   strong?: boolean;
+  tone?: Tone | undefined;
 }) {
   return (
-    <div className={strong ? 'dot-row strong' : 'dot-row'}>
+    <div className={['dot-row', strong ? 'strong' : '', tone ?? ''].filter(Boolean).join(' ')}>
       <span className="dot-sign" aria-hidden="true">
         {sign}
       </span>
@@ -131,7 +142,8 @@ function CalcRow({
 /** Calcul détaillé, ligne à ligne, avec les plafonds de la tranche et le relevé du compte. */
 function DotDetail({ profit, week }: { profit: Profit; week: string }) {
   const [open, setOpen] = useState(true);
-  const [statement, setStatement] = useBankStatement(week);
+  const [statement, setStatement] = useWeekValue(`heritage-bank-statement-${week}`, signedDigits);
+  const [note, setNote] = useWeekValue(`heritage-dot-note-${week}`, (text) => text.slice(0, 2000));
   const balance = statement && statement !== '-' ? Number(statement) : null;
   const ceilings: [string, number][] = [
     ['Salaire employé', profit.bracket?.salaryEmployee ?? 0],
@@ -169,7 +181,13 @@ function DotDetail({ profit, week }: { profit: Profit; week: string }) {
             }`}
             value={money(profit.deductible)}
           />
-          <CalcRow sign="=" label="Bénéfice" value={money(profit.profit)} strong />
+          <CalcRow
+            sign="="
+            label="Bénéfice"
+            value={money(profit.profit)}
+            strong
+            tone={toneOf(profit.profit)}
+          />
           <CalcRow
             sign="×"
             label="Taux appliqué"
@@ -180,7 +198,18 @@ function DotDetail({ profit, week }: { profit: Profit; week: string }) {
             <CalcRow sign="=" label="Impôts à payer" value={money(profit.tax)} strong />
           </div>
           <CalcRow sign="−" label="Primes" value={money(profit.bonuses)} />
-          <CalcRow sign="=" label="Reste après primes" value={money(profit.afterBonuses)} strong />
+          <CalcRow
+            sign="="
+            label="Reste après primes"
+            value={money(profit.afterBonuses)}
+            strong
+            tone={profit.afterBonuses < 0 ? 'loss' : undefined}
+          />
+          {profit.afterBonuses < 0 ? (
+            <p className="dot-alert" role="status">
+              Les dépenses, les impôts et les primes dépassent le CA de la semaine.
+            </p>
+          ) : null}
 
           <p className="dot-detail-eyebrow">Plafonds de la tranche</p>
           <dl className="dot-ceilings">
@@ -212,8 +241,19 @@ function DotDetail({ profit, week }: { profit: Profit; week: string }) {
               note={`relevé − impôts ${money(profit.tax)} − primes ${money(profit.bonuses)}`}
               value={money(balance - profit.tax - profit.bonuses)}
               strong
+              tone={balance - profit.tax - profit.bonuses < 0 ? 'loss' : undefined}
             />
           ) : null}
+          <label className="dot-statement">
+            <span>Note pour le DOT</span>
+            <textarea
+              rows={3}
+              maxLength={2000}
+              placeholder="Contexte de la semaine, explication d’un écart…"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
         </div>
       ) : null}
     </section>

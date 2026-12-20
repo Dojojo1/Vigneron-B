@@ -959,6 +959,38 @@ html body:not(.on-entry) #content .dot-tax .dot-row {
 html body:not(.on-entry) #content .dot-tax .dot-value {
   font-size: 21px;
 }
+html body:not(.on-entry) #content .panel .dot-summary dd.gain,
+html body:not(.on-entry) #content .dot-row.gain .dot-value {
+  color: #7fd6a4;
+}
+html body:not(.on-entry) #content .panel .dot-summary dd.loss,
+html body:not(.on-entry) #content .dot-row.loss .dot-value {
+  color: #ff8a7a;
+}
+html body:not(.on-entry) #content .dot-alert {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid #ff8a7a80;
+  border-radius: 10px;
+  background: #4a1f1a80;
+  color: #ffc2b8;
+  font: 400 15px/1.45 var(--sans);
+}
+html body:not(.on-entry) #content .dot-statement textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 14px;
+  border: 1px solid #c49d6299;
+  border-radius: 10px;
+  background: #070d11;
+  color: #f6ecda;
+  font: 400 16px/1.45 var(--sans);
+  resize: vertical;
+}
+html body:not(.on-entry) #content .dot-statement textarea:focus-visible {
+  outline: 2px solid #e5cda6;
+  outline-offset: 2px;
+}
 html body:not(.on-entry) #content .dot-detail-eyebrow {
   margin: 20px 0 8px;
   color: #c9ae7c;
@@ -1054,6 +1086,9 @@ html body:not(.on-entry) #content .dot-brackets-side .form-note {
   html body:not(.on-entry) #content .panel .dot-summary dd:not(.dot-summary-note) {
     font-size: 22px;
   }
+}
+html body:not(.on-entry) #content .dot-brackets td:first-child {
+  white-space: nowrap;
 }
 html body:not(.on-entry) #content .dot-brackets .num {
   text-align: right;
