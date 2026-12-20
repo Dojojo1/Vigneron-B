@@ -447,6 +447,9 @@ export function GradesPage({
                       Rôle Discord
                       <select name={`role-${i}`} defaultValue={grade.roleId ?? ''}>
                         <option value="">Aucun</option>
+                        {grade.roleId && !roles.some((role) => role.id === grade.roleId) ? (
+                          <option value={grade.roleId}>Rôle introuvable sur Discord</option>
+                        ) : null}
                         {roles.map((role) => (
                           <option key={role.id} value={role.id}>
                             {role.name}

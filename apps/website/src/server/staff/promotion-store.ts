@@ -89,9 +89,14 @@ function gradeChange(
   const { from, to } = change;
   return {
     discordId,
-    removeRoleIds: rules.grades.flatMap((grade) =>
-      grade.name !== to.name && grade.roleId ? [grade.roleId] : [],
-    ),
+    // Deux grades peuvent partager un rôle (Vendeur, Vendeur confirmé) : celui donné n'est pas retiré.
+    removeRoleIds: [
+      ...new Set(
+        rules.grades.flatMap((grade) =>
+          grade.roleId && grade.roleId !== to.roleId ? [grade.roleId] : [],
+        ),
+      ),
+    ],
     addRoleId: to.roleId,
     channelId,
     employeeName: row.name,

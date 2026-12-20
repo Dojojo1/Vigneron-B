@@ -325,6 +325,8 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
                 promoteAt: 10,
                 next: 'Chef de Culture',
               },
+              // Même rôle Discord que Chef de Culture : jamais retiré quand on le donne.
+              { name: 'Chef confirmé', roleId: '900000000000000302', minimum: 0, promoteAt: null },
             ],
             promotionChannelId: '900000000000000050',
           },

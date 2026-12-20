@@ -133,17 +133,6 @@ export async function saveStaffRules(input: unknown): Promise<StaffResult> {
   const parsed = staffRulesSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false, error: rulesProblem(input, parsed.error.issues[0]?.path) };
-  const grades = parsed.data.grades;
-  const twin = grades.findIndex(
-    (grade, i) => grade.roleId && grades.slice(0, i).some((other) => other.roleId === grade.roleId),
-  );
-  if (twin >= 0) {
-    const first = grades.find((grade) => grade.roleId === grades[twin]!.roleId)!;
-    return {
-      ok: false,
-      error: `« ${first.name} » et « ${grades[twin]!.name} » ont le même rôle Discord : choisis-en un autre.`,
-    };
-  }
   const db = requireDatabase();
   await db.$transaction(async (tx) => {
     const before = await readStaffRules(tx);

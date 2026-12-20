@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Réglages des grades : deux grades peuvent avoir le même rôle Discord (Vendeur et Vendeur
+  confirmé). Avant, tout l'enregistrement était refusé, rôle du Patron compris : c'était la cause
+  des réglages « qui ne restent pas ». À la montée, le rôle donné n'est jamais retiré.
+- Réglages des grades : un rôle enregistré mais absent de la liste Discord s'affiche « Rôle
+  introuvable sur Discord » au lieu de « Aucun », et n'est plus effacé au prochain enregistrement.
 - Réglages des grades : chaque grade devient une carte (rang, nom, employés, flèches et « Retirer »
   en haut), ses cases rangées en trois groupes : Grade et montée, Quota et paie, Ticket Discord.
 - Réglages des grades : deux catégories Discord au même nom (les deux « Saisonnier ») sont
