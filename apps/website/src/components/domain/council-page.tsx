@@ -193,7 +193,7 @@ function RolesAndPermissions({ data, actions }: { data: CouncilData; actions: Co
           Seul le rôle Discord le plus élevé du membre compte. Les accès des rôles inférieurs ne
           sont jamais cumulés.
         </p>
-        <details className="domain-roles" open>
+        <details className="domain-roles">
           <summary>
             Rôles du domaine{' '}
             <span id="role-selection-count">

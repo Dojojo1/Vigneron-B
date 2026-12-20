@@ -77,11 +77,6 @@ export function MachinesPage({
 
   return (
     <>
-      <p className="demo-notice">
-        Les 5 machines partent ensemble et se récupèrent ensemble : un lancement correspond à un lot
-        global. Charge habituelle : 200 000 $ par machine, soit 1 000 000 $ au total. Le montant
-        global peut être corrigé au lancement.
-      </p>
       <div className="machine-summary">
         <div>
           <strong>{data.month.launched}</strong>

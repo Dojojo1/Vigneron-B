@@ -415,3 +415,16 @@ html body #navigation .navigation-edit-hint {
   font-size: 14px;
   line-height: 1.4;
 }
+
+/* Conseil : « Rôles du domaine » fermé par défaut, sur une ligne compacte. */
+html body:not(.on-entry) #content .council-panel .domain-roles {
+  margin-top: 16px;
+  padding-top: 14px;
+}
+html body:not(.on-entry) #content .council-panel .domain-roles summary {
+  width: fit-content;
+  padding: 4px 0;
+}
+html body:not(.on-entry) #content .council-panel .domain-roles[open] summary {
+  margin-bottom: 14px;
+}

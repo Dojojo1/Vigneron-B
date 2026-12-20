@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Gestion Machines : texte d'explication du haut retiré (demande du propriétaire).
+- Conseil des Accès : « Rôles du domaine » fermé par défaut, sur une ligne plus compacte.
 - Ordre du menu : le grand bloc du Conseil des Accès devient une petite pastille « Ordre du menu »
   dans le bandeau, à côté de « Mode léger », visible du propriétaire seul et sur toutes les pages
   (cachée sur téléphone, où le menu se glisse mal). La consigne du menu de gauche est raccourcie,
