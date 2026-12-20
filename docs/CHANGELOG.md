@@ -2,6 +2,9 @@
 
 ## 2026-12-20
 
+- Contrôle du compte : la ligne des dépenses s'appelle « Dépenses de la Déclaration » (« #1 »,
+  montant payé, sans les salaires) pour ne plus la confondre avec les dépenses déductibles du
+  bénéfice, qui comptent les salaires.
 - Fiche de compta : colonne « Quota » retirée (l'info est dans Primes et Quotas & grades ; la
   prime reste calculée pareil). Ailleurs, la pastille du quota à 85 % dit seulement « Prime 50 % ».
 - Contrôle du compte : les salaires de la colonne « Salaire » (grade, barème pour la direction)

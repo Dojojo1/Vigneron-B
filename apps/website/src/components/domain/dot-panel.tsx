@@ -249,8 +249,8 @@ function AccountControl({
       <CalcRow sign="+" label={`CA total ${here}`} value={money(account.revenue)} />
       <CalcRow
         sign="−"
-        label="Dépenses déductibles"
-        note="montant payé (Déclaration, « #1 »)"
+        label="Dépenses de la Déclaration"
+        note="« #1 », montant payé, sans les salaires"
         value={money(account.expenses)}
       />
       <CalcRow sign="−" label="Primes" value={money(account.bonuses)} />
