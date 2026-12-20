@@ -14,6 +14,7 @@ import {
 import { nameKey } from './parse';
 import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
 import { weekDeclaration } from './declaration-store';
+import { accountCheck, readDotWeek } from './dot-week';
 import type { StatementTab } from './statement';
 import { ticketEmoji } from './promotion';
 import {
@@ -186,6 +187,8 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
       incomeLines: kept.filter((line) => line.tab === 'income').length,
       deductibleLines: kept.filter((line) => line.tab === 'deductible').length,
       /** Retraits « #2 » : non déductibles. */
+      /** Dépenses « #1 » au montant payé (le calcul n'en déduit que la part de leur catégorie). */
+      deductibleSpent: tabTotal('deductible'),
       withdrawals: tabTotal('withdrawal'),
       grants: tabTotal('grant'),
       /** Lignes « Salaire / Prime » du relevé : déjà comptées par la fiche de compta. */
@@ -483,6 +486,10 @@ export async function accountingPage(
   // Tous les employés de la semaine, y compris les départs (« Démission », 0 %).
   const bonuses = rows;
   const bonusTotal = bonuses.reduce((total, row) => total + row.bonus.total, 0);
+  const [dotWeek, previousDotWeek] = await Promise.all([
+    readDotWeek(db, week.key),
+    readDotWeek(db, week.previous),
+  ]);
   return {
     week,
     totals: {
@@ -535,6 +542,20 @@ export async function accountingPage(
       /** Primes de la semaine : non déductibles, retirées après les impôts. */
       bonuses: bonusTotal,
       afterBonuses: profit.profit - profit.tax - bonusTotal,
+    },
+    /** Contrôle du compte par la DOT : solde attendu et écart avec le solde réel saisi. */
+    account: {
+      ...accountCheck({
+        previousBalance: previousDotWeek.balance,
+        revenue: profit.revenue,
+        expenses: profit.declaration.deductibleSpent,
+        bonuses: bonusTotal,
+        salaries: profit.salaries,
+        withdrawals: profit.declaration.withdrawals,
+        balance: dotWeek.balance,
+      }),
+      note: dotWeek.note,
+      previousWeek: week.previous,
     },
     sheet: {
       savedAt: stored.savedAt?.getTime() ?? null,

@@ -39,6 +39,7 @@ export function AccountingPage({
   adjust,
   saveSheet,
   setPaid,
+  saveDotWeek,
 }: {
   data: AccountingView;
   adjust: (input: {
@@ -49,6 +50,7 @@ export function AccountingPage({
   }) => Promise<StaffResult>;
   saveSheet: (input: { week: string; text: string }) => Promise<StaffResult>;
   setPaid: (input: { week: string; key: string; paid: boolean }) => Promise<StaffResult>;
+  saveDotWeek: (input: { week: string; balance: string; note: string }) => Promise<StaffResult>;
 }) {
   const submit = useSubmit();
   const { toast } = useShell();
@@ -306,7 +308,12 @@ export function AccountingPage({
 
       {tab === 'dot' ? (
         <section className="panel journal-panel" {...panel('dot')}>
-          <DotPanel profit={data.profit} week={data.week.key} />
+          <DotPanel
+            profit={data.profit}
+            account={data.account}
+            week={data.week}
+            save={saveDotWeek}
+          />
         </section>
       ) : null}
 

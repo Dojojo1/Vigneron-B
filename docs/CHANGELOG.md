@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- Barème DOT : nouveau bloc **« Contrôle du compte »**, la vérification de la DOT. Solde attendu =
+  solde réel de la semaine passée + CA total − dépenses déductibles (montant payé) − primes −
+  salaires − retraits « #2 » ; tout est calculé sauf le **solde réel**, saisi chaque semaine par le
+  propriétaire. L'écart réel − attendu est montré (normal avec le blanchiment). Le solde réel et la
+  **note pour le DOT** sont maintenant enregistrés **sur le site** par semaine (plus dans le
+  navigateur) : le solde d'une semaine sert de départ à la suivante. L'ancien champ « relevé du
+  compte » (gardé dans le navigateur) est remplacé. Testé.
 - Barème DOT : bénéfice en vert (rouge en perte), reste après primes en rouge quand il est
   négatif, avec l'alerte « Les dépenses, les impôts et les primes dépassent le CA de la semaine ».
   Nouveau champ **« Note pour le DOT »**, gardé dans le navigateur pour la semaine, comme le relevé

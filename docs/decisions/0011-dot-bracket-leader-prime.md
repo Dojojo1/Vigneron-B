@@ -26,9 +26,13 @@ du Patron et du Co-Patron à la main en fin de semaine.
 - Leur salaire dépend de la tranche mais il est lui-même déduit du bénéfice : le site retient la
   **tranche la plus haute qui tient encore une fois leurs salaires déduits** (testé).
 - **Impôts** = bénéfice × taux de sa tranche, sans impôt sous 100 $ (testé). Les primes ne sont
-  pas déductibles : **reste après primes** = bénéfice − impôts − primes de la semaine. Le relevé du
-  compte bancaire saisi dans l'onglet donne le compte après impôts et primes (relevé gardé dans le
-  navigateur seulement).
+  pas déductibles : **reste après primes** = bénéfice − impôts − primes de la semaine.
+- **Contrôle du compte** (règle de la DOT, donnée par le propriétaire le 2026-12-20) : solde attendu
+  de la semaine = solde réel de la semaine passée + CA total − dépenses déductibles (montant payé)
+  − primes − salaires − retraits « #2 ». Les retraits sont hors bénéfice mais sortent du compte. Le
+  solde réel n'est pas lu en direct : le propriétaire le saisit chaque semaine, gardé sur le site
+  (réglage `dotWeek:<semaine>`, avec la note pour le DOT). L'écart avec l'attendu est normal
+  (blanchiment) : il est montré, jamais corrigé (`server/staff/dot-week.ts`, testé).
 - Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans l'onglet « Barème DOT »
   (bandeau des chiffres, calcul détaillé repliable, barème avec la tranche de la semaine
   surlignée) :

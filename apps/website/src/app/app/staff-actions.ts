@@ -24,6 +24,7 @@ import {
   writeStaffRules,
 } from '@/server/staff/views';
 import { writeSetting } from '@/server/settings-store';
+import { parseBalance, writeDotWeek } from '@/server/staff/dot-week';
 
 /** Actions des pages Employés, Quotas & grades et Comptabilité (ADR 0008). */
 
@@ -264,6 +265,37 @@ export async function setSheetPaid(input: {
       page: 'accounting',
       result: 'success',
       detail: { week: week.key, line: lineKey, paid: Boolean(input.paid) },
+    });
+  });
+  announce('domain');
+  return { ok: true };
+}
+
+/** Solde réel du compte en fin de semaine et note pour la DOT (contrôle du compte, Barème DOT). */
+export async function saveDotWeek(input: {
+  week: string;
+  balance: string;
+  note: string;
+}): Promise<StaffResult> {
+  const { member } = await requireMember('accounting');
+  const week = weekBounds(text(input?.week, 10));
+  if (week.key !== text(input?.week, 10)) return { ok: false, error: 'Semaine invalide.' };
+  const balance = parseBalance(
+    typeof input?.balance === 'string' ? input.balance.slice(0, 40) : '',
+  );
+  if (balance === 'invalid') {
+    return { ok: false, error: 'Solde illisible : écris seulement le montant, par ex. 6 124 382.' };
+  }
+  const note = typeof input?.note === 'string' ? input.note.trim().slice(0, 2000) : '';
+  const db = requireDatabase();
+  await db.$transaction(async (tx) => {
+    await writeDotWeek(tx, week.key, { balance, note });
+    await audit(tx, {
+      actorId: member.id,
+      kind: 'dot_week_saved',
+      page: 'accounting',
+      result: 'success',
+      detail: { week: week.key, balance, note: note.length },
     });
   });
   announce('domain');

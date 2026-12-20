@@ -1,13 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
+
+import type { StaffResult } from '@/app/app/staff-actions';
 
 import type { AccountingView } from '@/server/staff/views';
 
 import { DEDUCTIBLE_CAP, TAX_BRACKETS } from '@/server/staff/tax';
 
-import { money, number } from './staff-common';
+import { money, number, useSubmit } from './staff-common';
 
 /**
  * Onglet « Barème DOT » de la Comptabilité : bénéfice, impôts et reste de la semaine (bandeau de
@@ -15,6 +17,9 @@ import { money, number } from './staff-common';
  */
 
 type Profit = AccountingView['profit'];
+type Account = AccountingView['account'];
+type Week = AccountingView['week'];
+type SaveDotWeek = (input: { week: string; balance: string; note: string }) => Promise<StaffResult>;
 
 const plural = (count: number, word: string) =>
   `${number.format(count)} ${word}${count > 1 ? 's' : ''}`;
@@ -67,44 +72,6 @@ function DotSummary({ profit }: { profit: Profit }) {
   );
 }
 
-/** Saisie de la semaine gardée dans ce navigateur (relevé du compte, note pour le DOT). */
-const WEEK_VALUE_EVENT = 'heritage:dot-week-value';
-
-function useWeekValue(key: string, clean: (text: string) => string = (text) => text) {
-  const value = useSyncExternalStore(
-    (notify) => {
-      window.addEventListener(WEEK_VALUE_EVENT, notify);
-      window.addEventListener('storage', notify);
-      return () => {
-        window.removeEventListener(WEEK_VALUE_EVENT, notify);
-        window.removeEventListener('storage', notify);
-      };
-    },
-    () => {
-      try {
-        return localStorage.getItem(key) ?? '';
-      } catch {
-        return '';
-      }
-    },
-    () => '',
-  );
-  const save = (text: string) => {
-    const kept = clean(text);
-    try {
-      if (kept) localStorage.setItem(key, kept);
-      else localStorage.removeItem(key);
-    } catch {
-      // Stockage refusé : la saisie n'est pas gardée.
-    }
-    window.dispatchEvent(new Event(WEEK_VALUE_EVENT));
-  };
-  return [value, save] as const;
-}
-
-/** Montant signé : le signe et les chiffres seulement. */
-const signedDigits = (text: string) => text.replace(/[^\d-]/g, '');
-
 /** Couleur d'un résultat : vert en gain, rouge en perte. */
 type Tone = 'gain' | 'loss';
 const toneOf = (value: number): Tone | undefined =>
@@ -139,12 +106,9 @@ function CalcRow({
   );
 }
 
-/** Calcul détaillé, ligne à ligne, avec les plafonds de la tranche et le relevé du compte. */
-function DotDetail({ profit, week }: { profit: Profit; week: string }) {
+/** Calcul détaillé, ligne à ligne, avec les plafonds de la tranche. */
+function DotDetail({ profit }: { profit: Profit }) {
   const [open, setOpen] = useState(true);
-  const [statement, setStatement] = useWeekValue(`heritage-bank-statement-${week}`, signedDigits);
-  const [note, setNote] = useWeekValue(`heritage-dot-note-${week}`, (text) => text.slice(0, 2000));
-  const balance = statement && statement !== '-' ? Number(statement) : null;
   const ceilings: [string, number][] = [
     ['Salaire employé', profit.bracket?.salaryEmployee ?? 0],
     ['Salaire patron', profit.bracket?.salaryBoss ?? 0],
@@ -223,40 +187,124 @@ function DotDetail({ profit, week }: { profit: Profit; week: string }) {
           <p className="dot-detail-note">
             Patron : salaire et prime « patron ». Co-Patron : salaire et prime « employé ».
           </p>
-
-          <label className="dot-statement">
-            <span>Relevé du compte bancaire (après salaires)</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              placeholder="Ex. 6 124 382"
-              value={balance === null ? statement : number.format(balance)}
-              onChange={(event) => setStatement(event.target.value)}
-            />
-          </label>
-          {balance !== null ? (
-            <CalcRow
-              sign="="
-              label="Compte après impôts et primes"
-              note={`relevé − impôts ${money(profit.tax)} − primes ${money(profit.bonuses)}`}
-              value={money(balance - profit.tax - profit.bonuses)}
-              strong
-              tone={balance - profit.tax - profit.bonuses < 0 ? 'loss' : undefined}
-            />
-          ) : null}
-          <label className="dot-statement">
-            <span>Note pour le DOT</span>
-            <textarea
-              rows={3}
-              maxLength={2000}
-              placeholder="Contexte de la semaine, explication d’un écart…"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </label>
         </div>
       ) : null}
     </section>
+  );
+}
+
+const balanceText = (value: number | null) => (value === null ? '' : number.format(value));
+
+/**
+ * Contrôle du compte par la DOT : solde attendu (solde réel de la semaine passée + CA − dépenses −
+ * primes − salaires − retraits), solde réel saisi chaque semaine, écart, note pour la DOT.
+ */
+function AccountControl({
+  account,
+  week,
+  save,
+}: {
+  account: Account;
+  week: Week;
+  save: SaveDotWeek;
+}) {
+  const submit = useSubmit();
+  const [balance, setBalance] = useState(balanceText(account.balance));
+  const [note, setNote] = useState(account.note);
+  const [seen, setSeen] = useState(account);
+  const [saving, setSaving] = useState(false);
+  if (seen !== account) {
+    // Nouvelles données du serveur (enregistrement, autre appareil) : elles font foi.
+    setSeen(account);
+    setBalance(balanceText(account.balance));
+    setNote(account.note);
+  }
+  const changed = balance !== balanceText(account.balance) || note.trim() !== account.note;
+  const last = week.number > 1 ? `S${week.number - 1}` : 'semaine passée';
+  const here = `S${week.number}`;
+  const onSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    await submit(() => save({ week: week.key, balance, note }), 'Solde et note enregistrés.');
+    setSaving(false);
+  };
+  return (
+    <form className="dot-detail dot-account" aria-labelledby="dot-account-title" onSubmit={onSave}>
+      <div className="dot-detail-head">
+        <h3 id="dot-account-title">Contrôle du compte</h3>
+      </div>
+      {account.previousBalance === null ? (
+        <p className="dot-declaration missing">
+          Solde réel de la {last} pas encore saisi : il sert de départ.{' '}
+          <Link href={`/app/accounting?week=${account.previousWeek}&tab=dot`}>
+            Le saisir dans la {last} →
+          </Link>
+        </p>
+      ) : null}
+      <CalcRow
+        sign=""
+        label={`Solde réel ${last}`}
+        value={account.previousBalance === null ? '—' : money(account.previousBalance)}
+      />
+      <CalcRow sign="+" label={`CA total ${here}`} value={money(account.revenue)} />
+      <CalcRow
+        sign="−"
+        label="Dépenses déductibles"
+        note="montant payé (Déclaration, « #1 »)"
+        value={money(account.expenses)}
+      />
+      <CalcRow sign="−" label="Primes" value={money(account.bonuses)} />
+      <CalcRow sign="−" label="Salaires" value={money(account.salaries)} />
+      <CalcRow
+        sign="−"
+        label="Retraits"
+        note="Déclaration, « #2 » (hors bénéfice)"
+        value={money(account.withdrawals)}
+      />
+      <div className="dot-tax">
+        <CalcRow
+          sign="="
+          label={`Solde attendu ${here}`}
+          value={account.expected === null ? '—' : money(account.expected)}
+          strong
+        />
+      </div>
+
+      <label className="dot-statement">
+        <span>Solde réel du compte (fin de {here})</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          placeholder="Ex. 6 124 382"
+          value={balance}
+          onChange={(event) => setBalance(event.target.value)}
+        />
+      </label>
+      {account.gap !== null ? (
+        <CalcRow
+          sign="="
+          label="Écart réel − attendu"
+          note="normal avec le blanchiment : à expliquer dans la note si besoin"
+          value={`${account.gap > 0 ? '+' : ''}${money(account.gap)}`}
+          strong
+        />
+      ) : null}
+      <label className="dot-statement">
+        <span>Note pour le DOT</span>
+        <textarea
+          rows={3}
+          maxLength={2000}
+          placeholder="Contexte de la semaine, explication d’un écart…"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </label>
+      <div className="dot-account-actions">
+        <button className="button primary" type="submit" disabled={saving || !changed}>
+          {saving ? 'Enregistrement…' : 'Enregistrer le solde et la note'}
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -288,15 +336,28 @@ function DeclarationNote({ profit, week }: { profit: Profit; week: string }) {
   );
 }
 
-export function DotPanel({ profit, week }: { profit: Profit; week: string }) {
+export function DotPanel({
+  profit,
+  account,
+  week,
+  save,
+}: {
+  profit: Profit;
+  account: Account;
+  week: Week;
+  save: SaveDotWeek;
+}) {
   return (
     <>
       <p className="eyebrow">BARÈME DOT 2026 · LS NORD</p>
       <h2>Bénéfice et impôts de la semaine</h2>
       <DotSummary profit={profit} />
-      <DeclarationNote profit={profit} week={week} />
+      <DeclarationNote profit={profit} week={week.key} />
       <div className="dot-layout">
-        <DotDetail profit={profit} week={week} />
+        <div className="dot-side">
+          <DotDetail profit={profit} />
+          <AccountControl account={account} week={week} save={save} />
+        </div>
         <div className="dot-brackets-side">
           <p className="form-note">
             Le salaire du Patron et du Co-Patron est lui-même déduit : le site retient la tranche la

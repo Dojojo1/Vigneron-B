@@ -892,6 +892,21 @@ html body:not(.on-entry) #content .dot-detail {
   border-radius: 14px;
   background: #0b141acc;
 }
+html body:not(.on-entry) #content .dot-side {
+  display: grid;
+  gap: 20px;
+}
+html body:not(.on-entry) #content .dot-account .dot-declaration {
+  margin: 4px 0 10px;
+}
+html body:not(.on-entry) #content .dot-account-actions {
+  margin-top: 14px;
+}
+html body:not(.on-entry) #content .dot-account-actions .button {
+  width: 100%;
+  min-height: 46px;
+  font-size: 16px;
+}
 html body:not(.on-entry) #content .dot-detail-head {
   display: flex;
   align-items: center;
