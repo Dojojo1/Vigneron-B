@@ -1260,3 +1260,111 @@ html body:not(.on-entry) #content .staff-sheet .badge.left-carry {
   background: #6b231a;
   color: #ffd2ca;
 }
+
+/* Fiche de compta modifiable : bouton d'ouverture, barre d'enregistrement, cases du tableau. */
+html body:not(.on-entry) #content .staff-sheet-edit-open {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+html body:not(.on-entry) #content .staff-sheet-edit-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid #c49d6266;
+  border-radius: 12px;
+  background: #0b1318f2;
+}
+html body:not(.on-entry) #content .staff-sheet-edit-bar p {
+  flex: 1 1 280px;
+  margin: 0;
+  color: #e6dccb;
+  font: 500 15px/1.4 var(--sans);
+}
+html body:not(.on-entry) #content .staff-sheet-edit-error {
+  margin: 0 0 12px;
+  color: #ffb4a8;
+  font: 600 15px var(--sans);
+}
+html body:not(.on-entry) #content .staff-sheet-editing td {
+  padding: 4px 3px;
+}
+html body:not(.on-entry) #content .staff-sheet-editing input {
+  width: 100%;
+  min-width: 82px;
+  padding: 7px 8px;
+  border: 1px solid #c49d6266;
+  border-radius: 8px;
+  background: #070d11;
+  color: #f6ecda;
+  font: 500 15px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+html body:not(.on-entry) #content .staff-sheet-editing td:first-child input {
+  min-width: 150px;
+}
+html body:not(.on-entry) #content .staff-sheet-editing td.num input {
+  text-align: right;
+}
+html body:not(.on-entry) #content .staff-sheet-editing input:focus-visible {
+  outline: 2px solid #e5cda6;
+  outline-offset: 1px;
+}
+html body:not(.on-entry) #content .staff-sheet-editing tr.from-site input {
+  border-style: dashed;
+  color: #cfc4ae;
+}
+html body:not(.on-entry) #content .staff-sheet-remove {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #ff8a7a66;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffb4a8;
+  font: 600 20px/1 var(--sans);
+  cursor: pointer;
+}
+html body:not(.on-entry) #content .staff-sheet-remove:hover {
+  background: #4a1f1a;
+}
+html body:not(.on-entry) #content .staff-sheet-add {
+  margin-top: 12px;
+}
+html body:not(.on-entry) #content .staff-sheet-prime {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed #c49d62;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+html body:not(.on-entry) #content .staff-sheet-prime:hover,
+html body:not(.on-entry) #content .staff-sheet-prime:focus-visible {
+  color: #f3cf8d;
+}
+
+/* Fiche de compta : le tableau défile dans son cadre, titres des colonnes fixés en haut. */
+html body:not(.on-entry) #content .staff-sheet-scroll {
+  max-height: min(70vh, 760px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #c49d6233;
+  border-radius: 12px;
+}
+html body:not(.on-entry) #content .staff-sheet-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #0d161b;
+  box-shadow: inset 0 -1px #c49d6255;
+}
+html body:not(.on-entry) #content .staff-sheet-scroll thead th:is(:first-child, :last-child) {
+  z-index: 3;
+}

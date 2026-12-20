@@ -7,29 +7,13 @@ import type { AccountingView } from '@/server/staff/views';
 
 import { useShell } from '../shell-context';
 import { DotPanel, SheetWithDot } from './dot-panel';
+import { type SaveSheetRows, SheetTable } from './sheet-table';
 import { Field, FormDialog } from './form-dialog';
 import { frenchDay } from './format';
-import { clock, money, number, SourceLink, STATUS, useSubmit, WeekNav } from './staff-common';
+import { clock, day, money, number, SourceLink, STATUS, useSubmit, WeekNav } from './staff-common';
 import { useTabs } from './tabs';
 
 /** Page Comptabilité (ADR 0008, 0011) : fiche du jeu, à verser, barème DOT, primes. */
-
-/** Montant de la fiche de compta : aligné à droite, atténué quand il vaut zéro. */
-function SheetAmount({ value, empty }: { value: number; empty?: string }) {
-  return <td className={value ? 'num' : 'num zero'}>{!value && empty ? empty : money(value)}</td>;
-}
-
-/** Report de paie (barème DOT) : reçu de la semaine passée, et surplus reporté à la suivante. */
-function CarryNotes({ carryIn, carryOut }: { carryIn: number; carryOut: number }) {
-  return (
-    <>
-      {carryIn ? <small className="staff-sheet-fix">dont report +{money(carryIn)}</small> : null}
-      {carryOut ? (
-        <small className="staff-sheet-fix carry-out">reporté {money(carryOut)}</small>
-      ) : null}
-    </>
-  );
-}
 
 type AccountingTab =
   'sheet' | 'payouts' | 'dot' | 'bonuses' | 'salaries' | 'transfers' | 'invoices' | 'check';
@@ -50,6 +34,7 @@ export function AccountingPage({
   data,
   adjust,
   saveSheet,
+  editSheet,
   setPaid,
   saveDotWeek,
 }: {
@@ -61,6 +46,7 @@ export function AccountingPage({
     note: string;
   }) => Promise<StaffResult>;
   saveSheet: (input: { week: string; text: string }) => Promise<StaffResult>;
+  editSheet: SaveSheetRows;
   setPaid: (input: { week: string; key: string; paid: boolean }) => Promise<StaffResult>;
   saveDotWeek: (input: { week: string; balance: string; note: string }) => Promise<StaffResult>;
 }) {
@@ -134,7 +120,7 @@ export function AccountingPage({
     ],
     ['Factures des vendeurs', money(totals.invoices)],
     ['Transferts sortants', money(totals.transfers)],
-    ['Salaires et primes versés', money(totals.salaries)],
+    ['Paie de la semaine versée', money(totals.salaries)],
     ['Primes calculées', money(totals.bonuses)],
     ['Dernier solde connu', totals.balance === null ? '—' : money(totals.balance)],
   ];
@@ -181,84 +167,14 @@ export function AccountingPage({
             week={data.week}
             save={saveDotWeek}
           >
-            {data.sheet.lines.length ? (
-              <div className="table-wrap">
-                <table className="history-table staff-sheet">
-                  <thead>
-                    <tr>
-                      <th>Nom · rang</th>
-                      <th className="num">Factures</th>
-                      <th className="num">Runs</th>
-                      <th className="num">Ventes</th>
-                      <th className="num">Total entreprise</th>
-                      <th className="num">Part employé</th>
-                      <th className="num">{'Salaires ¼\u00a0h'}</th>
-                      <th className="num">Salaire</th>
-                      <th className="num">Prime</th>
-                      <th className="num">{'À\u00a0verser'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.sheet.lines.map((line, index) => (
-                      <tr
-                        key={`${line.gameId ?? line.name}-${index}`}
-                        className={line.leftWithCarry ? 'staff-sheet-left-carry' : undefined}
-                      >
-                        <td>
-                          <span className="staff-sheet-name">{line.name}</span>
-                          <span className="staff-sheet-rank">{line.rank || '—'}</span>
-                          {line.added ? (
-                            <span className="badge wait">absent de la fiche</span>
-                          ) : null}
-                          {line.leftWithCarry ? (
-                            <span className="badge left-carry">
-                              parti avec un report : à décider
-                            </span>
-                          ) : null}
-                        </td>
-                        <SheetAmount value={line.invoices} />
-                        <SheetAmount value={line.runs} />
-                        <SheetAmount value={line.sales} />
-                        <SheetAmount value={line.company} />
-                        <SheetAmount value={line.share} />
-                        <SheetAmount value={line.salaries} />
-                        <td className={line.salary ? 'num' : 'num zero'}>
-                          {line.salary || line.carryIn.salary || line.carryOut.salary
-                            ? money(line.salary)
-                            : '—'}
-                          <CarryNotes
-                            carryIn={line.carryIn.salary}
-                            carryOut={line.carryOut.salary}
-                          />
-                        </td>
-                        <td className={line.total ? 'num' : 'num zero'}>
-                          {money(line.total)}
-                          {line.adjustment ? (
-                            <small className="staff-sheet-fix">
-                              correction {line.adjustment > 0 ? '+' : ''}
-                              {money(line.adjustment)}
-                            </small>
-                          ) : null}
-                          <CarryNotes carryIn={line.carryIn.prime} carryOut={line.carryOut.prime} />
-                        </td>
-                        <td
-                          className={
-                            line.pay ? 'num staff-sheet-total' : 'num staff-sheet-total zero'
-                          }
-                        >
-                          <strong>{money(line.pay)}</strong>
-                          {paid.has(line.key) ? (
-                            <small className="staff-sheet-fix">versé</small>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="empty">Aucun employé cette semaine.</p>
-            )}
+            <SheetTable
+              week={data.week.key}
+              lines={data.sheet.lines}
+              paid={paid}
+              bonuses={data.bonuses}
+              onPrime={setEditing}
+              save={editSheet}
+            />
           </SheetWithDot>
         </section>
       ) : null}
@@ -402,6 +318,11 @@ export function AccountingPage({
         <section className="panel journal-panel" {...panel('salaries')}>
           <p className="eyebrow">LA PAIE</p>
           <h2>Salaires et primes versés</h2>
+          <p className="form-note">
+            La paie d’une semaine se verse la semaine suivante : ici, ce qui a été versé du lundi{' '}
+            {day.format(new Date(data.week.end))} au dimanche suivant pour la semaine{' '}
+            {data.week.number}.
+          </p>
           {data.salaries.length ? (
             <div className="table-wrap">
               <table className="history-table">
@@ -430,7 +351,7 @@ export function AccountingPage({
               </table>
             </div>
           ) : (
-            <p className="empty">Aucun salaire versé cette semaine.</p>
+            <p className="empty">Rien de versé pour cette semaine pour l’instant.</p>
           )}
         </section>
       ) : null}

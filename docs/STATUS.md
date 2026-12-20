@@ -15,7 +15,7 @@ Le plan de migration est **terminé** ([PLAN.md](PLAN.md)) ; le détail jour par
   permanent, logs, équipe) mises à jour en direct.
 - **Gestion du personnel** depuis les logs du jeu relayés par vinbot (ADR 0008) : Employés, Quotas &
   grades (montée seule ou groupée avec annonce unique, annulation, ADR 0012), Recrutements,
-  Comptabilité (fiche de compta du jeu, primes, barème DOT du Patron et du Co-Patron, onglet « À
+  Comptabilité (fiche de compta du jeu, collée ou modifiée dans le tableau, primes, barème DOT du Patron et du Co-Patron, onglet « À
   verser », ADR 0011), Réglages des grades (rôle, quotas, paie, jusqu'à 3 catégories de ticket).
 - **Déclaration** (ADR 0009, 0010, 0013) : relevé collé, rangé et vérifié ; captures gardées sur
   le site 5 semaines, preuve découpée par ligne.
@@ -32,7 +32,7 @@ Réglages des grades, catégories Saisonnier et Conseil des Accès : réglés pa
 ## Dernières vérifications (2026-12-20)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 185 tests réussis (règles de
+- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 187 tests réussis (règles de
   paie et de primes, montées de grade, déclaration, captures, droits, sauvegarde, semaines à
   Bruxelles…). Nouvelle migration appliquée sur une base jetable, sans écart avec le schéma.
 - vinbot : 52 tests réussis (`npm test`).

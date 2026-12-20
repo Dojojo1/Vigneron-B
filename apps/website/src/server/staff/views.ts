@@ -99,6 +99,15 @@ export function weekBounds(requested: string | undefined, now = new Date()): Wee
   };
 }
 
+/**
+ * Paie d'une semaine : versée la semaine suivante (le lundi ou le mardi en général), donc les
+ * salaires et primes versés du lundi qui suit au lundi d'après, à Bruxelles.
+ */
+export function payBounds(week: WeekBounds) {
+  const monday = parseIsoDay(week.key)!;
+  return { start: week.end, end: brusselsInstant(addDays(monday, 14), 0, 0)! };
+}
+
 const num = (value: bigint | null) => (value === null ? null : Number(value));
 
 /** Reports de paie déjà calculés pendant une même page, par lundi de la semaine qui les donne. */
@@ -467,10 +476,17 @@ export async function accountingPage(
   const week = weekBounds(requested, now);
   const { rows, rules, sheet: stored, lines, profit } = await weekData(db, week, now);
   const sheetLines = rankLines(lines, (grade) => gradeRank(rules, grade));
+  // La page de la S50 montre la paie versée pendant la S51 (payBounds).
+  const pay = payBounds(week);
   const logs = await db.gameLog.findMany({
     where: {
-      eventAt: { gte: week.start, lt: week.end },
-      kind: { in: ['transfer', 'invoice', 'wine-sale', 'salary', 'other-company', 'unknown'] },
+      OR: [
+        {
+          eventAt: { gte: week.start, lt: week.end },
+          kind: { in: ['transfer', 'invoice', 'wine-sale', 'other-company', 'unknown'] },
+        },
+        { eventAt: { gte: pay.start, lt: pay.end }, kind: 'salary' },
+      ],
     },
     orderBy: { eventAt: 'desc' },
     select: {

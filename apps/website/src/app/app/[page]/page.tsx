@@ -35,6 +35,7 @@ import {
   promoteAll,
   promoteEmployee,
   saveAccountingSheet,
+  editAccountingSheet,
   setSheetPaid,
   saveDotWeek,
   saveBonusAdjustment,
@@ -221,6 +222,7 @@ async function content(
           data={await accountingPage(db, one(search.week))}
           adjust={saveBonusAdjustment}
           saveSheet={saveAccountingSheet}
+          editSheet={editAccountingSheet}
           setPaid={setSheetPaid}
           saveDotWeek={saveDotWeek}
         />

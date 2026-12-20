@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { weekBounds } from './views';
+import { payBounds, weekBounds } from './views';
 
 // Semaine du lundi 00:00 au lundi suivant 00:00, heure de Bruxelles : c'est elle qui décide quelles
 // ventes, factures et services comptent pour le quota et la prime.
@@ -48,5 +48,21 @@ describe('week bounds', () => {
     expect(october.start).toEqual(new Date('2026-10-18T22:00:00Z'));
     expect(october.end).toEqual(new Date('2026-10-25T23:00:00Z'));
     expect(hours(october)).toBe(169);
+  });
+});
+
+describe('pay bounds', () => {
+  it('takes the pay of a week from the following week, Monday to Monday in Brussels', () => {
+    expect(payBounds(weekBounds('2026-12-07', now))).toEqual({
+      start: new Date('2026-12-13T23:00:00Z'),
+      end: new Date('2026-12-20T23:00:00Z'),
+    });
+  });
+
+  it('follows the clock change in the paying week', () => {
+    expect(payBounds(weekBounds('2026-10-12', now))).toEqual({
+      start: new Date('2026-10-18T22:00:00Z'),
+      end: new Date('2026-10-25T23:00:00Z'),
+    });
   });
 });

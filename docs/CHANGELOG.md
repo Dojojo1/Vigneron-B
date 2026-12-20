@@ -2,6 +2,19 @@
 
 ## 2026-12-20
 
+- **Paie versée rattachée à la bonne semaine** : la paie d'une semaine se verse la semaine
+  suivante (lundi ou mardi). La Comptabilité de la S50 montre donc les salaires et primes versés
+  pendant la S51 (onglet « Paie versée », colonne « Versé » des Primes, carte « Paie de la semaine
+  versée »). Avant, ils tombaient dans la semaine du versement. Testé, changement d'heure compris.
+- Fiche de compta : le tableau défile dans son propre cadre (70 % de la hauteur de l'écran), les
+  titres des colonnes restent en haut ; la page ne s'allonge plus.
+- **Fiche de compta modifiable** : bouton « Modifier la fiche » au-dessus du tableau. Nom, rang et
+  les six colonnes du jeu (factures, runs, ventes, total entreprise, part employé, salaires ¼ h) se
+  corrigent dans le tableau ; on peut ajouter ou retirer une ligne. « Enregistrer la fiche »
+  remplace la fiche de la semaine (journal : `accounting_sheet_edited`) ; salaire, prime, à verser,
+  bénéfice et contrôle du compte se recalculent. Un montant illisible est refusé avant l'envoi, et
+  le navigateur prévient si on quitte avec des changements. La prime se corrige d'un clic sur son
+  montant (même fenêtre que l'onglet Primes). Le salaire reste réglé dans Réglages des grades.
 - **Paie plafonnée par le barème DOT, avec report** : chaque employé touche au plus le salaire et
   la prime maximum de la tranche ; le surplus revient la semaine suivante dans la même case
   (« reporté 17 500 $ » sous le montant, « dont report » la semaine d'après). Premier report : S51 →

@@ -13,7 +13,7 @@ import {
   queuePromotion,
   queuePromotions,
 } from '@/server/staff/promotion-store';
-import { parseAccountingSheet } from '@/server/staff/sheet';
+import { parseAccountingSheet, sheetRowSchema, type SheetRow } from '@/server/staff/sheet';
 import {
   quotasPage,
   readStaffRules,
@@ -208,6 +208,33 @@ export async function saveBonusAdjustment(input: {
   return { ok: true };
 }
 
+/** Enregistre les lignes de la fiche de compta d'une semaine ; aucune ligne l'efface. */
+async function storeSheet(
+  actorId: string,
+  week: string,
+  rows: SheetRow[],
+  kind: 'accounting_sheet_saved' | 'accounting_sheet_edited',
+  detail: Record<string, number>,
+) {
+  const db = requireDatabase();
+  const key = sheetKey(week);
+  await db.$transaction(async (tx) => {
+    if (rows.length) {
+      await writeSetting(tx, key, { rows });
+    } else {
+      await tx.setting.deleteMany({ where: { key } });
+    }
+    await audit(tx, {
+      actorId,
+      kind,
+      page: 'accounting',
+      result: 'success',
+      detail: { week, rows: rows.length, ...detail },
+    });
+  });
+  announce('domain');
+}
+
 /** Fiche de compta du jeu collée pour une semaine ; une fiche vide l'efface. */
 export async function saveAccountingSheet(input: {
   week: string;
@@ -221,23 +248,31 @@ export async function saveAccountingSheet(input: {
   if (raw.trim() && !rows.length) {
     return { ok: false, error: 'Aucune ligne reconnue : colle la fiche avec ses colonnes.' };
   }
-  const db = requireDatabase();
-  const key = sheetKey(week.key);
-  await db.$transaction(async (tx) => {
-    if (rows.length) {
-      await writeSetting(tx, key, { rows });
-    } else {
-      await tx.setting.deleteMany({ where: { key } });
-    }
-    await audit(tx, {
-      actorId: member.id,
-      kind: 'accounting_sheet_saved',
-      page: 'accounting',
-      result: 'success',
-      detail: { week: week.key, rows: rows.length, skipped },
-    });
-  });
-  announce('domain');
+  await storeSheet(member.id, week.key, rows, 'accounting_sheet_saved', { skipped });
+  return { ok: true };
+}
+
+const editedSheetSchema = sheetRowSchema.array().max(300);
+
+/** Fiche de compta corrigée dans le tableau de la page : elle remplace la fiche de la semaine. */
+export async function editAccountingSheet(input: {
+  week: string;
+  rows: unknown;
+}): Promise<StaffResult> {
+  const { member } = await requireMember('accounting');
+  const week = weekBounds(text(input?.week, 10));
+  if (week.key !== text(input?.week, 10)) return { ok: false, error: 'Semaine invalide.' };
+  const parsed = editedSheetSchema.safeParse(input?.rows);
+  if (!parsed.success) {
+    return { ok: false, error: 'Fiche illisible : un nom manque ou un montant est invalide.' };
+  }
+  const rows = parsed.data.map((row) => ({
+    ...row,
+    name: row.name.trim(),
+    rank: row.rank.trim() === '-' ? '' : row.rank.trim(),
+  }));
+  if (rows.some((row) => !row.name)) return { ok: false, error: 'Chaque ligne doit avoir un nom.' };
+  await storeSheet(member.id, week.key, rows, 'accounting_sheet_edited', {});
   return { ok: true };
 }
 
