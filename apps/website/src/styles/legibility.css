@@ -263,3 +263,29 @@ html body:not(.on-entry) #content .staff-totals dd {
   color: #f3cf8d;
   font-variant-numeric: tabular-nums;
 }
+
+/* Tableau de bord : « Lancer un lot » et « Tout voir » lisibles (ils étaient minuscules et pâles). */
+html body:not(.on-entry) #content .night-machines .night-heading-actions {
+  gap: 14px;
+}
+html body:not(.on-entry) #content .night-machines .night-heading-actions > .launch-lot-button {
+  height: auto;
+  min-height: 46px;
+  padding: 10px 20px;
+  font-size: 16px;
+}
+html
+  body:not(.on-entry)
+  #content
+  .night-machines
+  .night-heading-actions
+  > .launch-lot-button:disabled {
+  opacity: 0.7;
+}
+html body:not(.on-entry) #content .night-machines .night-heading-actions > a {
+  padding: 10px 14px;
+  border: 1px solid #c5a47166;
+  color: #ead4aa;
+  font-size: 15px;
+  letter-spacing: 1.5px;
+}

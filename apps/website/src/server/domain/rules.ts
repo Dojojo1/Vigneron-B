@@ -22,8 +22,6 @@ export const RULES = {
   groups: ['Rubi Oscuro', 'Zhovta Krov'],
   /** Répartition d'un dossier : entreprise, groupe, perte (en %). */
   split: { company: 15, group: 80, loss: 5 },
-  /** Gain estimé de l'entreprise par machine d'un lot lancé. */
-  companyGainPerMachine: 150_000,
 } as const;
 
 export const MACHINE_DURATION_MS = RULES.machineDurationMinutes * 60_000;

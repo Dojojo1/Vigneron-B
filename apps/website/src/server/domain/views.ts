@@ -145,6 +145,14 @@ export type SaleView = ReturnType<typeof saleView>;
 /** Mouvements du domaine depuis le lundi, à Bruxelles. */
 const thisMonday = (now: Date) => mondayOf(brusselsDay(now));
 
+/**
+ * Gain de l'entreprise : sa part (15 %) du montant blanchi par les lots lancés, soit 150 000 $ pour
+ * un lot de 1 000 000 $ (5 machines à 200 000 $). L'ancien site comptait 150 000 $ par machine.
+ */
+export function companyGain(lots: readonly Pick<MachineRow, 'amount'>[]) {
+  return Math.round(lots.reduce((sum, lot) => sum + lot.amount, 0) * (RULES.split.company / 100));
+}
+
 export function overviewMetrics(
   sales: readonly SaleRow[],
   machines: readonly MachineRow[],
@@ -166,10 +174,7 @@ export function overviewMetrics(
   return {
     received: current.reduce((sum, sale) => sum + sale.amount, 0),
     processed: current.reduce((sum, sale) => sum + Math.min(sale.amount, sale.treated), 0),
-    companyGain: cycles.reduce(
-      (sum, machine) => sum + machine.machineCount * RULES.companyGainPerMachine,
-      0,
-    ),
+    companyGain: companyGain(cycles),
   };
 }
 

@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- Tableau de bord : **« Gain entreprise estimé » corrigé**. L'entreprise gagne 15 % du montant des
+  lots lancés dans la semaine (150 000 $ pour un lot de 1 000 000 $). L'ancien site comptait
+  150 000 $ par machine, cinq fois trop ; règle confirmée par le propriétaire, testée.
+- Tableau de bord : « Lancer un lot » et « Tout voir » agrandis et éclaircis.
 - Conseil des Accès : bouton **« Retirer de la liste »** pour les comptes Discord (les accès par
   code gardaient seuls « Supprimer »). Le compte quitte la liste et ses sessions sont coupées ; un
   accès révoqué le reste. Sans blocage, il revient dans la liste à sa prochaine connexion Discord.
