@@ -17,7 +17,7 @@ Le plan de migration est **terminé** ([PLAN.md](PLAN.md)) ; le détail jour par
   grades (montée seule ou groupée avec annonce unique, annulation, ADR 0012), Recrutements,
   Comptabilité (fiche de compta du jeu, collée ou modifiée dans le tableau, primes, barème DOT du Patron et du Co-Patron, onglet « À
   verser », ADR 0011), Réglages des grades (rôle, quotas, paie, jusqu'à 3 catégories de ticket).
-- **Déclaration** (ADR 0009, 0010, 0013) : relevé collé, rangé et vérifié ; captures gardées sur
+- **Déclaration**, dans la Comptabilité (ADR 0009, 0010, 0013, 0014) : relevé collé, rangé et vérifié ; captures gardées sur
   le site 5 semaines, preuve découpée par ligne.
 - **Bot Héritage** (`apps/discord-bot`, ADR 0005, 0006) : panneaux Sales, Machines et Tombola sur le
   serveur Héritage, règles décidées par le site.

@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- **Comptabilité refaite (ADR 0014)** : les cinq chiffres DOT en haut de la page, la barre du
+  relevé juste dessous, puis les onglets en trois rangées : Comptes, **Déclaration** (ses six
+  onglets, qui quittent leur page) et Logs du jeu. La page « Déclaration » renvoie maintenant vers
+  la Comptabilité et sort du menu. « La semaine en chiffres » devient l'onglet **Récapitulatif**,
+  ouvert en arrivant : paie de la semaine (et combien est versé), contrôle du compte, activité,
+  meilleurs vendeurs et liste « À faire » qui mène au bon onglet. Tableaux plus soignés : cadre
+  arrondi, en-tête teinté, lignes alternées, montants alignés à droite.
 - **Paie versée rattachée à la bonne semaine** : la paie d'une semaine se verse la semaine
   suivante (lundi ou mardi). La Comptabilité de la S50 montre donc les salaires et primes versés
   pendant la S51 (onglet « Paie versée », colonne « Versé » des Primes, carte « Paie de la semaine

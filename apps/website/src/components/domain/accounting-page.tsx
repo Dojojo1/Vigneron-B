@@ -2,36 +2,50 @@
 
 import { useState } from 'react';
 
+import type { LineChange } from '@/app/app/declaration-actions';
 import type { StaffResult } from '@/app/app/staff-actions';
+import type { DeclarationView } from '@/server/staff/declaration';
 import type { AccountingView } from '@/server/staff/views';
 
 import { useShell } from '../shell-context';
-import { DotPanel, SheetWithDot } from './dot-panel';
+import { AccountingLogPanels, type LogTab } from './accounting-logs';
+import { AccountingRecap } from './accounting-recap';
+import {
+  DECLARATION_TABS,
+  DeclarationPart,
+  declarationTabs,
+  type DeclarationTab,
+} from './declaration-page';
+import { DotPanel, DotSummary, SheetWithDot } from './dot-panel';
 import { type SaveSheetRows, SheetTable } from './sheet-table';
 import { Field, FormDialog } from './form-dialog';
 import { frenchDay } from './format';
-import { clock, day, money, number, SourceLink, STATUS, useSubmit, WeekNav } from './staff-common';
-import { useTabs } from './tabs';
+import { money, number, STATUS, useSubmit, WeekNav } from './staff-common';
+import { type TabGroup, type TabItem, useTabs } from './tabs';
 
-/** Page Comptabilité (ADR 0008, 0011) : fiche du jeu, à verser, barème DOT, primes. */
+/**
+ * Page Comptabilité (ADR 0008, 0011) : les chiffres DOT de la semaine en haut, la barre du relevé,
+ * puis les onglets en trois rangées : les comptes, la Déclaration (ADR 0009) et les logs du jeu.
+ */
 
-type AccountingTab =
-  'sheet' | 'payouts' | 'dot' | 'bonuses' | 'salaries' | 'transfers' | 'invoices' | 'check';
+type AccountsTab = 'recap' | 'sheet' | 'payouts' | 'bonuses' | 'dot';
+type AccountingTab = AccountsTab | DeclarationTab | LogTab;
 
-/** Une partie de la Comptabilité à la fois, au lieu d'une longue page. */
-const ACCOUNTING_TABS: { id: AccountingTab; label: string }[] = [
-  { id: 'sheet', label: 'Fiche de compta' },
-  { id: 'payouts', label: 'À verser' },
-  { id: 'dot', label: 'Barème DOT' },
-  { id: 'bonuses', label: 'Primes' },
-  { id: 'salaries', label: 'Paie versée' },
-  { id: 'transfers', label: 'Transferts' },
-  { id: 'invoices', label: 'Factures' },
-  { id: 'check', label: 'À vérifier' },
+const GROUPS: readonly TabGroup<AccountingTab>[] = [
+  { label: 'Comptes', ids: ['recap', 'sheet', 'payouts', 'bonuses', 'dot'] },
+  { label: 'Déclaration', ids: DECLARATION_TABS },
+  { label: 'Logs du jeu', ids: ['salaries', 'transfers', 'invoices', 'check'] },
 ];
+
+export interface DeclarationProps {
+  data: DeclarationView;
+  saveStatement: (input: { week: string; text: string }) => Promise<StaffResult>;
+  editLine: (input: LineChange) => Promise<StaffResult>;
+}
 
 export function AccountingPage({
   data,
+  declaration,
   adjust,
   saveSheet,
   editSheet,
@@ -39,6 +53,8 @@ export function AccountingPage({
   saveDotWeek,
 }: {
   data: AccountingView;
+  /** Déclaration de la semaine, pour qui a le droit de l'ouvrir ; null sinon. */
+  declaration: DeclarationProps | null;
   adjust: (input: {
     week: string;
     gameId: string;
@@ -87,23 +103,22 @@ export function AccountingPage({
     .reduce((sum, line) => sum + line.pay, 0);
   const [editing, setEditing] = useState<AccountingView['bonuses'][number] | null>(null);
   const [pasting, setPasting] = useState(false);
-  const counts: Record<AccountingTab, number> = {
-    sheet: data.sheet.lines.length,
-    payouts: toPay.length,
-    dot: 0,
-    bonuses: data.bonuses.length,
-    salaries: data.salaries.length,
-    transfers: data.transfers.length,
-    invoices: data.invoices.length,
-    check: data.toCheck.length,
-  };
-  const { tab, panel, list, kept } = useTabs(
-    'accounting',
-    ACCOUNTING_TABS.filter((item) => item.id !== 'check' || data.toCheck.length).map((item) => ({
-      ...item,
-      ...(item.id === 'dot' ? {} : { count: counts[item.id] }),
-    })),
-  );
+  const tabs: TabItem<AccountingTab>[] = [
+    { id: 'recap', label: 'Récapitulatif' },
+    { id: 'sheet', label: 'Fiche de compta', count: data.sheet.lines.length },
+    { id: 'payouts', label: 'À verser', count: toPay.length },
+    { id: 'bonuses', label: 'Primes', count: data.bonuses.length },
+    { id: 'dot', label: 'Barème DOT' },
+    ...(declaration ? declarationTabs(declaration.data) : []),
+    { id: 'salaries', label: 'Paie versée', count: data.salaries.length },
+    { id: 'transfers', label: 'Transferts', count: data.transfers.length },
+    { id: 'invoices', label: 'Factures', count: data.invoices.length },
+    ...(data.toCheck.length
+      ? [{ id: 'check' as const, label: 'À vérifier', count: data.toCheck.length }]
+      : []),
+  ];
+  const { tab, panel, list, kept, open } = useTabs('accounting', tabs);
+  const tabBar = list('Parties de la comptabilité', GROUPS);
   const copySheet = async () => {
     try {
       await navigator.clipboard.writeText(data.sheet.text);
@@ -112,34 +127,28 @@ export function AccountingPage({
       toast('Copie refusée par le navigateur.');
     }
   };
-  const { totals } = data;
-  const cards: [string, string][] = [
-    [
-      'Ventes de vin (société)',
-      `${money(totals.wineCompany)} · ${number.format(totals.bottles)} bout.`,
-    ],
-    ['Factures des vendeurs', money(totals.invoices)],
-    ['Transferts sortants', money(totals.transfers)],
-    ['Paie de la semaine versée', money(totals.salaries)],
-    ['Primes calculées', money(totals.bonuses)],
-    ['Dernier solde connu', totals.balance === null ? '—' : money(totals.balance)],
-  ];
   return (
     <>
       <WeekNav week={data.week} page="accounting" tab={kept} />
-      <section className="panel">
-        <p className="eyebrow">LA SEMAINE EN CHIFFRES</p>
-        <dl className="staff-totals">
-          {cards.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+      <section className="panel accounting-figures" aria-label="Chiffres DOT de la semaine">
+        <DotSummary profit={data.profit} />
       </section>
 
-      {list('Parties de la comptabilité')}
+      {declaration ? (
+        <DeclarationPart {...declaration} tab={tab} panel={panel} tabs={tabBar} />
+      ) : (
+        tabBar
+      )}
+
+      {tab === 'recap' ? (
+        <AccountingRecap
+          data={data}
+          declaration={declaration?.data ?? null}
+          paid={paid}
+          panel={panel('recap')}
+          open={open}
+        />
+      ) : null}
 
       {tab === 'sheet' ? (
         <section className="panel journal-panel" {...panel('sheet')}>
@@ -266,13 +275,13 @@ export function AccountingPage({
                 <thead>
                   <tr>
                     <th>Employé</th>
-                    <th>Bouteilles</th>
-                    <th>Recrutements</th>
-                    <th>Factures</th>
-                    <th>Calculée</th>
-                    <th>Correction</th>
-                    <th>À verser</th>
-                    <th>Déjà versé</th>
+                    <th className="num">Bouteilles</th>
+                    <th className="num">Recrutements</th>
+                    <th className="num">Factures</th>
+                    <th className="num">Calculée</th>
+                    <th className="num">Correction</th>
+                    <th className="num">À verser</th>
+                    <th className="num">Déjà versé</th>
                     <th />
                   </tr>
                 </thead>
@@ -285,15 +294,15 @@ export function AccountingPage({
                           {STATUS[row.status].label}
                         </span>
                       </td>
-                      <td>{number.format(row.bottles)}</td>
-                      <td>{row.recruits}</td>
-                      <td>{money(row.invoiceTotal)}</td>
-                      <td>{money(row.computed)}</td>
-                      <td>{row.adjustment ? money(row.adjustment) : '—'}</td>
-                      <td>
+                      <td className="num">{number.format(row.bottles)}</td>
+                      <td className="num">{row.recruits}</td>
+                      <td className="num">{money(row.invoiceTotal)}</td>
+                      <td className="num">{money(row.computed)}</td>
+                      <td className="num">{row.adjustment ? money(row.adjustment) : '—'}</td>
+                      <td className="num">
                         <strong>{money(row.total)}</strong>
                       </td>
-                      <td>{row.paid ? money(row.paid) : '—'}</td>
+                      <td className="num">{row.paid ? money(row.paid) : '—'}</td>
                       <td>
                         <button
                           className="button glass"
@@ -314,144 +323,7 @@ export function AccountingPage({
         </section>
       ) : null}
 
-      {tab === 'salaries' ? (
-        <section className="panel journal-panel" {...panel('salaries')}>
-          <p className="eyebrow">LA PAIE</p>
-          <h2>Salaires et primes versés</h2>
-          <p className="form-note">
-            La paie d’une semaine se verse la semaine suivante : ici, ce qui a été versé du lundi{' '}
-            {day.format(new Date(data.week.end))} au dimanche suivant pour la semaine{' '}
-            {data.week.number}.
-          </p>
-          {data.salaries.length ? (
-            <div className="table-wrap">
-              <table className="history-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Versé par</th>
-                    <th>À</th>
-                    <th>Montant</th>
-                    <th>Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.salaries.map((row) => (
-                    <tr key={row.id}>
-                      <td>{clock.format(row.at)}</td>
-                      <td>{row.by}</td>
-                      <td>{row.to}</td>
-                      <td>{money(row.amount)}</td>
-                      <td>
-                        <SourceLink url={row.sourceUrl} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty">Rien de versé pour cette semaine pour l’instant.</p>
-          )}
-        </section>
-      ) : null}
-
-      {tab === 'transfers' ? (
-        <section className="panel journal-panel" {...panel('transfers')}>
-          <p className="eyebrow">LE COMPTE ENTREPRISE</p>
-          <h2>Transferts</h2>
-          {data.transfers.length ? (
-            <div className="table-wrap">
-              <table className="history-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Par</th>
-                    <th>Vers</th>
-                    <th>Montant</th>
-                    <th>Raison</th>
-                    <th>Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.transfers.map((row) => (
-                    <tr key={row.id}>
-                      <td>{clock.format(row.at)}</td>
-                      <td>{row.by}</td>
-                      <td>{row.to}</td>
-                      <td>{money(row.amount)}</td>
-                      <td>{row.reason || '—'}</td>
-                      <td>
-                        <SourceLink url={row.sourceUrl} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty">Aucun transfert cette semaine.</p>
-          )}
-        </section>
-      ) : null}
-
-      {tab === 'invoices' ? (
-        <section className="panel journal-panel" {...panel('invoices')}>
-          <p className="eyebrow">LES VENDEURS</p>
-          <h2>Factures</h2>
-          {data.invoices.length ? (
-            <div className="table-wrap">
-              <table className="history-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Vendeur</th>
-                    <th>Client</th>
-                    <th>Montant</th>
-                    <th>Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.invoices.map((row) => (
-                    <tr key={row.id}>
-                      <td>{clock.format(row.at)}</td>
-                      <td>{row.seller}</td>
-                      <td>
-                        {row.client}{' '}
-                        {row.business ? <span className="badge">entreprise</span> : null}
-                      </td>
-                      <td>{money(row.amount)}</td>
-                      <td>
-                        <SourceLink url={row.sourceUrl} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty">Aucune facture cette semaine.</p>
-          )}
-        </section>
-      ) : null}
-
-      {tab === 'check' && data.toCheck.length ? (
-        <section className="panel journal-panel" {...panel('check')}>
-          <p className="eyebrow">À VÉRIFIER</p>
-          <h2>Logs non reconnus</h2>
-          <p className="form-note">
-            Ces lignes ont un format que le site ne connaît pas encore. Elles sont gardées telles
-            quelles.
-          </p>
-          <ul className="staff-check">
-            {data.toCheck.map((row) => (
-              <li key={row.id}>
-                {clock.format(row.at)} · {row.text} <SourceLink url={row.sourceUrl} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <AccountingLogPanels data={data} tab={tab} panel={panel} />
 
       {pasting ? (
         <FormDialog

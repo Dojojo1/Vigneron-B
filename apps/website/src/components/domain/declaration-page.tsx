@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import type { LineChange } from '@/app/app/declaration-actions';
 import type { StaffResult } from '@/app/app/staff-actions';
@@ -16,12 +16,15 @@ import { useShell } from '../shell-context';
 import { FormDialog } from './form-dialog';
 import { clock, money, SourceLink, useSubmit, WeekNav } from './staff-common';
 import { useStatementCaptures, type Proof } from './statement-captures';
-import { useTabs } from './tabs';
+import { type TabItem, type TabPanelProps, useTabs } from './tabs';
 
-/** Page Déclaration (ADR 0009) : relevé du compte collé, rangé, vérifié et prêt à coller. */
+/**
+ * Déclaration (ADR 0009) : relevé du compte collé, rangé, vérifié et prêt à coller. Elle vit dans
+ * la Comptabilité (`DeclarationPart`) ; la page seule reste pour qui n'ouvre pas la Comptabilité.
+ */
 
 type Line = DeclarationView['lines'][number];
-type DeclarationTab = StatementTab | 'check';
+export type DeclarationTab = StatementTab | 'control';
 
 /** Chaque onglet du tableau de déclaration, avec les colonnes que « Tout copier » remplit. */
 const TABS: Record<StatementTab, { label: string; short: string; columns: string; empty: string }> =
@@ -58,6 +61,24 @@ const TABS: Record<StatementTab, { label: string; short: string; columns: string
     },
   };
 const ORDER: StatementTab[] = ['income', 'deductible', 'withdrawal', 'grant', 'salary'];
+export const DECLARATION_TABS: readonly DeclarationTab[] = [...ORDER, 'control'];
+
+/** Sorties d'argent du relevé sans log du jeu : à contrôler. */
+const withoutLog = (data: DeclarationView) =>
+  data.lines.filter((line) => !line.deleted && !line.log && line.amount < 0);
+
+/** Onglets de la déclaration, avec le nombre de lignes de chacun. */
+export function declarationTabs(data: DeclarationView): TabItem<DeclarationTab>[] {
+  const live = data.lines.filter((line) => !line.deleted);
+  return [
+    ...ORDER.map((id) => ({
+      id,
+      label: TABS[id].label,
+      count: live.filter((line) => line.tab === id).length,
+    })),
+    { id: 'control', label: 'Contrôle', count: data.missing.length + withoutLog(data).length },
+  ];
+}
 
 function LogBadge({ line }: { line: Line }) {
   if (line.log) {
@@ -242,15 +263,51 @@ function CaptureDialog({
   );
 }
 
+interface DeclarationActions {
+  saveStatement: (input: { week: string; text: string }) => Promise<StaffResult>;
+  editLine: (input: LineChange) => Promise<StaffResult>;
+}
+
+/** Page Déclaration seule : pour qui a la Déclaration sans la Comptabilité. */
 export function DeclarationPage({
+  data,
+  ...actions
+}: { data: DeclarationView } & DeclarationActions) {
+  const { tab, panel, list, kept } = useTabs<DeclarationTab>('declaration', declarationTabs(data));
+  return (
+    <>
+      <WeekNav week={data.week} page="declaration" tab={kept} />
+      <DeclarationPart
+        data={data}
+        {...actions}
+        tab={tab}
+        panel={panel}
+        tabs={list('Onglets de la déclaration')}
+      />
+    </>
+  );
+}
+
+const isStatementTab = (tab: string): tab is StatementTab =>
+  (ORDER as readonly string[]).includes(tab);
+
+/**
+ * Relevé et captures (barre du haut), la barre d'onglets reçue (`tabs`), puis l'onglet de la
+ * déclaration ouvert, s'il en est un. Les captures restent chargées d'un onglet à l'autre.
+ */
+export function DeclarationPart({
   data,
   saveStatement,
   editLine,
+  tab,
+  panel,
+  tabs,
 }: {
   data: DeclarationView;
-  saveStatement: (input: { week: string; text: string }) => Promise<StaffResult>;
-  editLine: (input: LineChange) => Promise<StaffResult>;
-}) {
+  tab: string;
+  panel: (id: DeclarationTab) => TabPanelProps;
+  tabs: ReactNode;
+} & DeclarationActions) {
   const submit = useSubmit();
   const { toast } = useShell();
   const [pasting, setPasting] = useState(false);
@@ -291,12 +348,6 @@ export function DeclarationPage({
   const [steps, setSteps] = useState<Partial<Record<StatementTab, number>>>({});
   const stepTo = (which: StatementTab, index: number) =>
     setSteps((current) => ({ ...current, [which]: index }));
-  const unchecked = live.filter((line) => !line.log && line.amount < 0).length;
-  const count = (tab: StatementTab) => live.filter((line) => line.tab === tab).length;
-  const { tab, panel, list, kept } = useTabs<DeclarationTab>('declaration', [
-    ...ORDER.map((id) => ({ id, label: TABS[id].label, count: count(id) })),
-    { id: 'check', label: 'Contrôle', count: data.missing.length + unchecked },
-  ]);
 
   const change = (line: Line, patch: Omit<LineChange, 'week' | 'id'>, done: string) =>
     submit(() => editLine({ week: data.week.key, id: line.id, ...patch }), done);
@@ -570,10 +621,9 @@ export function DeclarationPage({
     );
   };
 
-  const withoutLog = live.filter((line) => !line.log && line.amount < 0);
+  const unlogged = withoutLog(data);
   return (
     <>
-      <WeekNav week={data.week} page="declaration" tab={kept} />
       <section className="panel journal-panel declaration-captures declaration-sources">
         <dl className="declaration-source-list">
           <div>
@@ -612,10 +662,10 @@ export function DeclarationPage({
         {shots.failed ? <p className="staff-errors">{shots.failed}</p> : null}
       </section>
 
-      {list('Onglets de la déclaration')}
+      {tabs}
 
-      {tab === 'check' ? (
-        <section className="panel journal-panel" {...panel('check')}>
+      {tab === 'control' ? (
+        <section className="panel journal-panel" {...panel('control')}>
           <h2>Contrôle avec les logs</h2>
           <h3 className="staff-subtitle">Dans les logs, absents du relevé</h3>
           {data.missing.length ? (
@@ -634,9 +684,9 @@ export function DeclarationPage({
             <p className="empty">Tous les mouvements vus par le bot sont dans le relevé.</p>
           )}
           <h3 className="staff-subtitle">Dans le relevé, absents des logs</h3>
-          {withoutLog.length ? (
+          {unlogged.length ? (
             <ul className="staff-check">
-              {withoutLog.map((line) => (
+              {unlogged.map((line) => (
                 <li key={line.id}>
                   {frenchDay(line.day)} · {line.label} · {money(Math.abs(line.amount))}
                 </li>
@@ -685,9 +735,9 @@ export function DeclarationPage({
             <p className="empty">Colle des captures du relevé pour les comparer.</p>
           )}
         </section>
-      ) : (
+      ) : isStatementTab(tab) ? (
         table(tab)
-      )}
+      ) : null}
 
       {zoomed ? <ProofZoom proof={zoomed} onClose={() => setZoomed(null)} /> : null}
 

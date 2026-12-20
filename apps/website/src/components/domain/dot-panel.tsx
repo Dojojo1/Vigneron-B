@@ -12,8 +12,8 @@ import { DEDUCTIBLE_CAP, TAX_BRACKETS } from '@/server/staff/tax';
 import { money, number, useSubmit } from './staff-common';
 
 /**
- * Onglet « Barème DOT » de la Comptabilité : bénéfice, impôts et reste de la semaine (bandeau de
- * chiffres et calcul détaillé), puis le barème avec la tranche atteinte.
+ * Bénéfice, impôts et compte de la Comptabilité : bandeau des chiffres (haut de page), calcul
+ * détaillé et contrôle du compte (Fiche de compta), barème avec la tranche atteinte (Barème DOT).
  */
 
 type Profit = AccountingView['profit'];
@@ -30,7 +30,7 @@ const bracketLabel = (profit: Profit) =>
     : `sous le seuil de ${money(TAX_BRACKETS[0]!.from)}`;
 
 /** Bandeau : les cinq chiffres de la semaine, impôts mis en avant. */
-function DotSummary({ profit }: { profit: Profit }) {
+export function DotSummary({ profit }: { profit: Profit }) {
   const capShare = Math.min(100, Math.round((profit.deductible / DEDUCTIBLE_CAP) * 100));
   return (
     <dl className="dot-summary">
@@ -236,7 +236,7 @@ function AccountControl({
       {account.previousBalance === null ? (
         <p className="dot-declaration missing">
           Solde réel de la {last} pas encore saisi : il sert de départ.{' '}
-          <Link href={`/app/accounting?week=${account.previousWeek}&tab=dot`}>
+          <Link href={`/app/accounting?week=${account.previousWeek}&tab=sheet`}>
             Le saisir dans la {last} →
           </Link>
         </p>
@@ -320,14 +320,13 @@ function AccountControl({
 }
 
 /** Ce que la Déclaration de la semaine apporte au calcul, ou qu'elle manque. */
-function DeclarationNote({ profit, week }: { profit: Profit; week: string }) {
+export function DeclarationNote({ profit }: { profit: Profit }) {
   const { declaration } = profit;
-  const href = `/app/declaration?week=${week}`;
   if (!declaration.saved) {
     return (
       <p className="dot-declaration missing" role="status">
-        Déclaration de la semaine pas encore collée : ses factures et ses dépenses déductibles
-        comptent pour 0 $. <Link href={href}>Coller le relevé dans la Déclaration →</Link>
+        Relevé de la semaine pas encore collé : ses factures et ses dépenses déductibles comptent
+        pour 0 $. Colle-le avec « Coller le relevé », dans la barre du relevé plus haut.
       </p>
     );
   }
@@ -341,15 +340,14 @@ function DeclarationNote({ profit, week }: { profit: Profit; week: string }) {
       {money(profit.income)}) dans le CA, {plural(declaration.deductibleLines, 'dépense')}{' '}
       déductible{declaration.deductibleLines > 1 ? 's' : ''} ({money(profit.expenses)}, à la part de
       leur catégorie).
-      {apart.length ? ` Hors calcul : ${apart.join(', ')}.` : ''}{' '}
-      <Link href={href}>Voir la Déclaration →</Link>
+      {apart.length ? ` Hors calcul : ${apart.join(', ')}.` : ''}
     </p>
   );
 }
 
 /**
- * Fiche de compta : chiffres de la semaine, Déclaration prise en compte, puis la fiche du jeu
- * (`children`) à côté du calcul détaillé et du contrôle du compte.
+ * Fiche de compta : la fiche du jeu (`children`) à côté du calcul détaillé et du contrôle du
+ * compte. Le bandeau des chiffres est en haut de la page (`DotSummary`).
  */
 export function SheetWithDot({
   profit,
@@ -366,8 +364,6 @@ export function SheetWithDot({
 }) {
   return (
     <>
-      <DotSummary profit={profit} />
-      <DeclarationNote profit={profit} week={week.key} />
       <div className="sheet-layout">
         <div className="sheet-main">{children}</div>
         <aside className="dot-side" aria-label="Bénéfice, impôts et compte">

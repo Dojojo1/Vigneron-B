@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { CouncilPage } from '@/components/domain/council-page';
@@ -216,10 +216,18 @@ async function content(
       return <GradesPage data={await gradesPage(db)} save={saveStaffRules} />;
     case 'recruitment':
       return <RecruitmentPage data={await recruitmentPage(db, one(search.week))} />;
-    case 'accounting':
+    case 'accounting': {
+      // La Déclaration est dans la Comptabilité, pour qui a aussi le droit de l'ouvrir.
+      const [data, declaration] = await Promise.all([
+        accountingPage(db, one(search.week)),
+        canOpen(session.access, 'declaration') ? declarationPage(db, one(search.week)) : null,
+      ]);
       return (
         <AccountingPage
-          data={await accountingPage(db, one(search.week))}
+          data={data}
+          declaration={
+            declaration ? { data: declaration, saveStatement, editLine: editStatementLine } : null
+          }
           adjust={saveBonusAdjustment}
           saveSheet={saveAccountingSheet}
           editSheet={editAccountingSheet}
@@ -227,7 +235,12 @@ async function content(
           saveDotWeek={saveDotWeek}
         />
       );
-    case 'declaration':
+    }
+    case 'declaration': {
+      const week = one(search.week);
+      if (canOpen(session.access, 'accounting')) {
+        redirect(`/app/accounting?tab=income${week ? `&week=${encodeURIComponent(week)}` : ''}`);
+      }
       return (
         <DeclarationPage
           data={await declarationPage(db, one(search.week))}
@@ -235,6 +248,7 @@ async function content(
           editLine={editStatementLine}
         />
       );
+    }
     case 'logs':
       return <LogsPage data={await coffreLogs(db, readOffset(one(search.offset)))} />;
     case 'council':

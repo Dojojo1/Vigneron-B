@@ -23,7 +23,11 @@ export default async function DomainLayout({ children }: { children: ReactNode }
   const positions = new Map(
     (Array.isArray(saved?.value) ? (saved.value as string[]) : []).map((id, index) => [id, index]),
   );
-  const pages = PAGES.filter((page) => canOpen(access, page.id))
+  // La Déclaration vit dans la Comptabilité : son entrée du menu ne sert qu'à qui n'a qu'elle.
+  const pages = PAGES.filter(
+    (page) =>
+      canOpen(access, page.id) && (page.id !== 'declaration' || !canOpen(access, 'accounting')),
+  )
     .map(({ id, label, icon }) => ({ id, label, icon }))
     .sort((a, b) => (positions.get(a.id) ?? 1000) - (positions.get(b.id) ?? 1000));
   const shellMember = {
