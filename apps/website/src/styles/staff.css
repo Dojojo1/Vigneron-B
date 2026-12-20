@@ -857,6 +857,29 @@ html body:not(.on-entry) #content .dot-cap-bar > span {
   height: 100%;
   background: #d5ac68;
 }
+html body:not(.on-entry) #content .dot-declaration {
+  max-width: 110ch;
+  margin: -8px 0 22px;
+  padding: 12px 16px;
+  border: 1px solid #c49d6240;
+  border-radius: 10px;
+  background: #0b141a99;
+  color: #e0d4bd;
+  font: 400 15px/1.5 var(--sans);
+}
+html body:not(.on-entry) #content .dot-declaration strong {
+  color: #f2dfb9;
+  font-weight: 600;
+}
+html body:not(.on-entry) #content .dot-declaration a {
+  color: #ecd3a3;
+  white-space: nowrap;
+}
+html body:not(.on-entry) #content .dot-declaration.missing {
+  border-color: #e0a06a99;
+  background: #3a221466;
+  color: #f3d3b0;
+}
 html body:not(.on-entry) #content .dot-layout {
   display: grid;
   grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);

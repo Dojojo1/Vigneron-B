@@ -19,7 +19,7 @@ const whenFormatter = new Intl.DateTimeFormat('fr-BE', {
 
 export const money = (value: number | null | undefined) =>
   typeof value === 'number' && Number.isFinite(value)
-    ? `${moneyFormatter.format(value)} $`
+    ? `${moneyFormatter.format(value)}\u00a0$`
     : 'Indisponible';
 
 export const shortDate = (value: number) => dateFormatter.format(new Date(value));

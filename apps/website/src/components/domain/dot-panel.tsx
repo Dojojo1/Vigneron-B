@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 
 import type { AccountingView } from '@/server/staff/views';
@@ -157,13 +158,13 @@ function DotDetail({ profit, week }: { profit: Profit; week: string }) {
           <CalcRow
             sign=""
             label="CA brut"
-            note={`employés ${money(profit.employeeRevenue)} + factures ${money(profit.income)}`}
+            note={`fiche du jeu ${money(profit.employeeRevenue)} + Déclaration ${money(profit.income)}`}
             value={money(profit.revenue)}
           />
           <CalcRow
             sign="−"
             label="Dépenses déductibles"
-            note={`salaires ${money(profit.salaries)} + dépenses ${money(profit.expenses)}${
+            note={`salaires ${money(profit.salaries)} + Déclaration ${money(profit.expenses)}${
               profit.capped ? ` · plafonnées à ${money(DEDUCTIBLE_CAP)}` : ''
             }`}
             value={money(profit.deductible)}
@@ -219,12 +220,41 @@ function DotDetail({ profit, week }: { profit: Profit; week: string }) {
   );
 }
 
+/** Ce que la Déclaration de la semaine apporte au calcul, ou qu'elle manque. */
+function DeclarationNote({ profit, week }: { profit: Profit; week: string }) {
+  const { declaration } = profit;
+  const href = `/app/declaration?week=${week}`;
+  if (!declaration.saved) {
+    return (
+      <p className="dot-declaration missing" role="status">
+        Déclaration de la semaine pas encore collée : ses factures et ses dépenses déductibles
+        comptent pour 0 $. <Link href={href}>Coller le relevé dans la Déclaration →</Link>
+      </p>
+    );
+  }
+  const apart: string[] = [];
+  if (declaration.withdrawals) apart.push(`retraits #2 ${money(declaration.withdrawals)}`);
+  if (declaration.grants) apart.push(`subventions ${money(declaration.grants)}`);
+  if (declaration.paid) apart.push(`salaires et primes du relevé ${money(declaration.paid)}`);
+  return (
+    <p className="dot-declaration">
+      <strong>Déclaration prise en compte</strong> : {plural(declaration.incomeLines, 'facture')} (
+      {money(profit.income)}) dans le CA, {plural(declaration.deductibleLines, 'dépense')}{' '}
+      déductible{declaration.deductibleLines > 1 ? 's' : ''} ({money(profit.expenses)}, à la part de
+      leur catégorie).
+      {apart.length ? ` Hors calcul : ${apart.join(', ')}.` : ''}{' '}
+      <Link href={href}>Voir la Déclaration →</Link>
+    </p>
+  );
+}
+
 export function DotPanel({ profit, week }: { profit: Profit; week: string }) {
   return (
     <>
       <p className="eyebrow">BARÈME DOT 2026 · LS NORD</p>
       <h2>Bénéfice et impôts de la semaine</h2>
       <DotSummary profit={profit} />
+      <DeclarationNote profit={profit} week={week} />
       <div className="dot-layout">
         <DotDetail profit={profit} week={week} />
         <div className="dot-brackets-side">

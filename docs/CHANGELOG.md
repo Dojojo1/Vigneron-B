@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Barème DOT : encadré **« Déclaration prise en compte »** sous le bandeau. Il dit ce que la
+  Déclaration apporte au calcul (factures dans le CA, dépenses « #1 » déductibles à la part de leur
+  catégorie) et ce qu'elle contient hors calcul (retraits « #2 », subventions, salaires et primes du
+  relevé). Si la Déclaration de la semaine n'est pas collée, un avertissement le dit, avec un lien
+  pour la coller. Les montants gardent le « $ » collé au chiffre (plus de « $ » seul à la ligne).
 - Comptabilité, onglet « Barème DOT » : bandeau des cinq chiffres de la semaine (CA brut, dépenses
   déductibles et part du plafond de 2 000 000 $, bénéfice, **impôts à payer**, reste après primes)
   et **calcul détaillé** ligne à ligne (repliable), avec les plafonds de la tranche. Impôts =

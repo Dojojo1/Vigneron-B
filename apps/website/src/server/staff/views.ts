@@ -14,6 +14,7 @@ import {
 import { nameKey } from './parse';
 import { mergeSheet, sheetRowSchema, sheetText, type SheetRow } from './sheet';
 import { weekDeclaration } from './declaration-store';
+import type { StatementTab } from './statement';
 import { ticketEmoji } from './promotion';
 import {
   PROMOTE_KIND,
@@ -150,6 +151,10 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
   // Bénéfice de la semaine (barème DOT) : il donne la prime du Patron et du Co-Patron.
   const declaration = await weekDeclaration(db, week);
   const kept = declaration.lines.filter((line) => !line.deleted);
+  const tabTotal = (tab: StatementTab) =>
+    kept
+      .filter((line) => line.tab === tab)
+      .reduce((total, line) => total + Math.abs(line.amount), 0);
   const preview = mergeSheet(
     sheet.rows,
     measured.map((row) => ({ ...row, grade: gradeOf(row) })),
@@ -161,11 +166,9 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     const leader = leaderOf(line.rank || null);
     if (leader && line.status !== 'left') leaders[leader] += 1;
   }
-  const profit = weekProfit({
+  const computed = weekProfit({
     employeeRevenue: sheet.rows.reduce((total, row) => total + row.company, 0),
-    income: kept
-      .filter((line) => line.tab === 'income')
-      .reduce((total, line) => total + Math.abs(line.amount), 0),
+    income: tabTotal('income'),
     expenses: Math.round(
       kept
         .filter((line) => line.tab === 'deductible')
@@ -174,6 +177,21 @@ async function weekData(db: Database, week: WeekBounds, now: Date) {
     salaries: preview.reduce((total, line) => total + line.salary, 0),
     leaders,
   });
+  // Ce que la Déclaration de la semaine apporte, et ce qu'elle contient sans entrer dans le calcul.
+  const profit = {
+    ...computed,
+    declaration: {
+      saved: declaration.rows.length > 0,
+      lines: kept.length,
+      incomeLines: kept.filter((line) => line.tab === 'income').length,
+      deductibleLines: kept.filter((line) => line.tab === 'deductible').length,
+      /** Retraits « #2 » : non déductibles. */
+      withdrawals: tabTotal('withdrawal'),
+      grants: tabTotal('grant'),
+      /** Lignes « Salaire / Prime » du relevé : déjà comptées par la fiche de compta. */
+      paid: tabTotal('salary'),
+    },
+  };
   // Patron et Co-Patron : salaire du barème ; les autres : salaire fixe de leur grade.
   const salaryOf = (grade: string | null) => {
     const leader = leaderOf(grade);

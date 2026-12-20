@@ -12,7 +12,7 @@ import { frenchDay } from './format';
 /** Outils communs des pages du personnel : formats, navigation de semaine, envoi, badges. */
 
 export const number = new Intl.NumberFormat('fr-FR');
-export const money = (value: number) => `${number.format(value)} $`;
+export const money = (value: number) => `${number.format(value)}\u00a0$`;
 export const day = new Intl.DateTimeFormat('fr-BE', {
   day: '2-digit',
   month: '2-digit',
