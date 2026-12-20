@@ -127,6 +127,19 @@ Ajouts après le plan, faits à la demande du propriétaire : gestion des employ
 jeu (ADR 0008), Déclaration (ADR 0009, 0010, 0013), barème DOT (ADR 0011), montée de grade groupée
 (ADR 0012), sauvegarde quotidienne (ADR 0007). Détail dans [CHANGELOG.md](CHANGELOG.md).
 
+## Chantier en cours : Historique Factures (ADR 0015)
+
+Une étape à la fois, poussée et notée ici avant la suivante : on peut reprendre à n'importe quelle
+étape.
+
+- [ ] 1. Site : tables `SupplierInvoice` / `SupplierInvoiceImage`, contrat, route `/api/bot/invoices`
+      (déjà connus + envoi), lecture du titre, tests.
+- [ ] 2. vinbot (dépôt privé `Dojojo1/vinbot`) : lecture du salon 1489690685308407958 et de ses fils,
+      historique compris, envoi au site ; tests.
+- [ ] 3. Site : page « Historique Factures » (menu de gauche), images, recherche par nom et semaine.
+- [ ] 4. Site : lecture des images (date, montant, nom), avertissement de date, corrections.
+- [ ] 5. Site : factures dans la colonne Preuve de la Déclaration.
+
 ## Questions ouvertes
 
 Voir [STATUS.md](STATUS.md), section « Questions pour le propriétaire ».

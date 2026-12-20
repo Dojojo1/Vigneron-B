@@ -18,3 +18,4 @@ Une fiche courte par choix structurant, écrite avant de l'appliquer.
 | [0012](0012-grouped-promotion.md)          | Montée de grade groupée et annonce unique            | acceptée                |
 | [0013](0013-captures-on-site.md)           | Captures du relevé gardées sur le site               | acceptée                |
 | [0014](0014-declaration-in-accounting.md)  | Déclaration rangée dans la Comptabilité              | acceptée                |
+| [0015](0015-supplier-invoices.md)          | Historique Factures depuis le salon Discord          | en cours                |
