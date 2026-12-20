@@ -181,7 +181,8 @@ export async function signInWithDiscord(
       await tx.member.upsert({
         where: { id: player.userId },
         create: { id: player.userId, ...profile, createdAt: now, lastLoginAt: now, checkedAt: now },
-        update: { ...profile, lastLoginAt: now, checkedAt: now },
+        // Retiré de la liste du Conseil : il y revient dès qu'il se reconnecte.
+        update: { ...profile, lastLoginAt: now, checkedAt: now, hiddenFromCouncil: false },
       });
       await tx.memberRole.deleteMany({ where: { memberId: player.userId } });
       if (knownIds.length > 0) {

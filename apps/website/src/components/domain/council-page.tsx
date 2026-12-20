@@ -24,6 +24,7 @@ export interface CouncilActions {
   updateAccount(id: string, pages: string[]): Promise<CouncilResult>;
   rotateCode(id: string): Promise<CouncilResult>;
   deleteAccount(id: string): Promise<CouncilResult>;
+  hideMember(id: string): Promise<CouncilResult>;
   setSiteAccess(id: string, blocked: boolean): Promise<CouncilResult>;
   backupNow(): Promise<CouncilResult>;
 }
@@ -768,7 +769,29 @@ function IndividualAccess({ data, actions }: { data: CouncilData; actions: Counc
                           Supprimer ce compte
                         </button>
                       </>
-                    ) : null}
+                    ) : account.protected ? null : (
+                      <button
+                        className="button glass danger"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            !confirm(
+                              account.blocked
+                                ? `Retirer ${account.name} de la liste ? Son accès reste révoqué : il ne pourra pas se reconnecter.`
+                                : `Retirer ${account.name} de la liste ? Ses sessions seront coupées. S'il a encore le rôle Employé, il reviendra dans la liste à sa prochaine connexion (révoque d'abord son accès pour l'en empêcher).`,
+                            )
+                          )
+                            return;
+                          void run(
+                            () => actions.hideMember(account.id),
+                            'Compte retiré de la liste.',
+                          );
+                        }}
+                      >
+                        Retirer de la liste
+                      </button>
+                    )}
                   </div>
                 </article>
               );

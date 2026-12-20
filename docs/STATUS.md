@@ -26,21 +26,20 @@ Le plan de migration est **terminé** ([PLAN.md](PLAN.md)) ; le détail jour par
 - **Sauvegarde quotidienne** vers le dépôt privé `heritage-save` (ADR 0007), restauration essayée.
   Les captures de la Déclaration n'y sont pas (ADR 0013).
 
-**À régler par le propriétaire** (Réglages des grades) : rôles manquants (Patron, Vendeur
-confirmer, Vidéaste, Employé), 2e et 3e catégories de Saisonnier (vinbot doit voir la 3e catégorie
-sur Discord), salaires fixes. Supprimer l'accès par code « claude » au Conseil des Accès une fois
-les essais finis.
+Réglages des grades, catégories Saisonnier et Conseil des Accès : réglés par le propriétaire le
+2026-12-20 (accès par code « claude » supprimé).
 
 ## Dernières vérifications (2026-12-20)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 174 tests réussis (règles de
+- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 177 tests réussis (règles de
   paie et de primes, montées de grade, déclaration, captures, droits, sauvegarde, semaines à
   Bruxelles…). Nouvelle migration appliquée sur une base jetable, sans écart avec le schéma.
 - vinbot : 52 tests réussis (`npm test`).
 - Dans un navigateur, sur de fausses données : capture ajoutée puis retrouvée après rechargement et
   dans un autre navigateur ; ancienne capture du navigateur envoyée au site. Réglages des grades :
-  enregistrement, refus affiché, alerte « pas encore enregistrés ».
+  enregistrement, refus affiché, alerte « pas encore enregistrés ». Conseil des Accès : compte
+  Discord révoqué retiré de la liste, toujours absent après rechargement.
 - Sur le vrai site, à la demande du propriétaire, avec un accès par code : Réglages des grades
   enregistrés, rechargés, puis valeur remise à l'origine. Rien d'autre touché.
 - Image Docker du bot pas construite sur ce PC (Docker absent) : Coolify la construit.

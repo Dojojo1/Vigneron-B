@@ -64,6 +64,9 @@ model Member {
   lastLoginAt   DateTime       @default(now())
   /// Dernière synchronisation des rôles par le bot.
   checkedAt     DateTime?
+  /// Retiré de la liste du Conseil des Accès ; il y revient à sa prochaine connexion Discord. Un
+  /// blocage reste en place.
+  hiddenFromCouncil Boolean   @default(false)
 }
 
 /// Rôles Discord actuels d'un membre.

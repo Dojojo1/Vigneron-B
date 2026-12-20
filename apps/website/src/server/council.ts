@@ -34,6 +34,7 @@ export async function councilData(db: Database, ownerId: string | null) {
       include: { permissions: true },
     }),
     db.member.findMany({
+      where: { hiddenFromCouncil: false },
       orderBy: [{ lastLoginAt: 'desc' }, { id: 'asc' }],
       select: {
         id: true,
@@ -264,6 +265,37 @@ export async function deleteAccessAccount(tx: Transaction, actorId: string, id: 
     page: 'council',
     result: 'success',
     detail: { record: id, before: { loginName: account.loginName, pages: account.pages } },
+  });
+}
+
+/**
+ * « Retirer de la liste » un compte Discord : il quitte la liste du Conseil et ses sessions sont
+ * coupées. Un blocage reste en place ; sans blocage, il revient à sa prochaine connexion.
+ */
+export async function hideDiscordMember(
+  tx: Transaction,
+  actorId: string,
+  id: string,
+  ownerId: string | null,
+) {
+  if (id === ownerId) throw new DomainError('Le compte du propriétaire est protégé.', 403);
+  const member = await tx.member.findUnique({
+    where: { id },
+    select: {
+      accessAccount: { select: { memberId: true } },
+      block: { select: { memberId: true } },
+    },
+  });
+  if (!member) throw new DomainError('Compte introuvable.', 404);
+  if (member.accessAccount) throw new DomainError('Un accès par code se supprime avec son bouton.');
+  await tx.member.update({ where: { id }, data: { hiddenFromCouncil: true } });
+  await tx.session.deleteMany({ where: { memberId: id } });
+  await audit(tx, {
+    actorId,
+    kind: 'member_hidden',
+    page: 'council',
+    result: 'success',
+    detail: { record: id, blocked: member.block !== null },
   });
 }
 

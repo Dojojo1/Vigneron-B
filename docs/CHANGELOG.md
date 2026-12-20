@@ -2,6 +2,9 @@
 
 ## 2026-12-20
 
+- Conseil des Accès : bouton **« Retirer de la liste »** pour les comptes Discord (les accès par
+  code gardaient seuls « Supprimer »). Le compte quitte la liste et ses sessions sont coupées ; un
+  accès révoqué le reste. Sans blocage, il revient dans la liste à sa prochaine connexion Discord.
 - Déclaration : les captures sont gardées **sur le site** (ADR 0013), plus dans le navigateur :
   elles reviennent sur tout appareil connecté, 5 semaines. Celles qu'un navigateur gardait déjà
   sont envoyées au site à la première ouverture. Hors sauvegarde quotidienne (trop lourdes).

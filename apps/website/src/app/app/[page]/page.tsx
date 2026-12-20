@@ -70,6 +70,7 @@ import {
 import {
   createCouncilAccount,
   deleteCouncilAccount,
+  hideCouncilMember,
   rotateCouncilCode,
   saveCouncilAccess,
   setCouncilSiteAccess,
@@ -242,6 +243,7 @@ async function content(
             updateAccount: updateCouncilAccount,
             rotateCode: rotateCouncilCode,
             deleteAccount: deleteCouncilAccount,
+            hideMember: hideCouncilMember,
             setSiteAccess: setCouncilSiteAccess,
             backupNow: backupCouncilNow,
           }}

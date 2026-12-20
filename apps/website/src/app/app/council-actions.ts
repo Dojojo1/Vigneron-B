@@ -7,6 +7,7 @@ import { readBackupConfig } from '@/server/backup-github';
 import {
   createAccessAccount,
   deleteAccessAccount,
+  hideDiscordMember,
   rotateAccountCode,
   saveAccessMatrix,
   setSiteAccess,
@@ -74,6 +75,11 @@ export async function rotateCouncilCode(id: string) {
 
 export async function deleteCouncilAccount(id: string) {
   return asOwner((tx, actor) => deleteAccessAccount(tx, actor, accountId(id)));
+}
+
+/** « Retirer de la liste » un compte Discord (son blocage éventuel reste). */
+export async function hideCouncilMember(id: string) {
+  return asOwner((tx, actor, owner) => hideDiscordMember(tx, actor, accountId(id), owner));
 }
 
 export async function setCouncilSiteAccess(id: string, blocked: boolean) {

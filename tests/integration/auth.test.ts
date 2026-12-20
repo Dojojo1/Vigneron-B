@@ -77,6 +77,17 @@ describe.skipIf(!url)('sign-in and sessions against PostgreSQL', () => {
     expect((await auditSince()).map((entry) => entry.kind)).toEqual(['login']);
   });
 
+  it('brings back to the council list a member taken off it who signs in again', async () => {
+    await prisma.member.create({
+      data: { id: PLAYER, username: 'Joueur', hiddenFromCouncil: true },
+    });
+    const result = await signInWithDiscord(prisma, player([EMPLOYEE]), rules, policy, { now });
+    if ('refused' in result) throw new Error(result.refused);
+    expect((await prisma.member.findUnique({ where: { id: PLAYER } }))?.hiddenFromCouncil).toBe(
+      false,
+    );
+  });
+
   it('refuses without the employee role, writes nothing but the refusal', async () => {
     const result = await signInWithDiscord(prisma, player([OFFICER]), rules, policy, { now });
     expect(result).toEqual({ refused: 'employee_required' });
