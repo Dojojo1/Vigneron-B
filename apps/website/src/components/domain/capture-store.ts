@@ -1,14 +1,64 @@
 'use client';
 
+import {
+  addStatementCapture,
+  clearStatementCaptures,
+  statementCaptures,
+} from '@/app/app/declaration-actions';
+
 /**
- * Captures gardées dans le navigateur (IndexedDB), une liste par semaine : elles reviennent après
- * un rechargement de la page. Rien ne quitte l'ordinateur ; « Effacer les captures » les retire.
+ * Captures du relevé gardées sur le site (ADR 0013), une liste par semaine : elles reviennent sur
+ * tout appareil connecté. Celles qu'un navigateur gardait avant (IndexedDB) sont envoyées au site
+ * à la première ouverture de leur semaine, puis retirées du navigateur.
  */
+
+export interface StoredCapture {
+  id: string;
+  blob: Blob;
+}
+
+/** Captures de la semaine, sauf celles déjà connues de la page (`known`). */
+export async function loadCaptures(week: string, known: ReadonlySet<string>) {
+  const ids = await statementCaptures(week);
+  if (!ids.length) return moveLegacyCaptures(week);
+  const fresh = ids.filter((id) => !known.has(id));
+  return Promise.all(
+    fresh.map(async (id): Promise<StoredCapture> => {
+      const response = await fetch(`/api/captures/${id}`);
+      if (!response.ok) throw new Error(`Capture ${id} : ${response.status}`);
+      return { id, blob: await response.blob() };
+    }),
+  );
+}
+
+/** Envoie une capture au site ; renvoie son identifiant, ou le refus du site. */
+export async function storeCapture(week: string, blob: Blob) {
+  const form = new FormData();
+  form.set('week', week);
+  form.set('capture', blob);
+  const result = await addStatementCapture(form);
+  if (!result.ok) throw new Error(result.error);
+  return result.id;
+}
+
+export async function forgetCaptures(week: string) {
+  await Promise.all([clearStatementCaptures(week), forgetLegacy(week)]);
+}
+
+// ── Captures gardées par le navigateur avant le 2026-12-20 (inutile une fois envoyées) ──────
 
 const BASE = 'heritage-captures';
 const STORE = 'weeks';
 
-function open() {
+async function moveLegacyCaptures(week: string): Promise<StoredCapture[]> {
+  const blobs = await legacyCaptures(week);
+  const moved: StoredCapture[] = [];
+  for (const blob of blobs) moved.push({ id: await storeCapture(week, blob), blob });
+  if (blobs.length) await forgetLegacy(week);
+  return moved;
+}
+
+function openLegacy() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(BASE, 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
@@ -17,8 +67,11 @@ function open() {
   });
 }
 
-async function run<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>) {
-  const base = await open();
+async function runLegacy<T>(
+  mode: IDBTransactionMode,
+  act: (store: IDBObjectStore) => IDBRequest<T>,
+) {
+  const base = await openLegacy();
   try {
     return await new Promise<T>((resolve, reject) => {
       const request = act(base.transaction(STORE, mode).objectStore(STORE));
@@ -30,29 +83,19 @@ async function run<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => 
   }
 }
 
-export async function loadCaptures(week: string): Promise<Blob[]> {
+async function legacyCaptures(week: string): Promise<Blob[]> {
   try {
-    const kept = await run<unknown>('readonly', (store) => store.get(week));
+    const kept = await runLegacy<unknown>('readonly', (store) => store.get(week));
     return Array.isArray(kept) ? kept.filter((item): item is Blob => item instanceof Blob) : [];
   } catch {
     return [];
   }
 }
 
-export async function saveCaptures(week: string, files: readonly Blob[]) {
+async function forgetLegacy(week: string) {
   try {
-    // Stockage « durable » : le navigateur ne vide plus les captures quand il fait de la place.
-    await navigator.storage?.persist?.().catch(() => false);
-    await run('readwrite', (store) => store.put([...files], week));
+    await runLegacy('readwrite', (store) => store.delete(week));
   } catch {
-    // Navigateur sans stockage (navigation privée…) : les captures restent pour cette visite.
-  }
-}
-
-export async function forgetCaptures(week: string) {
-  try {
-    await run('readwrite', (store) => store.delete(week));
-  } catch {
-    // Rien à retirer.
+    // Navigateur sans stockage : rien à retirer.
   }
 }

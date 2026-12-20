@@ -5,6 +5,12 @@ import { announce } from '@/server/live';
 import { text } from '@/server/input';
 import { requireDatabase, requireMember } from '@/server/session';
 import {
+  addCapture,
+  CaptureRefused,
+  clearCaptures,
+  listCaptures,
+} from '@/server/staff/capture-store';
+import {
   readCategoryMemory,
   readDeclaration,
   writeCategoryMemory,
@@ -133,4 +139,38 @@ export async function editStatementLine(input: LineChange): Promise<StaffResult>
   });
   if (result.ok) announce('domain');
   return result;
+}
+
+// ── Captures du relevé, gardées sur le site (ADR 0013) ──────────────────────────────────────
+
+/** Identifiants des captures de la semaine ; les images sont servies par /api/captures/[id]. */
+export async function statementCaptures(week: string): Promise<string[]> {
+  await requireMember('declaration');
+  const bounds = readWeek(week);
+  return bounds ? listCaptures(requireDatabase(), bounds.key) : [];
+}
+
+/** Une capture ajoutée à la semaine (une par envoi : 10 Mo au plus). */
+export async function addStatementCapture(
+  form: FormData,
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const { member } = await requireMember('declaration');
+  const bounds = readWeek(form.get('week'));
+  const file = form.get('capture');
+  if (!bounds || !(file instanceof Blob)) return { ok: false, error: 'Capture invalide.' };
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    return { ok: true, id: await addCapture(requireDatabase(), bounds.key, bytes, member.id) };
+  } catch (error) {
+    if (error instanceof CaptureRefused) return { ok: false, error: error.message };
+    throw error;
+  }
+}
+
+export async function clearStatementCaptures(week: string): Promise<StaffResult> {
+  const { member } = await requireMember('declaration');
+  const bounds = readWeek(week);
+  if (!bounds) return { ok: false, error: 'Semaine invalide.' };
+  await clearCaptures(requireDatabase(), bounds.key, member.id);
+  return { ok: true };
 }

@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Déclaration : les captures sont gardées **sur le site** (ADR 0013), plus dans le navigateur :
+  elles reviennent sur tout appareil connecté, 5 semaines. Celles qu'un navigateur gardait déjà
+  sont envoyées au site à la première ouverture. Hors sauvegarde quotidienne (trop lourdes).
+- Doc rangée : plan marqué terminé (étapes et inventaire), état du projet résumé (l'historique
+  reste ici).
 - Réglages des grades : deux grades peuvent avoir le même rôle Discord (Vendeur et Vendeur
   confirmé). Avant, tout l'enregistrement était refusé, rôle du Patron compris : c'était la cause
   des réglages « qui ne restent pas ». À la montée, le rôle donné n'est jamais retiré.

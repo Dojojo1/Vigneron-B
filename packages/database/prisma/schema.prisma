@@ -518,3 +518,19 @@ model GameRole {
   color     Int      @default(0)
   updatedAt DateTime @updatedAt
 }
+
+/// Capture du relevé du jeu collée sur la page Déclaration (ADR 0013) : gardée sur le site pour
+/// la semaine, retrouvée sur tout appareil. Hors sauvegarde ; effacée après 5 semaines.
+model StatementCapture {
+  id        String   @id @default(uuid())
+  /// Lundi de la semaine (« 2026-12-14 »).
+  week      String
+  /// Ordre d'ajout dans la semaine.
+  position  Int
+  type      String
+  data      Bytes
+  addedById String?
+  createdAt DateTime @default(now())
+
+  @@index([week, position])
+}

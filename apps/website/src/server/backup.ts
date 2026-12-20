@@ -43,9 +43,16 @@ export const BACKUP_TABLES = [
 
 /**
  * Tables passagères, volontairement hors sauvegarde : sessions (chacun se reconnecte), états de
- * connexion Discord, clés d'envoi, file des demandes au bot (il relit le site à son retour).
+ * connexion Discord, clés d'envoi, file des demandes au bot (il relit le site à son retour),
+ * captures du relevé (lourdes, gardées 5 semaines, ADR 0013).
  */
-export const SKIPPED_TABLES = ['session', 'oAuthState', 'idempotencyKey', 'botRequest'] as const;
+export const SKIPPED_TABLES = [
+  'session',
+  'oAuthState',
+  'idempotencyKey',
+  'botRequest',
+  'statementCapture',
+] as const;
 
 /** Tables que la base refuse de vider (journal permanent, historique de l'entreprise). */
 const PERMANENT_TABLES = new Set<BackupTable>(['auditEntry', 'companyHistory']);

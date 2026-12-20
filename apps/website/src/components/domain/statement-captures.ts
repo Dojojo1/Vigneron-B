@@ -5,12 +5,12 @@ import type Tesseract from 'tesseract.js';
 
 import { matchCaptures, type CaptureLine, type ProofTarget } from '@/server/staff/proof';
 
-import { forgetCaptures, loadCaptures, saveCaptures } from './capture-store';
+import { forgetCaptures, loadCaptures, storeCapture } from './capture-store';
 
 /**
  * Captures du relevé du jeu (ADR 0010) : collées (Ctrl+V) ou déposées, lues dans le navigateur
- * (tesseract.js, fichiers servis par le site depuis /ocr), jamais envoyées au site. Gardées dans le
- * navigateur pour la semaine (capture-store) : elles reviennent après un rechargement. Chaque
+ * (tesseract.js, fichiers servis par le site depuis /ocr). Gardées sur le site pour la semaine
+ * (capture-store, ADR 0013) : elles reviennent après un rechargement, sur tout appareil. Chaque
  * ligne du relevé retrouvée sur une capture reçoit sa preuve : la ligne seule, découpée telle quelle
  * dans la capture d'origine. Rien n'est retouché ni redessiné.
  */
@@ -135,7 +135,8 @@ export function useStatementCaptures(targets: readonly ProofTarget[], week: stri
   const worker = useRef<Promise<TesseractWorker> | null>(null);
   const queue = useRef(Promise.resolve());
   const count = useRef(0);
-  const kept = useRef<Blob[]>([]);
+  // Captures déjà sur la page (identifiant du site) : pas relues au chargement.
+  const known = useRef(new Set<string>());
 
   const read = useCallback((images: readonly Blob[]) => {
     setFailed(null);
@@ -171,9 +172,16 @@ export function useStatementCaptures(targets: readonly ProofTarget[], week: stri
     (files: readonly Blob[]) => {
       const images = files.filter((file) => file.type.startsWith('image/'));
       if (!images.length) return false;
-      kept.current = [...kept.current, ...images];
-      void saveCaptures(week, kept.current);
       read(images);
+      for (const image of images) {
+        storeCapture(week, image)
+          .then((id) => known.current.add(id))
+          .catch((error: unknown) =>
+            setFailed(
+              `Une capture n’a pas pu être gardée sur le site : ${error instanceof Error ? error.message : 'réessaie'}.`,
+            ),
+          );
+      }
       return true;
     },
     [read, week],
@@ -185,7 +193,7 @@ export function useStatementCaptures(targets: readonly ProofTarget[], week: stri
       return [];
     });
     count.current = 0;
-    kept.current = [];
+    known.current = new Set();
     setLines([]);
   }, []);
 
@@ -197,14 +205,16 @@ export function useStatementCaptures(targets: readonly ProofTarget[], week: stri
   // Les captures gardées pour cette semaine reviennent à l'ouverture de la page.
   useEffect(() => {
     let cancelled = false;
-    void loadCaptures(week).then((files) => {
-      if (cancelled || !files.length) return;
-      // Une capture collée avant la fin de la lecture est gardée après celles déjà là.
-      const added = kept.current;
-      kept.current = [...files, ...added];
-      if (added.length) void saveCaptures(week, kept.current);
-      read(files);
-    });
+    loadCaptures(week, known.current)
+      .then((stored) => {
+        if (cancelled || !stored.length) return;
+        for (const { id } of stored) known.current.add(id);
+        read(stored.map(({ blob }) => blob));
+      })
+      .catch(() => {
+        if (!cancelled)
+          setFailed('Les captures gardées n’ont pas pu être chargées. Recharge la page.');
+      });
     return () => {
       cancelled = true;
       reset();
