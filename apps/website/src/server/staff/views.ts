@@ -552,6 +552,7 @@ export async function accountingPage(
         bonuses: bonusTotal,
         // Colonne « Salaires ¼ h » de la fiche du jeu : ce qui est sorti du compte pour le service.
         salaries: sheetLines.reduce((total, line) => total + line.salaries, 0),
+        fixedSalaries: sheetLines.reduce((total, line) => total + line.salary, 0),
         withdrawals: profit.declaration.withdrawals,
         balance: dotWeek.balance,
       }),

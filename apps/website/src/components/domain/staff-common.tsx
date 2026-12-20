@@ -92,7 +92,7 @@ export function useSubmit() {
 export const STATUS = {
   done: { label: 'Quota fait', className: 'badge done' },
   missed: { label: 'Quota non fait', className: 'badge wait' },
-  partial: { label: 'Quota à 85 % · prime 50 %', className: 'badge wait' },
+  partial: { label: 'Prime 50 %', className: 'badge wait' },
   'no-service': { label: 'Pas de service', className: 'badge wait' },
   left: { label: 'Démission · 0 %', className: 'badge wait' },
   'new-hire': { label: 'Recrue jeudi ou après', className: 'badge done' },

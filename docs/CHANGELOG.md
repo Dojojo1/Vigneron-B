@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Fiche de compta : colonne « Quota » retirée (l'info est dans Primes et Quotas & grades ; la
+  prime reste calculée pareil). Ailleurs, la pastille du quota à 85 % dit seulement « Prime 50 % ».
+- Contrôle du compte : les salaires de la colonne « Salaire » (grade, barème pour la direction)
+  sont aussi retirés du solde attendu, sur leur propre ligne : ils sont versés depuis le compte.
+  Ils restent déduits du bénéfice (confirmé) ; les salaires ¼ h, eux, ne sortent que du compte.
 - Comptabilité : les trois blocs (chiffres de la semaine, calcul détaillé, contrôle du compte) et
   l'encadré de la Déclaration passent dans **« Fiche de compta »**, à côté de la fiche du jeu
   resserrée (texte 14 px, marges réduites) : tout tient sur la page, sans défiler sur le côté. Sur

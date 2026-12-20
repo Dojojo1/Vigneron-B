@@ -262,6 +262,12 @@ function AccountControl({
       />
       <CalcRow
         sign="−"
+        label="Salaires"
+        note="colonne « Salaire » de la fiche"
+        value={money(account.fixedSalaries)}
+      />
+      <CalcRow
+        sign="−"
         label="Retraits"
         note="Déclaration, « #2 » (hors bénéfice)"
         value={money(account.withdrawals)}

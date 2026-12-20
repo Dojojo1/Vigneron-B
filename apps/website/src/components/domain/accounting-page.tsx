@@ -181,7 +181,6 @@ export function AccountingPage({
                       <th className="num">Total entreprise</th>
                       <th className="num">Part employé</th>
                       <th className="num">{'Salaires ¼\u00a0h'}</th>
-                      <th>Quota</th>
                       <th className="num">Salaire</th>
                       <th className="num">Prime</th>
                       <th className="num">{'À\u00a0verser'}</th>
@@ -203,15 +202,6 @@ export function AccountingPage({
                         <SheetAmount value={line.company} />
                         <SheetAmount value={line.share} />
                         <SheetAmount value={line.salaries} />
-                        <td>
-                          {line.status ? (
-                            <span className={STATUS[line.status].className}>
-                              {STATUS[line.status].label}
-                            </span>
-                          ) : (
-                            <span className="badge wait">inconnu du site</span>
-                          )}
-                        </td>
                         <SheetAmount value={line.salary} empty="—" />
                         <td className={line.prime || line.adjustment ? 'num' : 'num zero'}>
                           {money(line.prime)}

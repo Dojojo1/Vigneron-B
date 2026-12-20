@@ -29,12 +29,14 @@ du Patron et du Co-Patron à la main en fin de semaine.
   pas déductibles : **reste après primes** = bénéfice − impôts − primes de la semaine.
 - **Contrôle du compte** (règle de la DOT, donnée par le propriétaire le 2026-12-20) : solde attendu
   de la semaine = solde réel de la semaine passée + CA total − dépenses déductibles (montant payé)
-  − primes − salaires ¼ h (colonne de la fiche du jeu) − retraits « #2 » ; les subventions n'y
+  − primes − salaires ¼ h (colonne de la fiche du jeu) − salaires (colonne « Salaire », aussi
+  déduits du bénéfice, versés depuis le compte) − retraits « #2 » ; les subventions n'y
   entrent pas (la DOT les connaît). Les retraits sont hors bénéfice mais sortent du compte. Le
   solde réel n'est pas lu en direct : le propriétaire le saisit chaque semaine, gardé sur le site
   (réglage `dotWeek:<semaine>`, avec la note pour le DOT). L'écart avec l'attendu est normal
   (blanchiment) : il est montré, jamais corrigé (`server/staff/dot-week.ts`, testé).
-- Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans l'onglet « Fiche de compta » (le barème seul dans « Barème DOT »)
+- Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans l'onglet « Fiche de compta »
+  (le barème seul dans « Barème DOT »)
   (bandeau des chiffres, calcul détaillé repliable, barème avec la tranche de la semaine
   surlignée) :
   il suit la fiche et la Déclaration collées pour la semaine.
