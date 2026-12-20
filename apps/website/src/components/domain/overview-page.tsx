@@ -59,7 +59,9 @@ export function OverviewPage({
   ];
   return (
     <>
-      <div className="light-mode-row">
+      {/* Mode léger sur la ligne du titre : plus de cadre seul sous le bandeau ni de vide au-dessus. */}
+      <div className="overview-heading">
+        <h2>Dossiers suivis</h2>
         <label className="light-mode-control" htmlFor="light-mode-toggle">
           <span>
             Mode léger<small>Réduit les effets visuels sur cet appareil</small>
@@ -71,9 +73,6 @@ export function OverviewPage({
             onChange={(event) => setLightMode(event.target.checked)}
           />
         </label>
-      </div>
-      <div className="night-section-heading">
-        <h2>Dossiers suivis</h2>
       </div>
       <div className="night-metrics-hitbox">
         <span className="corner-hit" aria-hidden="true" />

@@ -289,3 +289,64 @@ html body:not(.on-entry) #content .night-machines .night-heading-actions > a {
   font-size: 15px;
   letter-spacing: 1.5px;
 }
+
+/* Tableau de bord : titre « Dossiers suivis » et mode léger sur la même ligne. */
+html body:not(.on-entry) #content .overview-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 14px 0 34px;
+}
+html body:not(.on-entry) #content .overview-heading h2 {
+  margin: 0;
+  color: #f2dfb9;
+  font: 500 24px var(--serif);
+  letter-spacing: 0.01em;
+}
+html body:not(.on-entry) #content .overview-heading .light-mode-control {
+  font-size: 15px;
+}
+html body:not(.on-entry) #content .overview-heading .light-mode-control small {
+  font-size: 13px;
+}
+
+/* Carte du lot : petits textes lisibles. */
+html body:not(.on-entry) #content .cycle-dial .dial-core > span {
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+html body:not(.on-entry) #content .batch-wordmark > span {
+  font-size: 13px;
+}
+html body:not(.on-entry) #content .batch-total > span {
+  color: #d9cbb0;
+  font-size: 15px;
+}
+html body:not(.on-entry) #content .batch-details-link {
+  color: #e3cfa6;
+  font-size: 16px;
+}
+html body:not(.on-entry) #content .batch-footer-actions > button {
+  font-size: 15px;
+}
+html body:not(.on-entry) #content .batch-footer-actions > button:disabled {
+  opacity: 0.7;
+}
+main > footer :is(span, p, a) {
+  font-size: 13px;
+}
+
+/* Téléphone : l'état du bot chevauchait la date. Il devient un point coloré à gauche du bandeau
+   (texte gardé pour les lecteurs d'écran, et au survol). */
+@media (max-width: 760px) {
+  html body:not(.on-entry) #overview-bot-status {
+    left: 15px;
+    right: auto;
+    bottom: 12px;
+    padding: 9px;
+    font-size: 0;
+    gap: 0;
+  }
+}

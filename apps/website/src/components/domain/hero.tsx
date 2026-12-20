@@ -58,6 +58,7 @@ export function Hero({
       <span
         id="overview-bot-status"
         role="status"
+        title={status}
         data-connection={
           status === 'Bot connecté' ? 'online' : status === 'Bot déconnecté' ? 'offline' : 'unknown'
         }
