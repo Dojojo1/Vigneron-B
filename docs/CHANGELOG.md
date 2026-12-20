@@ -2,10 +2,12 @@
 
 ## 2026-12-20
 
-- Tableau de bord, visuel : « Mode léger » sur la ligne de « Dossiers suivis » (plus de cadre seul
-  sous le bandeau ni de grand vide) ; petits textes du lot agrandis (« Cycle de 4 h 45 », « 5
-  machines », « Voir les lots », boutons du bas, pied de page). Sur téléphone, l'état du bot
-  devient un point coloré (il chevauchait la date). Vu sur ordinateur et téléphone.
+- Tableau de bord, visuel : « Mode léger » devient une petite pastille dans le bandeau, à côté de
+  l'état du bot, sur toutes les pages. Les cartes du tableau de bord remontent juste sous le
+  bandeau. Petits textes du lot agrandis (« Cycle de 4 h 45 », « 5 machines », « Voir les lots »,
+  boutons du bas, pied de page). Sur téléphone, l'état du bot devient un point coloré et le mode
+  léger un simple interrupteur, à gauche (ils chevauchaient la date). Vu sur ordinateur et
+  téléphone.
 - Tableau de bord : **« Gain entreprise estimé » corrigé**. L'entreprise gagne 15 % du montant des
   lots lancés dans la semaine (150 000 $ pour un lot de 1 000 000 $). L'ancien site comptait
   150 000 $ par machine, cinq fois trop ; règle confirmée par le propriétaire, testée.

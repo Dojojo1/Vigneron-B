@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useSyncExternalStore } from 'react';
 
 import type { MachineView } from '@/server/domain/views';
 
@@ -11,29 +10,6 @@ import { money } from './format';
 import { useMachineActions } from './machine-actions';
 import { MachineCard } from './machine-card';
 
-const LIGHT_KEY = 'heritage-light-mode';
-
-function useLightMode() {
-  return useSyncExternalStore(
-    (notify) => {
-      document.addEventListener('heritage:light-mode', notify);
-      return () => document.removeEventListener('heritage:light-mode', notify);
-    },
-    () => document.documentElement.classList.contains(LIGHT_KEY),
-    () => false,
-  );
-}
-
-function setLightMode(enabled: boolean) {
-  document.documentElement.classList.toggle(LIGHT_KEY, enabled);
-  try {
-    localStorage.setItem(LIGHT_KEY, enabled ? '1' : '0');
-  } catch {
-    // Réglage limité à la session si le stockage est refusé.
-  }
-  document.dispatchEvent(new Event('heritage:light-mode'));
-}
-
 /** Tableau de bord (static/app.js, `overview`). */
 export function OverviewPage({
   metrics,
@@ -42,7 +18,6 @@ export function OverviewPage({
   metrics: { received: number; processed: number; companyGain: number };
   batch: MachineView | null;
 }) {
-  const light = useLightMode();
   const canOpen = useCanOpen();
   const machines = useMachineActions(batch);
   const { received, processed, companyGain } = metrics;
@@ -59,20 +34,8 @@ export function OverviewPage({
   ];
   return (
     <>
-      {/* Mode léger sur la ligne du titre : plus de cadre seul sous le bandeau ni de vide au-dessus. */}
-      <div className="overview-heading">
+      <div className="night-section-heading">
         <h2>Dossiers suivis</h2>
-        <label className="light-mode-control" htmlFor="light-mode-toggle">
-          <span>
-            Mode léger<small>Réduit les effets visuels sur cet appareil</small>
-          </span>
-          <input
-            id="light-mode-toggle"
-            type="checkbox"
-            checked={light}
-            onChange={(event) => setLightMode(event.target.checked)}
-          />
-        </label>
       </div>
       <div className="night-metrics-hitbox">
         <span className="corner-hit" aria-hidden="true" />

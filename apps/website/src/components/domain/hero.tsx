@@ -2,6 +2,8 @@ import { Fragment } from 'react';
 
 import type { Page } from '@/server/pages';
 
+import { LightModeToggle } from './light-mode';
+
 /** Bandeau du haut de chaque page (static/index.html, `.hero`), avec l'état du bot. */
 export function Hero({
   page,
@@ -55,16 +57,23 @@ export function Hero({
       <span className="hero-caption">
         03 — Après minuit <span>—</span>
       </span>
-      <span
-        id="overview-bot-status"
-        role="status"
-        title={status}
-        data-connection={
-          status === 'Bot connecté' ? 'online' : status === 'Bot déconnecté' ? 'offline' : 'unknown'
-        }
-      >
-        {status}
-      </span>
+      <div className="hero-pills">
+        <LightModeToggle />
+        <span
+          id="overview-bot-status"
+          role="status"
+          title={status}
+          data-connection={
+            status === 'Bot connecté'
+              ? 'online'
+              : status === 'Bot déconnecté'
+                ? 'offline'
+                : 'unknown'
+          }
+        >
+          {status}
+        </span>
+      </div>
     </section>
   );
 }

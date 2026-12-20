@@ -290,28 +290,6 @@ html body:not(.on-entry) #content .night-machines .night-heading-actions > a {
   letter-spacing: 1.5px;
 }
 
-/* Tableau de bord : titre « Dossiers suivis » et mode léger sur la même ligne. */
-html body:not(.on-entry) #content .overview-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  margin: 14px 0 34px;
-}
-html body:not(.on-entry) #content .overview-heading h2 {
-  margin: 0;
-  color: #f2dfb9;
-  font: 500 24px var(--serif);
-  letter-spacing: 0.01em;
-}
-html body:not(.on-entry) #content .overview-heading .light-mode-control {
-  font-size: 15px;
-}
-html body:not(.on-entry) #content .overview-heading .light-mode-control small {
-  font-size: 13px;
-}
-
 /* Carte du lot : petits textes lisibles. */
 html body:not(.on-entry) #content .cycle-dial .dial-core > span {
   font-size: 10px;
@@ -338,15 +316,87 @@ main > footer :is(span, p, a) {
   font-size: 13px;
 }
 
-/* Téléphone : l'état du bot chevauchait la date. Il devient un point coloré à gauche du bandeau
-   (texte gardé pour les lecteurs d'écran, et au survol). */
+/* Bandeau : « Mode léger » et état du bot côte à côte, en bas à droite. */
+html body:not(.on-entry) .hero-pills {
+  position: absolute;
+  right: 27px;
+  bottom: 16px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html body:not(.on-entry) .hero-pills > #overview-bot-status {
+  position: static;
+}
+.light-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #c3985861;
+  border-radius: 18px;
+  background: #101a1dc9;
+  color: #e4d0a9;
+  cursor: pointer;
+  font: 13px var(--serif);
+}
+.light-mode-pill:hover {
+  border-color: #e0bd7f;
+}
+.light-mode-pill:focus-visible {
+  outline: 2px solid #e5cda6;
+  outline-offset: 3px;
+}
+.light-mode-switch {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border-radius: 8px;
+  background: #3a3a33;
+  transition: background 0.2s;
+}
+.light-mode-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #cbbd9f;
+  transition: transform 0.2s;
+}
+.light-mode-pill[aria-pressed='true'] .light-mode-switch {
+  background: #b8975e;
+}
+.light-mode-pill[aria-pressed='true'] .light-mode-switch::after {
+  background: #fff4dc;
+  transform: translateX(14px);
+}
+
+/* Téléphone : les pastilles passent à gauche du bandeau, en petit (elles chevauchaient la date).
+   L'état du bot devient un point coloré, le mode léger son seul interrupteur. */
 @media (max-width: 760px) {
-  html body:not(.on-entry) #overview-bot-status {
+  html body:not(.on-entry) .hero-pills {
     left: 15px;
     right: auto;
     bottom: 12px;
+    gap: 8px;
+  }
+  html body:not(.on-entry) .hero-pills > #overview-bot-status {
     padding: 9px;
     font-size: 0;
     gap: 0;
+  }
+  .light-mode-pill {
+    padding: 8px 9px;
+  }
+  .light-mode-pill .light-mode-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
