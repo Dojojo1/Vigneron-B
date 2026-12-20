@@ -35,6 +35,8 @@ describe('DOT 2026 brackets', () => {
       profit: 250_000,
       capped: false,
       primes: { patron: 35_000, copatron: 32_500 },
+      rate: 24,
+      tax: 60_000,
     });
   });
 
@@ -56,6 +58,17 @@ describe('DOT 2026 brackets', () => {
       leaders: { patron: 1, copatron: 0 },
     });
     expect(loss.primes).toEqual({ patron: 0, copatron: 0 });
+    expect(loss).toMatchObject({ profit: -5_000, rate: 0, tax: 0 });
+    // Sous le seuil de 100 $ : aucun impôt.
+    expect(
+      weekProfit({
+        employeeRevenue: 99,
+        income: 0,
+        expenses: 0,
+        salaries: 0,
+        leaders: { patron: 0, copatron: 0 },
+      }),
+    ).toMatchObject({ profit: 99, rate: 0, tax: 0 });
   });
 
   it('pays the Patron and the Co-Patron the bracket salary, deducted before the bracket is set', () => {
@@ -75,6 +88,7 @@ describe('DOT 2026 brackets', () => {
       bracket: { rate: 20 },
       leaderSalaries: { patron: 60_000, copatron: 55_000 },
       primes: { patron: 30_000, copatron: 27_500 },
+      tax: 27_000,
     });
   });
 });

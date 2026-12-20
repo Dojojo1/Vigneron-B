@@ -1,0 +1,271 @@
+'use client';
+
+import { useState, useSyncExternalStore } from 'react';
+
+import type { AccountingView } from '@/server/staff/views';
+
+import { DEDUCTIBLE_CAP, TAX_BRACKETS } from '@/server/staff/tax';
+
+import { money, number } from './staff-common';
+
+/**
+ * Onglet « Barème DOT » de la Comptabilité : bénéfice, impôts et reste de la semaine (bandeau de
+ * chiffres et calcul détaillé), puis le barème avec la tranche atteinte.
+ */
+
+type Profit = AccountingView['profit'];
+
+const plural = (count: number, word: string) =>
+  `${number.format(count)} ${word}${count > 1 ? 's' : ''}`;
+
+const bracketLabel = (profit: Profit) =>
+  profit.bracket
+    ? `tranche ${money(profit.bracket.from)} → ${money(profit.bracket.to)}`
+    : `sous le seuil de ${money(TAX_BRACKETS[0]!.from)}`;
+
+/** Bandeau : les cinq chiffres de la semaine, impôts mis en avant. */
+function DotSummary({ profit }: { profit: Profit }) {
+  const capShare = Math.min(100, Math.round((profit.deductible / DEDUCTIBLE_CAP) * 100));
+  return (
+    <dl className="dot-summary">
+      <div>
+        <dt>CA brut</dt>
+        <dd>{money(profit.revenue)}</dd>
+        <dd className="dot-summary-note">{plural(profit.salaried, 'salarié')}</dd>
+      </div>
+      <div>
+        <dt>Dépenses déductibles</dt>
+        <dd>{money(profit.deductible)}</dd>
+        <dd className="dot-summary-note dot-cap">
+          <span className="dot-cap-bar" aria-hidden="true">
+            <span style={{ width: `${capShare}%` }} />
+          </span>
+          <span className="dot-cap-text">{capShare} % du plafond</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Bénéfice</dt>
+        <dd>{money(profit.profit)}</dd>
+        <dd className="dot-summary-note">
+          {profit.bracket ? bracketLabel(profit) : 'sous le seuil d’imposition'}
+        </dd>
+      </div>
+      <div className="dot-summary-tax">
+        <dt>Impôts à payer</dt>
+        <dd>{money(profit.tax)}</dd>
+        <dd className="dot-summary-note">taux {profit.rate} %</dd>
+      </div>
+      <div>
+        <dt>Reste après primes</dt>
+        <dd>{money(profit.afterBonuses)}</dd>
+        <dd className="dot-summary-note">primes {money(profit.bonuses)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** Relevé du compte saisi à la main, gardé dans ce navigateur pour la semaine. */
+const STATEMENT_EVENT = 'heritage:bank-statement';
+const statementKey = (week: string) => `heritage-bank-statement-${week}`;
+
+function useBankStatement(week: string) {
+  const value = useSyncExternalStore(
+    (notify) => {
+      window.addEventListener(STATEMENT_EVENT, notify);
+      window.addEventListener('storage', notify);
+      return () => {
+        window.removeEventListener(STATEMENT_EVENT, notify);
+        window.removeEventListener('storage', notify);
+      };
+    },
+    () => {
+      try {
+        return localStorage.getItem(statementKey(week)) ?? '';
+      } catch {
+        return '';
+      }
+    },
+    () => '',
+  );
+  const save = (text: string) => {
+    const digits = text.replace(/[^\d-]/g, '');
+    try {
+      if (digits) localStorage.setItem(statementKey(week), digits);
+      else localStorage.removeItem(statementKey(week));
+    } catch {
+      // Stockage refusé : la saisie n'est pas gardée.
+    }
+    window.dispatchEvent(new Event(STATEMENT_EVENT));
+  };
+  return [value, save] as const;
+}
+
+function CalcRow({
+  sign,
+  label,
+  note,
+  value,
+  strong,
+}: {
+  sign: string;
+  label: string;
+  note?: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className={strong ? 'dot-row strong' : 'dot-row'}>
+      <span className="dot-sign" aria-hidden="true">
+        {sign}
+      </span>
+      <span className="dot-label">
+        {label}
+        {note ? <small>{note}</small> : null}
+      </span>
+      <span className="dot-value">{value}</span>
+    </div>
+  );
+}
+
+/** Calcul détaillé, ligne à ligne, avec les plafonds de la tranche et le relevé du compte. */
+function DotDetail({ profit, week }: { profit: Profit; week: string }) {
+  const [open, setOpen] = useState(true);
+  const [statement, setStatement] = useBankStatement(week);
+  const balance = statement && statement !== '-' ? Number(statement) : null;
+  const ceilings: [string, number][] = [
+    ['Salaire employé', profit.bracket?.salaryEmployee ?? 0],
+    ['Salaire patron', profit.bracket?.salaryBoss ?? 0],
+    ['Prime employé', profit.bracket?.primeEmployee ?? 0],
+    ['Prime patron', profit.bracket?.primeBoss ?? 0],
+  ];
+  return (
+    <section className="dot-detail" aria-labelledby="dot-detail-title">
+      <div className="dot-detail-head">
+        <h3 id="dot-detail-title">Calcul détaillé</h3>
+        <button
+          className="dot-detail-toggle"
+          type="button"
+          aria-expanded={open}
+          aria-controls="dot-detail-body"
+          onClick={() => setOpen(!open)}
+        >
+          {open ? 'Masquer' : 'Afficher'}
+        </button>
+      </div>
+      {open ? (
+        <div id="dot-detail-body">
+          <CalcRow
+            sign=""
+            label="CA brut"
+            note={`employés ${money(profit.employeeRevenue)} + factures ${money(profit.income)}`}
+            value={money(profit.revenue)}
+          />
+          <CalcRow
+            sign="−"
+            label="Dépenses déductibles"
+            note={`salaires ${money(profit.salaries)} + dépenses ${money(profit.expenses)}${
+              profit.capped ? ` · plafonnées à ${money(DEDUCTIBLE_CAP)}` : ''
+            }`}
+            value={money(profit.deductible)}
+          />
+          <CalcRow sign="=" label="Bénéfice" value={money(profit.profit)} strong />
+          <CalcRow
+            sign="×"
+            label="Taux appliqué"
+            note={bracketLabel(profit)}
+            value={`${profit.rate} %`}
+          />
+          <div className="dot-tax">
+            <CalcRow sign="=" label="Impôts à payer" value={money(profit.tax)} strong />
+          </div>
+          <CalcRow sign="−" label="Primes" value={money(profit.bonuses)} />
+          <CalcRow sign="=" label="Reste après primes" value={money(profit.afterBonuses)} strong />
+
+          <p className="dot-detail-eyebrow">Plafonds de la tranche</p>
+          <dl className="dot-ceilings">
+            {ceilings.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{money(value)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="dot-detail-note">
+            Patron : salaire et prime « patron ». Co-Patron : salaire et prime « employé ».
+          </p>
+
+          <label className="dot-statement">
+            <span>Relevé du compte bancaire (après salaires)</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              placeholder="Ex. 6 124 382"
+              value={balance === null ? statement : number.format(balance)}
+              onChange={(event) => setStatement(event.target.value)}
+            />
+          </label>
+          {balance !== null ? (
+            <CalcRow
+              sign="="
+              label="Compte après impôts et primes"
+              note={`relevé − impôts ${money(profit.tax)} − primes ${money(profit.bonuses)}`}
+              value={money(balance - profit.tax - profit.bonuses)}
+              strong
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export function DotPanel({ profit, week }: { profit: Profit; week: string }) {
+  return (
+    <>
+      <p className="eyebrow">BARÈME DOT 2026 · LS NORD</p>
+      <h2>Bénéfice et impôts de la semaine</h2>
+      <DotSummary profit={profit} />
+      <div className="dot-layout">
+        <DotDetail profit={profit} week={week} />
+        <div className="dot-brackets-side">
+          <p className="form-note">
+            Le salaire du Patron et du Co-Patron est lui-même déduit : le site retient la tranche la
+            plus haute qui tient une fois ces salaires déduits. Calcul fait avec la fiche du jeu et
+            la Déclaration de la semaine. Ta tranche est surlignée.
+          </p>
+          <div className="table-wrap">
+            <table className="history-table dot-brackets">
+              <thead>
+                <tr>
+                  <th>Bénéfice de la semaine</th>
+                  <th className="num">Taux</th>
+                  <th className="num">Salaire max employé</th>
+                  <th className="num">Salaire max patron</th>
+                  <th className="num">Prime max employé</th>
+                  <th className="num">Prime max patron</th>
+                </tr>
+              </thead>
+              <tbody>
+                {TAX_BRACKETS.map((row) => (
+                  <tr
+                    key={row.from}
+                    className={profit.bracket?.from === row.from ? 'dot-current' : undefined}
+                  >
+                    <td>
+                      {money(row.from)} → {money(row.to)}
+                    </td>
+                    <td className="num">{row.rate} %</td>
+                    <td className="num">{money(row.salaryEmployee)}</td>
+                    <td className="num">{money(row.salaryBoss)}</td>
+                    <td className="num">{money(row.primeEmployee)}</td>
+                    <td className="num">{money(row.primeBoss)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

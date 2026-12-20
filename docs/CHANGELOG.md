@@ -2,6 +2,13 @@
 
 ## 2026-12-20
 
+- Comptabilité, onglet « Barème DOT » : bandeau des cinq chiffres de la semaine (CA brut, dépenses
+  déductibles et part du plafond de 2 000 000 $, bénéfice, **impôts à payer**, reste après primes)
+  et **calcul détaillé** ligne à ligne (repliable), avec les plafonds de la tranche. Impôts =
+  bénéfice × taux de sa tranche (rien sous 100 $) ; reste = bénéfice − impôts − primes (non
+  déductibles). Le relevé du compte bancaire (après salaires) se saisit à la main, gardé dans le
+  navigateur pour la semaine, et donne le compte après impôts et primes. Calcul du bénéfice
+  revérifié, impôts testés.
 - Gestion Machines : texte d'explication du haut retiré (demande du propriétaire).
 - Conseil des Accès : « Rôles du domaine » fermé par défaut, sur une ligne plus compacte.
 - Ordre du menu : le grand bloc du Conseil des Accès devient une petite pastille « Ordre du menu »

@@ -5,9 +5,8 @@ import { useState } from 'react';
 import type { StaffResult } from '@/app/app/staff-actions';
 import type { AccountingView } from '@/server/staff/views';
 
-import { TAX_BRACKETS } from '@/server/staff/tax';
-
 import { useShell } from '../shell-context';
+import { DotPanel } from './dot-panel';
 import { Field, FormDialog } from './form-dialog';
 import { frenchDay } from './format';
 import { clock, money, number, SourceLink, STATUS, useSubmit, WeekNav } from './staff-common';
@@ -307,89 +306,7 @@ export function AccountingPage({
 
       {tab === 'dot' ? (
         <section className="panel journal-panel" {...panel('dot')}>
-          <p className="eyebrow">BARÈME DOT 2026 · LS NORD</p>
-          <h2>Salaire et prime du Patron et du Co-Patron</h2>
-          <table className="dot-calc">
-            <tbody>
-              <tr>
-                <th>CA des employés (fiche du jeu)</th>
-                <td>{money(data.profit.employeeRevenue)}</td>
-              </tr>
-              <tr>
-                <th>+ Factures & encaissements (Déclaration)</th>
-                <td>{money(data.profit.income)}</td>
-              </tr>
-              <tr className="dot-sum">
-                <th>= CA brut</th>
-                <td>{money(data.profit.revenue)}</td>
-              </tr>
-              <tr>
-                <th>Dépenses déductibles (Déclaration, à la part de leur catégorie)</th>
-                <td>{money(data.profit.expenses)}</td>
-              </tr>
-              <tr>
-                <th>+ Salaires fixes, direction comprise (sans les primes)</th>
-                <td>{money(data.profit.salaries)}</td>
-              </tr>
-              <tr className="dot-sum">
-                <th>= Total déductible{data.profit.capped ? ' (plafonné à 2 000 000 $)' : ''}</th>
-                <td>{money(data.profit.deductible)}</td>
-              </tr>
-              <tr className="dot-result">
-                <th>Bénéfice de la semaine (CA brut − déductible)</th>
-                <td>{money(data.profit.profit)}</td>
-              </tr>
-              <tr className="dot-result">
-                <th>Patron : salaire + prime</th>
-                <td>
-                  {money(data.profit.leaderSalaries.patron)} + {money(data.profit.primes.patron)}
-                </td>
-              </tr>
-              <tr className="dot-result">
-                <th>Co-Patron : salaire + prime</th>
-                <td>
-                  {money(data.profit.leaderSalaries.copatron)} +{' '}
-                  {money(data.profit.primes.copatron)}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p className="form-note">
-            Le salaire du Patron et du Co-Patron est lui-même déduit : le site retient la tranche la
-            plus haute qui tient une fois ces salaires déduits. Calcul fait avec la fiche du jeu et
-            la Déclaration collées pour la semaine. Ta tranche est surlignée ci-dessous.
-          </p>
-          <div className="table-wrap">
-            <table className="history-table dot-brackets">
-              <thead>
-                <tr>
-                  <th>Bénéfice de la semaine</th>
-                  <th className="num">Taux</th>
-                  <th className="num">Salaire max employé</th>
-                  <th className="num">Salaire max patron</th>
-                  <th className="num">Prime max employé</th>
-                  <th className="num">Prime max patron</th>
-                </tr>
-              </thead>
-              <tbody>
-                {TAX_BRACKETS.map((row) => (
-                  <tr
-                    key={row.from}
-                    className={data.profit.bracket?.from === row.from ? 'dot-current' : undefined}
-                  >
-                    <td>
-                      {money(row.from)} → {money(row.to)}
-                    </td>
-                    <td className="num">{row.rate} %</td>
-                    <td className="num">{money(row.salaryEmployee)}</td>
-                    <td className="num">{money(row.salaryBoss)}</td>
-                    <td className="num">{money(row.primeEmployee)}</td>
-                    <td className="num">{money(row.primeBoss)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DotPanel profit={data.profit} week={data.week.key} />
         </section>
       ) : null}
 

@@ -25,8 +25,13 @@ du Patron et du Co-Patron à la main en fin de semaine.
   s'appliquent comme pour tous. Sous 100 $ de bénéfice : ni salaire ni prime du barème.
 - Leur salaire dépend de la tranche mais il est lui-même déduit du bénéfice : le site retient la
   **tranche la plus haute qui tient encore une fois leurs salaires déduits** (testé).
+- **Impôts** = bénéfice × taux de sa tranche, sans impôt sous 100 $ (testé). Les primes ne sont
+  pas déductibles : **reste après primes** = bénéfice − impôts − primes de la semaine. Le relevé du
+  compte bancaire saisi dans l'onglet donne le compte après impôts et primes (relevé gardé dans le
+  navigateur seulement).
 - Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans l'onglet « Barème DOT »
-  (calcul ligne à ligne, barème avec la tranche de la semaine surlignée) :
+  (bandeau des chiffres, calcul détaillé repliable, barème avec la tranche de la semaine
+  surlignée) :
   il suit la fiche et la Déclaration collées pour la semaine.
 - La lecture de la Déclaration enregistrée passe par `server/staff/declaration-store.ts`, partagé
   par la page Déclaration et la Comptabilité.

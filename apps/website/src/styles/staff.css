@@ -795,39 +795,246 @@ html body:not(.on-entry) #content .declaration-source-list dd.declaration-captur
   color: #f0d29f;
 }
 
-/* Onglet « Barème DOT » : le calcul ligne à ligne, puis le barème avec la tranche de la semaine. */
-html body:not(.on-entry) #content .dot-calc {
-  width: min(100%, 760px);
-  margin: 6px 0 14px;
-  border-collapse: collapse;
-  font-size: 17px;
+/* Onglet « Barème DOT » : bandeau des chiffres, calcul détaillé, puis barème avec la tranche. */
+html body:not(.on-entry) #content .dot-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 18px 0 22px;
+  border: 1px solid #c49d6240;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b141acc;
 }
-html body:not(.on-entry) #content .dot-calc :is(th, td) {
-  padding: 9px 12px;
-  border-bottom: 1px solid #c49d6226;
+html body:not(.on-entry) #content .dot-summary > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 18px 20px;
+  border-left: 1px solid #c49d6226;
 }
-html body:not(.on-entry) #content .dot-calc th {
-  color: #e6dccb;
-  font-weight: 400;
-  text-align: left;
+html body:not(.on-entry) #content .dot-summary > div:first-child {
+  border-left: 0;
 }
-html body:not(.on-entry) #content .dot-calc td {
+html body:not(.on-entry) #content .panel .dot-summary dt {
+  color: #d9cbb0;
+  font: 500 15px/1.3 var(--sans);
+}
+html body:not(.on-entry) #content .panel .dot-summary dd {
+  margin: 0;
   color: #f6ecda;
+  font: 600 26px/1.2 var(--serif);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+}
+html body:not(.on-entry) #content .panel .dot-summary dd.dot-summary-note {
+  color: #bfb194;
+  font: 400 14px/1.4 var(--sans);
+}
+html body:not(.on-entry) #content .dot-summary .dot-summary-tax {
+  background: linear-gradient(150deg, #d5ac6840, #8a6a3330);
+  box-shadow: inset 0 0 0 1px #e0bd7f80;
+}
+html body:not(.on-entry) #content .panel .dot-summary .dot-summary-tax :is(dt, dd) {
+  color: #f6d9a2;
+}
+html body:not(.on-entry) #content .dot-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+html body:not(.on-entry) #content .dot-cap-text {
   white-space: nowrap;
 }
-html body:not(.on-entry) #content .dot-calc tr.dot-sum :is(th, td) {
-  font-weight: 600;
-  border-bottom-color: #c49d6266;
+html body:not(.on-entry) #content .dot-cap-bar {
+  flex: 0 0 64px;
+  height: 5px;
+  border-radius: 3px;
+  background: #ffffff1f;
+  overflow: hidden;
 }
-html body:not(.on-entry) #content .dot-calc tr.dot-result :is(th, td) {
-  color: #f3cf8d;
+html body:not(.on-entry) #content .dot-cap-bar > span {
+  display: block;
+  height: 100%;
+  background: #d5ac68;
+}
+html body:not(.on-entry) #content .dot-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+html body:not(.on-entry) #content .dot-detail {
+  padding: 18px 20px;
+  border: 1px solid #c49d6240;
+  border-radius: 14px;
+  background: #0b141acc;
+}
+html body:not(.on-entry) #content .dot-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+html body:not(.on-entry) #content .dot-detail-head h3 {
+  margin: 0;
+  color: #f2dfb9;
+  font: 500 21px/1.2 var(--serif);
+}
+html body:not(.on-entry) #content .dot-detail-toggle {
+  padding: 6px 14px;
+  border: 1px solid #c49d6280;
+  border-radius: 999px;
+  background: #d5ac681f;
+  color: #ecd3a3;
+  cursor: pointer;
+  font: 500 14px var(--sans);
+}
+html body:not(.on-entry) #content .dot-detail-toggle:hover {
+  border-color: #e0bd7f;
+}
+html body:not(.on-entry) #content .dot-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid #c49d621f;
+  color: #e6dccb;
+  font: 400 16px/1.35 var(--sans);
+}
+html body:not(.on-entry) #content .dot-row.strong {
+  color: #f6ecda;
   font-weight: 600;
-  font-size: 18px;
+}
+html body:not(.on-entry) #content .dot-sign {
+  color: #bfa577;
+}
+html body:not(.on-entry) #content .dot-label small {
+  display: block;
+  margin-top: 2px;
+  color: #b3a68c;
+  font-size: 13px;
+  font-weight: 400;
+}
+html body:not(.on-entry) #content .dot-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html body:not(.on-entry) #content .dot-tax {
+  margin: 8px 0;
+  padding: 4px 12px;
+  border: 1px solid #e0bd7f80;
+  border-radius: 10px;
+  background: #d5ac6826;
+}
+html body:not(.on-entry) #content .dot-tax .dot-row {
+  border-bottom: 0;
+  color: #f6d9a2;
+  font-size: 17px;
+}
+html body:not(.on-entry) #content .dot-tax .dot-value {
+  font-size: 21px;
+}
+html body:not(.on-entry) #content .dot-detail-eyebrow {
+  margin: 20px 0 8px;
+  color: #c9ae7c;
+  font: 600 13px var(--sans);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+html body:not(.on-entry) #content .dot-ceilings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border: 1px solid #c49d6233;
+  border-radius: 10px;
+  overflow: hidden;
+}
+html body:not(.on-entry) #content .dot-ceilings > div {
+  padding: 10px 12px;
+  border-right: 1px solid #c49d6226;
+  border-bottom: 1px solid #c49d6226;
+}
+html body:not(.on-entry) #content .dot-ceilings > div:nth-child(2n) {
+  border-right: 0;
+}
+html body:not(.on-entry) #content .dot-ceilings > div:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+html body:not(.on-entry) #content .panel .dot-ceilings dt {
+  color: #c8bb9f;
+  font: 400 14px var(--sans);
+}
+html body:not(.on-entry) #content .panel .dot-ceilings dd {
+  margin: 2px 0 0;
+  color: #f6ecda;
+  font: 600 17px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+html body:not(.on-entry) #content .dot-detail-note {
+  margin: 8px 0 0;
+  color: #b3a68c;
+  font: 400 14px/1.4 var(--sans);
+}
+html body:not(.on-entry) #content .dot-statement {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #c49d6233;
+  color: #e6dccb;
+  font: 500 15px var(--sans);
+}
+html body:not(.on-entry) #content .dot-statement input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #c49d6299;
+  border-radius: 10px;
+  background: #070d11;
+  color: #f6ecda;
+  font: 500 17px var(--sans);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+html body:not(.on-entry) #content .dot-statement input:focus-visible {
+  outline: 2px solid #e5cda6;
+  outline-offset: 2px;
+}
+html body:not(.on-entry) #content .dot-brackets-side .form-note {
+  margin-top: 0;
+}
+@media (max-width: 1280px) {
+  html body:not(.on-entry) #content .dot-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  html body:not(.on-entry) #content .dot-summary > div {
+    border-bottom: 1px solid #c49d6226;
+  }
+  html body:not(.on-entry) #content .dot-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html body:not(.on-entry) #content .dot-detail {
+    max-width: 520px;
+  }
+}
+@media (max-width: 760px) {
+  html body:not(.on-entry) #content .dot-summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  html body:not(.on-entry) #content .dot-summary > div {
+    border-left: 0;
+  }
+  html body:not(.on-entry) #content .dot-summary > div:last-child {
+    grid-column: 1 / -1;
+  }
+  html body:not(.on-entry) #content .panel .dot-summary dd:not(.dot-summary-note) {
+    font-size: 22px;
+  }
 }
 html body:not(.on-entry) #content .dot-brackets .num {
   text-align: right;
+  white-space: nowrap;
 }
 html body:not(.on-entry) #content .dot-brackets tr.dot-current td {
   background: #d5ac6833;

@@ -9,6 +9,9 @@
  * - Dépenses déductibles : onglet « Dépenses déductibles » de la Déclaration (à la part indiquée par
  *   la catégorie : dons 30 %, paniers repas 50 %…) + salaire fixe de chaque employé (pas les
  *   primes), le tout plafonné à 2 000 000 $.
+ *
+ * Impôts = bénéfice × taux de sa tranche (aucun sous 100 $). Les primes ne sont pas déductibles :
+ * elles se retirent après les impôts.
  */
 
 export interface TaxBracket {
@@ -103,6 +106,8 @@ export function weekProfit(input: ProfitInput) {
     }
   }
   const settled = settle(chosen);
+  const profit = revenue - settled.deductible;
+  const rate = chosen?.rate ?? 0;
   return {
     employeeRevenue: input.employeeRevenue,
     income: input.income,
@@ -111,8 +116,10 @@ export function weekProfit(input: ProfitInput) {
     salaries: settled.salaries,
     deductible: settled.deductible,
     capped: settled.capped,
-    profit: revenue - settled.deductible,
+    profit,
     bracket: chosen,
+    rate,
+    tax: profit > 0 ? Math.round((profit * rate) / 100) : 0,
     /** Patron : salaire et prime « max patron » ; Co-Patron : « max employé ». */
     leaderSalaries: settled.leaderSalaries,
     primes: { patron: chosen?.primeBoss ?? 0, copatron: chosen?.primeEmployee ?? 0 },

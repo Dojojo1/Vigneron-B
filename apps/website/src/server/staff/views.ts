@@ -464,6 +464,7 @@ export async function accountingPage(
   }
   // Tous les employés de la semaine, y compris les départs (« Démission », 0 %).
   const bonuses = rows;
+  const bonusTotal = bonuses.reduce((total, row) => total + row.bonus.total, 0);
   return {
     week,
     totals: {
@@ -474,7 +475,7 @@ export async function accountingPage(
       invoices: sum('invoice'),
       transfers: sum('transfer'),
       salaries: sum('salary'),
-      bonuses: bonuses.reduce((total, row) => total + row.bonus.total, 0),
+      bonuses: bonusTotal,
       balance: typeof balance === 'number' ? balance : null,
     },
     transfers: transfers.map((log) => ({
@@ -509,7 +510,14 @@ export async function accountingPage(
       total: row.bonus.total,
       paid: paid.get(row.gameId) ?? 0,
     })),
-    profit,
+    profit: {
+      ...profit,
+      /** Employés payés d'un salaire cette semaine (direction comprise). */
+      salaried: sheetLines.filter((line) => line.salary > 0).length,
+      /** Primes de la semaine : non déductibles, retirées après les impôts. */
+      bonuses: bonusTotal,
+      afterBonuses: profit.profit - profit.tax - bonusTotal,
+    },
     sheet: {
       savedAt: stored.savedAt?.getTime() ?? null,
       lines: sheetLines,
