@@ -269,7 +269,6 @@ function RolesAndPermissions({ data, actions }: { data: CouncilData; actions: Co
           </div>
         </details>
       </section>
-      <NavigationOrderPanel />
       <section className="panel council-panel access-matrix-panel">
         <div className="access-matrix-heading">
           <h2>Les autorisations du domaine</h2>
@@ -420,32 +419,6 @@ function RolesAndPermissions({ data, actions }: { data: CouncilData; actions: Co
         </form>
       </section>
     </>
-  );
-}
-
-function NavigationOrderPanel() {
-  const { navigationEdit, setNavigationEdit } = useShell();
-  return (
-    <section className="panel council-panel navigation-order-panel">
-      <h2>Ordre du menu</h2>
-      <p className="form-note">
-        Active le déplacement, puis glisse les rubriques dans le menu de gauche ou utilise les
-        flèches. L’ordre enregistré est visible par tout le domaine. Seul le propriétaire peut le
-        modifier.
-      </p>
-      <button
-        id="navigation-edit-toggle"
-        className="button glass"
-        type="button"
-        aria-pressed={navigationEdit}
-        onClick={() => setNavigationEdit(!navigationEdit)}
-      >
-        {navigationEdit ? 'Terminer le déplacement' : 'Déplacer les rubriques'}
-      </button>
-      <span id="navigation-edit-status" role="status">
-        {navigationEdit ? 'Déplacement activé' : 'Ordre du menu verrouillé'}
-      </span>
-    </section>
   );
 }
 

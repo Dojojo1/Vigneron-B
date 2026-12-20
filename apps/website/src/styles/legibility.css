@@ -137,7 +137,6 @@ html
     .individual-handle,
     .individual-protected,
     .access-matrix-heading span,
-    .navigation-order-panel span,
     .access-controls span,
     .individual-list-heading span
   ),
@@ -316,7 +315,8 @@ main > footer :is(span, p, a) {
   font-size: 13px;
 }
 
-/* Bandeau : « Mode léger » et état du bot côte à côte, en bas à droite. */
+/* Bandeau : « Ordre du menu » (propriétaire), « Mode léger » et état du bot côte à côte, en bas à
+   droite. */
 html body:not(.on-entry) .hero-pills {
   position: absolute;
   right: 27px;
@@ -329,7 +329,7 @@ html body:not(.on-entry) .hero-pills {
 html body:not(.on-entry) .hero-pills > #overview-bot-status {
   position: static;
 }
-.light-mode-pill {
+.hero-toggle {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -341,14 +341,14 @@ html body:not(.on-entry) .hero-pills > #overview-bot-status {
   cursor: pointer;
   font: 13px var(--serif);
 }
-.light-mode-pill:hover {
+.hero-toggle:hover {
   border-color: #e0bd7f;
 }
-.light-mode-pill:focus-visible {
+.hero-toggle:focus-visible {
   outline: 2px solid #e5cda6;
   outline-offset: 3px;
 }
-.light-mode-switch {
+.hero-toggle-switch {
   position: relative;
   width: 30px;
   height: 16px;
@@ -356,7 +356,7 @@ html body:not(.on-entry) .hero-pills > #overview-bot-status {
   background: #3a3a33;
   transition: background 0.2s;
 }
-.light-mode-switch::after {
+.hero-toggle-switch::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -367,10 +367,10 @@ html body:not(.on-entry) .hero-pills > #overview-bot-status {
   background: #cbbd9f;
   transition: transform 0.2s;
 }
-.light-mode-pill[aria-pressed='true'] .light-mode-switch {
+.hero-toggle[aria-pressed='true'] .hero-toggle-switch {
   background: #b8975e;
 }
-.light-mode-pill[aria-pressed='true'] .light-mode-switch::after {
+.hero-toggle[aria-pressed='true'] .hero-toggle-switch::after {
   background: #fff4dc;
   transform: translateX(14px);
 }
@@ -389,14 +389,29 @@ html body:not(.on-entry) .hero-pills > #overview-bot-status {
     font-size: 0;
     gap: 0;
   }
-  .light-mode-pill {
+  .hero-toggle {
     padding: 8px 9px;
   }
-  .light-mode-pill .light-mode-label {
+  /* Déplacer les rubriques se fait mal dans le menu coulissant du téléphone. */
+  .navigation-edit-toggle {
+    display: none;
+  }
+  .hero-toggle .hero-toggle-label {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
+}
+
+/* Menu de gauche, déplacement des rubriques : consigne courte et lisible, gardée en haut du menu
+   quand il défile jusqu'à la page ouverte. */
+html body #navigation .navigation-edit-hint {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-top: 0;
+  font-size: 14px;
+  line-height: 1.4;
 }

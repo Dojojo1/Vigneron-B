@@ -1,5 +1,4 @@
 [hidden] { display: none !important; }
-.navigation-order-panel #navigation-edit-status { display: inline-block; margin-left: 14px; color: var(--muted); font: 11px/1.5 var(--sans); }
 #navigation .navigation-edit-hint { margin: 5px 12px 14px; padding: 9px 10px; border: 1px solid #b9995e77; color: #e3cb9e; background: #101a1d; font: 11px/1.45 var(--sans); }
 #navigation .navigation-edit-item { position: relative; cursor: grab; }
 #navigation .navigation-edit-item:active { cursor: grabbing; }

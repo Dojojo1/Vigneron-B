@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 
 import type { Page } from '@/server/pages';
 
-import { LightModeToggle } from './light-mode';
+import { LightModeToggle, NavigationEditToggle } from './hero-toggles';
 
 /** Bandeau du haut de chaque page (static/index.html, `.hero`), avec l'état du bot. */
 export function Hero({
@@ -58,6 +58,7 @@ export function Hero({
         03 — Après minuit <span>—</span>
       </span>
       <div className="hero-pills">
+        <NavigationEditToggle />
         <LightModeToggle />
         <span
           id="overview-bot-status"

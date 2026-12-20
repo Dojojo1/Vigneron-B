@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Ordre du menu : le grand bloc du Conseil des Accès devient une petite pastille « Ordre du menu »
+  dans le bandeau, à côté de « Mode léger », visible du propriétaire seul et sur toutes les pages
+  (cachée sur téléphone, où le menu se glisse mal). La consigne du menu de gauche est raccourcie,
+  lisible et reste en haut quand le menu défile. Testé : déplacement enregistré, gardé après
+  rechargement.
 - Tableau de bord, visuel : « Mode léger » devient une petite pastille dans le bandeau, à côté de
   l'état du bot, sur toutes les pages. Les cartes du tableau de bord remontent juste sous le
   bandeau. Petits textes du lot agrandis (« Cycle de 4 h 45 », « 5 machines », « Voir les lots »,

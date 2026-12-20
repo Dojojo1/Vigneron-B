@@ -211,7 +211,7 @@ export function DomainShell({
         >
           {navigationEdit && member.supreme ? (
             <p className="navigation-edit-hint">
-              Déplace les rubriques, puis termine dans le Conseil des Accès.
+              Glisse ou utilise les flèches : enregistré aussitôt.
             </p>
           ) : null}
           {shown.map((page, index) => {
