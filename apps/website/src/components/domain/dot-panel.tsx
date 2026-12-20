@@ -254,7 +254,12 @@ function AccountControl({
         value={money(account.expenses)}
       />
       <CalcRow sign="−" label="Primes" value={money(account.bonuses)} />
-      <CalcRow sign="−" label="Salaires" value={money(account.salaries)} />
+      <CalcRow
+        sign="−"
+        label="Salaires ¼ h"
+        note="colonne de la fiche de compta"
+        value={money(account.salaries)}
+      />
       <CalcRow
         sign="−"
         label="Retraits"

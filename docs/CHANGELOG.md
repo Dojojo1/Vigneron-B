@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- Contrôle du compte : les salaires retirés sont maintenant la colonne **« Salaires ¼ h »** de la
+  fiche du jeu (ce que l'entreprise a versé pour le service), au lieu des salaires fixes des grades.
+  Les dépenses sont retirées au montant payé ; les subventions n'entrent pas dans le calcul (la DOT
+  les connaît). Règles confirmées par le propriétaire.
 - Barème DOT : nouveau bloc **« Contrôle du compte »**, la vérification de la DOT. Solde attendu =
   solde réel de la semaine passée + CA total − dépenses déductibles (montant payé) − primes −
   salaires − retraits « #2 » ; tout est calculé sauf le **solde réel**, saisi chaque semaine par le

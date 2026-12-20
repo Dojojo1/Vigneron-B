@@ -10,8 +10,8 @@ import { readSetting, writeSetting } from '../settings-store';
  * semaine : le solde réel d'une semaine sert de départ au solde attendu de la suivante.
  *
  * Solde attendu = solde réel de la semaine passée + CA total − dépenses déductibles − primes −
- * salaires − retraits. L'écart avec le solde réel est normal (blanchiment) : il est montré, pas
- * corrigé.
+ * salaires ¼ h − retraits. Les subventions n'y entrent pas : la DOT les connaît déjà. L'écart
+ * avec le solde réel est normal (blanchiment) : il est montré, pas corrigé.
  */
 
 export const dotWeekKey = (week: string) => `dotWeek:${week}`;
@@ -55,6 +55,7 @@ export interface AccountCheckInput {
   /** Montant payé des dépenses déductibles (pas la part déductible). */
   expenses: number;
   bonuses: number;
+  /** Salaires au quart d'heure de la fiche du jeu (colonne « Salaires ¼ h »). */
   salaries: number;
   withdrawals: number;
   /** Solde réel saisi pour cette semaine. */
