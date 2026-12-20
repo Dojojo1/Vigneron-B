@@ -34,7 +34,7 @@ du Patron et du Co-Patron à la main en fin de semaine.
   solde réel n'est pas lu en direct : le propriétaire le saisit chaque semaine, gardé sur le site
   (réglage `dotWeek:<semaine>`, avec la note pour le DOT). L'écart avec l'attendu est normal
   (blanchiment) : il est montré, jamais corrigé (`server/staff/dot-week.ts`, testé).
-- Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans l'onglet « Barème DOT »
+- Le calcul est refait à chaque affichage de la Comptabilité, détaillé dans l'onglet « Fiche de compta » (le barème seul dans « Barème DOT »)
   (bandeau des chiffres, calcul détaillé repliable, barème avec la tranche de la semaine
   surlignée) :
   il suit la fiche et la Déclaration collées pour la semaine.

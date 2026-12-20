@@ -341,28 +341,45 @@ function DeclarationNote({ profit, week }: { profit: Profit; week: string }) {
   );
 }
 
-export function DotPanel({
+/**
+ * Fiche de compta : chiffres de la semaine, Déclaration prise en compte, puis la fiche du jeu
+ * (`children`) à côté du calcul détaillé et du contrôle du compte.
+ */
+export function SheetWithDot({
   profit,
   account,
   week,
   save,
+  children,
 }: {
   profit: Profit;
   account: Account;
   week: Week;
   save: SaveDotWeek;
+  children: React.ReactNode;
 }) {
   return (
     <>
-      <p className="eyebrow">BARÈME DOT 2026 · LS NORD</p>
-      <h2>Bénéfice et impôts de la semaine</h2>
       <DotSummary profit={profit} />
       <DeclarationNote profit={profit} week={week.key} />
-      <div className="dot-layout">
-        <div className="dot-side">
+      <div className="sheet-layout">
+        <div className="sheet-main">{children}</div>
+        <aside className="dot-side" aria-label="Bénéfice, impôts et compte">
           <DotDetail profit={profit} />
           <AccountControl account={account} week={week} save={save} />
-        </div>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+/** Onglet « Barème DOT » : le barème, tranche de la semaine surlignée. */
+export function DotPanel({ profit }: { profit: Profit }) {
+  return (
+    <>
+      <p className="eyebrow">BARÈME DOT 2026 · LS NORD</p>
+      <h2>Barème DOT</h2>
+      <div className="dot-brackets-only">
         <div className="dot-brackets-side">
           <p className="form-note">
             Le salaire du Patron et du Co-Patron est lui-même déduit : le site retient la tranche la

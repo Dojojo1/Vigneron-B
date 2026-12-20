@@ -880,12 +880,6 @@ html body:not(.on-entry) #content .dot-declaration.missing {
   background: #3a221466;
   color: #f3d3b0;
 }
-html body:not(.on-entry) #content .dot-layout {
-  display: grid;
-  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
 html body:not(.on-entry) #content .dot-detail {
   padding: 18px 20px;
   border: 1px solid #c49d6240;
@@ -1081,12 +1075,6 @@ html body:not(.on-entry) #content .dot-brackets-side .form-note {
   html body:not(.on-entry) #content .dot-summary > div {
     border-bottom: 1px solid #c49d6226;
   }
-  html body:not(.on-entry) #content .dot-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  html body:not(.on-entry) #content .dot-detail {
-    max-width: 520px;
-  }
 }
 @media (max-width: 760px) {
   html body:not(.on-entry) #content .dot-summary {
@@ -1194,4 +1182,66 @@ html body:not(.on-entry) #content .dot-brackets tr.dot-current td {
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/*
+ * Fiche de compta avec le calcul DOT : la fiche du jeu, resserrée, à gauche ; le calcul détaillé et le
+ * contrôle du compte dans une colonne à droite. Écran plus étroit : les deux blocs passent dessous,
+ * côte à côte.
+ */
+html body:not(.on-entry) #content .sheet-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+}
+html body:not(.on-entry) #content .sheet-layout .staff-sheet :is(th, td) {
+  padding: 8px 6px;
+}
+html body:not(.on-entry) #content .sheet-layout .staff-sheet td {
+  font-size: 14px;
+  line-height: 1.35;
+}
+html body:not(.on-entry) #content .sheet-layout .staff-sheet th {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+html body:not(.on-entry) #content .sheet-layout .staff-sheet td:first-child {
+  min-width: 120px;
+}
+html body:not(.on-entry) #content .sheet-layout .staff-sheet .staff-sheet-rank,
+html body:not(.on-entry) #content .sheet-layout .staff-sheet .staff-sheet-fix {
+  font-size: 13px;
+}
+html body:not(.on-entry) #content .sheet-layout .staff-sheet .badge {
+  padding: 3px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+html body:not(.on-entry) #content .sheet-layout .dot-detail {
+  padding: 14px 16px;
+}
+html body:not(.on-entry) #content .sheet-layout .dot-row {
+  padding: 7px 0;
+  font-size: 15px;
+}
+html body:not(.on-entry) #content .sheet-layout .dot-detail-head h3 {
+  font-size: 19px;
+}
+html body:not(.on-entry) #content .sheet-layout .dot-side {
+  gap: 16px;
+}
+@media (max-width: 1500px) {
+  html body:not(.on-entry) #content .sheet-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html body:not(.on-entry) #content .sheet-layout .dot-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 900px) {
+  html body:not(.on-entry) #content .sheet-layout .dot-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

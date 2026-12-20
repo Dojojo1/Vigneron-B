@@ -6,7 +6,7 @@ import type { StaffResult } from '@/app/app/staff-actions';
 import type { AccountingView } from '@/server/staff/views';
 
 import { useShell } from '../shell-context';
-import { DotPanel } from './dot-panel';
+import { DotPanel, SheetWithDot } from './dot-panel';
 import { Field, FormDialog } from './form-dialog';
 import { frenchDay } from './format';
 import { clock, money, number, SourceLink, STATUS, useSubmit, WeekNav } from './staff-common';
@@ -163,75 +163,84 @@ export function AccountingPage({
             Semaine {data.week.number}
             {data.sheet.savedAt ? '' : ' · fiche du jeu pas encore collée'}
           </p>
-          {data.sheet.lines.length ? (
-            <div className="table-wrap">
-              <table className="history-table staff-sheet">
-                <thead>
-                  <tr>
-                    <th>Nom · rang</th>
-                    <th className="num">Factures</th>
-                    <th className="num">Runs</th>
-                    <th className="num">Ventes</th>
-                    <th className="num">Total entreprise</th>
-                    <th className="num">Part employé</th>
-                    <th className="num">{'Salaires ¼\u00a0h'}</th>
-                    <th>Quota</th>
-                    <th className="num">Salaire</th>
-                    <th className="num">Prime</th>
-                    <th className="num">{'À\u00a0verser'}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.sheet.lines.map((line, index) => (
-                    <tr key={`${line.gameId ?? line.name}-${index}`}>
-                      <td>
-                        <span className="staff-sheet-name">{line.name}</span>
-                        <span className="staff-sheet-rank">{line.rank || '—'}</span>
-                        {line.added ? <span className="badge wait">absent de la fiche</span> : null}
-                      </td>
-                      <SheetAmount value={line.invoices} />
-                      <SheetAmount value={line.runs} />
-                      <SheetAmount value={line.sales} />
-                      <SheetAmount value={line.company} />
-                      <SheetAmount value={line.share} />
-                      <SheetAmount value={line.salaries} />
-                      <td>
-                        {line.status ? (
-                          <span className={STATUS[line.status].className}>
-                            {STATUS[line.status].label}
-                          </span>
-                        ) : (
-                          <span className="badge wait">inconnu du site</span>
-                        )}
-                      </td>
-                      <SheetAmount value={line.salary} empty="—" />
-                      <td className={line.prime || line.adjustment ? 'num' : 'num zero'}>
-                        {money(line.prime)}
-                        {line.adjustment ? (
-                          <small className="staff-sheet-fix">
-                            correction {line.adjustment > 0 ? '+' : ''}
-                            {money(line.adjustment)}
-                          </small>
-                        ) : null}
-                      </td>
-                      <td
-                        className={
-                          line.pay ? 'num staff-sheet-total' : 'num staff-sheet-total zero'
-                        }
-                      >
-                        <strong>{money(line.pay)}</strong>
-                        {paid.has(line.key) ? (
-                          <small className="staff-sheet-fix">versé</small>
-                        ) : null}
-                      </td>
+          <SheetWithDot
+            profit={data.profit}
+            account={data.account}
+            week={data.week}
+            save={saveDotWeek}
+          >
+            {data.sheet.lines.length ? (
+              <div className="table-wrap">
+                <table className="history-table staff-sheet">
+                  <thead>
+                    <tr>
+                      <th>Nom · rang</th>
+                      <th className="num">Factures</th>
+                      <th className="num">Runs</th>
+                      <th className="num">Ventes</th>
+                      <th className="num">Total entreprise</th>
+                      <th className="num">Part employé</th>
+                      <th className="num">{'Salaires ¼\u00a0h'}</th>
+                      <th>Quota</th>
+                      <th className="num">Salaire</th>
+                      <th className="num">Prime</th>
+                      <th className="num">{'À\u00a0verser'}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty">Aucun employé cette semaine.</p>
-          )}
+                  </thead>
+                  <tbody>
+                    {data.sheet.lines.map((line, index) => (
+                      <tr key={`${line.gameId ?? line.name}-${index}`}>
+                        <td>
+                          <span className="staff-sheet-name">{line.name}</span>
+                          <span className="staff-sheet-rank">{line.rank || '—'}</span>
+                          {line.added ? (
+                            <span className="badge wait">absent de la fiche</span>
+                          ) : null}
+                        </td>
+                        <SheetAmount value={line.invoices} />
+                        <SheetAmount value={line.runs} />
+                        <SheetAmount value={line.sales} />
+                        <SheetAmount value={line.company} />
+                        <SheetAmount value={line.share} />
+                        <SheetAmount value={line.salaries} />
+                        <td>
+                          {line.status ? (
+                            <span className={STATUS[line.status].className}>
+                              {STATUS[line.status].label}
+                            </span>
+                          ) : (
+                            <span className="badge wait">inconnu du site</span>
+                          )}
+                        </td>
+                        <SheetAmount value={line.salary} empty="—" />
+                        <td className={line.prime || line.adjustment ? 'num' : 'num zero'}>
+                          {money(line.prime)}
+                          {line.adjustment ? (
+                            <small className="staff-sheet-fix">
+                              correction {line.adjustment > 0 ? '+' : ''}
+                              {money(line.adjustment)}
+                            </small>
+                          ) : null}
+                        </td>
+                        <td
+                          className={
+                            line.pay ? 'num staff-sheet-total' : 'num staff-sheet-total zero'
+                          }
+                        >
+                          <strong>{money(line.pay)}</strong>
+                          {paid.has(line.key) ? (
+                            <small className="staff-sheet-fix">versé</small>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="empty">Aucun employé cette semaine.</p>
+            )}
+          </SheetWithDot>
         </section>
       ) : null}
 
@@ -308,12 +317,7 @@ export function AccountingPage({
 
       {tab === 'dot' ? (
         <section className="panel journal-panel" {...panel('dot')}>
-          <DotPanel
-            profit={data.profit}
-            account={data.account}
-            week={data.week}
-            save={saveDotWeek}
-          />
+          <DotPanel profit={data.profit} />
         </section>
       ) : null}
 

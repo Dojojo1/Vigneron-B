@@ -2,6 +2,11 @@
 
 ## 2026-12-20
 
+- Comptabilité : les trois blocs (chiffres de la semaine, calcul détaillé, contrôle du compte) et
+  l'encadré de la Déclaration passent dans **« Fiche de compta »**, à côté de la fiche du jeu
+  resserrée (texte 14 px, marges réduites) : tout tient sur la page, sans défiler sur le côté. Sur
+  un écran moyen, les deux blocs passent sous la fiche, côte à côte. L'onglet « Barème DOT » ne
+  garde que le barème.
 - Contrôle du compte : les salaires retirés sont maintenant la colonne **« Salaires ¼ h »** de la
   fiche du jeu (ce que l'entreprise a versé pour le service), au lieu des salaires fixes des grades.
   Les dépenses sont retirées au montant payé ; les subventions n'entrent pas dans le calcul (la DOT
