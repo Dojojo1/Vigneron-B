@@ -129,8 +129,10 @@ jeu (ADR 0008), Déclaration (ADR 0009, 0010, 0013), barème DOT (ADR 0011), mon
 
 ## Chantier en cours : Historique Factures (ADR 0015)
 
-Une étape à la fois, poussée et notée ici avant la suivante : on peut reprendre à n'importe quelle
-étape.
+**En pause (2026-12-21, à la demande du propriétaire).** L'étape 1, presque finie et non poussée,
+est gardée dans la remise git locale (`git stash list` : « Historique Factures — étape 1 en
+cours ») : tables, contrat, routes `/api/bot/invoices`, lecture du titre et leurs tests, qui
+passaient. Pour reprendre : `git stash pop`, puis contrôles complets et étape 2.
 
 - [ ] 1. Site : tables `SupplierInvoice` / `SupplierInvoiceImage`, contrat, route `/api/bot/invoices`
       (déjà connus + envoi), lecture du titre, tests.

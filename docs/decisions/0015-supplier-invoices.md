@@ -1,6 +1,6 @@
 # 0015 — Historique Factures depuis le salon Discord des factures
 
-Statut : acceptée (2026-12-20), en cours (voir les étapes).
+Statut : acceptée (2026-12-20), en pause depuis le 2026-12-21 (voir PLAN.md).
 
 ## Contexte
 
