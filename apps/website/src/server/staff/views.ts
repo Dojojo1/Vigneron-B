@@ -27,7 +27,7 @@ import {
 } from './promotion-store';
 import { bracketMargin, deductibleShare, weekProfit, type TaxBracket } from './tax';
 import { matchPayments } from './payments';
-import { fixedAmounts, readSalaryFixes } from './salary-fix';
+import { readPayFixes } from './pay-fix';
 import { findGrade, gradeRank, leaderOf, staffWeek, type EmployeeWeek, type WeekLog } from './week';
 import { readSetting, writeSetting } from '../settings-store';
 
@@ -135,7 +135,7 @@ function carryInto(
 }
 
 async function weekData(db: Database, week: WeekBounds, now: Date, memo: CarryMemo = new Map()) {
-  const [employees, logs, rules, adjustments, salaryFixes] = await Promise.all([
+  const [employees, logs, rules, adjustments, payFixes] = await Promise.all([
     db.employee.findMany(),
     db.gameLog.findMany({
       where: {
@@ -153,7 +153,7 @@ async function weekData(db: Database, week: WeekBounds, now: Date, memo: CarryMe
     }),
     readStaffRules(db),
     db.bonusAdjustment.findMany({ where: { weekStart: week.key } }),
-    readSalaryFixes(db, week.key),
+    readPayFixes(db, week.key),
   ]);
   // Colonne « Factures » de la fiche du jeu collée, rattachée aux employés par leur nom.
   const sheet = await readAccountingSheet(db, week.key);
@@ -199,8 +199,7 @@ async function weekData(db: Database, week: WeekBounds, now: Date, memo: CarryMe
   );
   // Paie plafonnée par la tranche, avec le report de la semaine passée.
   const carryIn = await carryInto(db, week, now, memo);
-  const fixes = fixedAmounts(salaryFixes);
-  const payAt = (row: TaxBracket | null) => payroll(preview, row, carryIn, leaderOf, fixes);
+  const payAt = (row: TaxBracket | null) => payroll(preview, row, carryIn, leaderOf, payFixes);
   const computed = weekProfit({
     employeeRevenue: sheet.rows.reduce((total, row) => total + row.company, 0),
     income: tabTotal('income'),

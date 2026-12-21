@@ -7,6 +7,12 @@
   `salary_fixed`). Il remplace le salaire calculé (grade, recrutements, direction) ; « fixé à la
   main » s'affiche sous le montant. Le plafond du barème et le report s'appliquent toujours, et le
   bénéfice, les impôts et le contrôle du compte suivent. Vide : retour au salaire calculé.
+- **Prime modifiable, 0 compris** : avant, taper 0 dans la fenêtre de prime effaçait la correction
+  au lieu de mettre la prime à zéro (et la prime d'office du Patron ne pouvait pas baisser). La
+  prime se fixe maintenant comme le salaire : le montant tapé est la prime de la semaine (journal :
+  `prime_fixed`), « fixée à la main » s'affiche dessous, vide la rend au calcul. Même fenêtre depuis
+  la Fiche de compta et l'onglet Primes (« Modifier »). Les anciennes corrections restent comptées.
+  Une correction plus grande que la prime ne donne plus une prime négative.
 - Historique Factures (ADR 0015) mis en pause à la demande du propriétaire ; l'étape 1 est gardée
   de côté (voir PLAN.md).
 

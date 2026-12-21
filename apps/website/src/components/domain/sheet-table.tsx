@@ -17,7 +17,6 @@ import { useUnsaved } from './unsaved';
  */
 
 type Line = AccountingView['sheet']['lines'][number];
-type Bonus = AccountingView['bonuses'][number];
 
 export interface SheetRowInput {
   name: string;
@@ -95,17 +94,14 @@ export function SheetTable({
   week,
   lines,
   paid,
-  bonuses,
-  onPrime,
-  onSalary,
+  onFix,
   save,
 }: {
   week: string;
   lines: readonly Line[];
   paid: ReadonlySet<string>;
-  bonuses: readonly Bonus[];
-  onPrime: (row: Bonus) => void;
-  onSalary: (line: Line) => void;
+  /** Ouvre la fenêtre pour fixer à la main le salaire ou la prime d'une ligne. */
+  onFix: (line: Line, part: 'salary' | 'prime') => void;
   save: SaveSheetRows;
 }) {
   const submit = useSubmit();
@@ -113,7 +109,6 @@ export function SheetTable({
   const [draft, setDraft] = useState<DraftRow[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const bonusById = new Map(bonuses.map((row) => [row.gameId, row]));
 
   const edit = (id: number, change: (row: DraftRow) => DraftRow) => {
     unsaved.touched();
@@ -307,7 +302,6 @@ export function SheetTable({
             </thead>
             <tbody>
               {lines.map((line, index) => {
-                const bonus = line.gameId ? bonusById.get(line.gameId) : undefined;
                 return (
                   <tr
                     key={`${line.gameId ?? line.name}-${index}`}
@@ -329,7 +323,7 @@ export function SheetTable({
                         className="staff-sheet-prime"
                         type="button"
                         title="Modifier le salaire"
-                        onClick={() => onSalary(line)}
+                        onClick={() => onFix(line, 'salary')}
                       >
                         {line.salary || line.carryIn.salary || line.carryOut.salary
                           ? money(line.salary)
@@ -341,19 +335,17 @@ export function SheetTable({
                       <CarryNotes carryIn={line.carryIn.salary} carryOut={line.carryOut.salary} />
                     </td>
                     <td className={line.total ? 'num' : 'num zero'}>
-                      {bonus ? (
-                        <button
-                          className="staff-sheet-prime"
-                          type="button"
-                          title="Corriger la prime"
-                          onClick={() => onPrime(bonus)}
-                        >
-                          {money(line.total)}
-                        </button>
-                      ) : (
-                        money(line.total)
-                      )}
-                      {line.adjustment ? (
+                      <button
+                        className="staff-sheet-prime"
+                        type="button"
+                        title="Modifier la prime"
+                        onClick={() => onFix(line, 'prime')}
+                      >
+                        {money(line.total)}
+                      </button>
+                      {line.primeFixed !== null ? (
+                        <small className="staff-sheet-fix">fixée à la main</small>
+                      ) : line.adjustment ? (
                         <small className="staff-sheet-fix">
                           correction {line.adjustment > 0 ? '+' : ''}
                           {money(line.adjustment)}

@@ -54,8 +54,10 @@ du Patron et du Co-Patron à la main en fin de semaine.
 - Un employé **parti avec un report** en attente le touche, dans la limite du barème, et sa ligne
   est en rouge dans la fiche pour que le propriétaire décide.
 - Le report est recalculé à chaque affichage depuis la S51 (`server/staff/payroll.ts`, testé).
-- Un **salaire fixé à la main** pour une semaine (Fiche de compta, réglage `salaryFix:<lundi>`)
-  remplace le salaire calculé de la ligne ; plafond et report s'appliquent toujours.
+- Un **salaire ou une prime fixés à la main** pour une semaine (Fiche de compta, réglages
+  `salaryFix:<lundi>` et `primeFix:<lundi>`) remplacent le montant calculé de la ligne, 0 compris
+  (la prime fixée remplace aussi la prime d'office de la direction et l'ancienne correction) ;
+  plafond et report s'appliquent toujours. Une part versée n'est jamais négative.
 - La paie d'une semaine est **versée la semaine suivante** (lundi ou mardi) : la page d'une
   semaine compte les salaires et primes versés du lundi qui suit au lundi d'après (`payBounds`).
 

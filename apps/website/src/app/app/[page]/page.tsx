@@ -36,10 +36,9 @@ import {
   promoteEmployee,
   saveAccountingSheet,
   editAccountingSheet,
-  saveSalaryFix,
+  savePayFix,
   setSheetPaid,
   saveDotWeek,
-  saveBonusAdjustment,
   saveEmployee,
   saveStaffRules,
 } from '../staff-actions';
@@ -229,10 +228,9 @@ async function content(
           declaration={
             declaration ? { data: declaration, saveStatement, editLine: editStatementLine } : null
           }
-          adjust={saveBonusAdjustment}
           saveSheet={saveAccountingSheet}
           editSheet={editAccountingSheet}
-          fixSalary={saveSalaryFix}
+          fixPay={savePayFix}
           setPaid={setSheetPaid}
           saveDotWeek={saveDotWeek}
         />

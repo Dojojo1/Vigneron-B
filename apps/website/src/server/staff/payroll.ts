@@ -12,8 +12,9 @@ import type { TaxBracket } from './tax';
  * employé parti garde son report : il lui est versé, dans la limite du barème, et sa ligne est
  * signalée pour que le propriétaire décide.
  *
- * Un salaire fixé à la main pour la semaine remplace le salaire calculé (grade, recrutements,
- * direction) ; le plafond et le report s'appliquent toujours.
+ * Un salaire ou une prime fixés à la main pour la semaine remplacent le montant calculé (grade,
+ * recrutements, direction, correction comprise), 0 compris ; le plafond et le report s'appliquent
+ * toujours.
  */
 
 export interface Carry {
@@ -44,10 +45,14 @@ export interface PaidLine extends SheetLine {
   /** Salaire calculé (avant plafond et report), et salaire fixé à la main s'il y en a un. */
   salaryComputed: number;
   salaryFixed: number | null;
+  /** Prime fixée à la main s'il y en a une (elle remplace prime et correction). */
+  primeFixed: number | null;
 }
 
+const NO_FIXES = { salary: new Map<string, number>(), prime: new Map<string, number>() };
+
 const split = (wanted: number, cap: number) => {
-  const paid = Math.min(wanted, cap);
+  const paid = Math.max(0, Math.min(wanted, cap));
   return { paid, over: Math.max(0, wanted - cap) };
 };
 
@@ -60,8 +65,8 @@ export function payroll(
   row: TaxBracket | null,
   carryIn: ReadonlyMap<string, Carry>,
   leaderOf: (rank: string | null) => Leader,
-  /** Salaires fixés à la main, par ligne (`line.key`). */
-  fixes: ReadonlyMap<string, number> = new Map(),
+  /** Salaires et primes fixés à la main, par ligne (`line.key`). */
+  fixes: Readonly<Record<'salary' | 'prime', ReadonlyMap<string, number>>> = NO_FIXES,
 ): PaidLine[] {
   return lines.map((line) => {
     const carry = carryIn.get(line.key) ?? NO_CARRY;
@@ -69,10 +74,11 @@ export function payroll(
     const leader = left ? null : leaderOf(line.rank || null);
     const caps = capsOf(row, leaderOf(line.rank || null));
     const computed = (leader ? caps.salary : 0) + line.salary;
-    const fixed = fixes.get(line.key) ?? null;
+    const fixed = fixes.salary.get(line.key) ?? null;
     const salary = split((fixed ?? computed) + carry.salary, caps.salary);
     const basePrime = leader ? caps.prime : line.prime;
-    const prime = split(basePrime + line.adjustment + carry.prime, caps.prime);
+    const primeFixed = fixes.prime.get(line.key) ?? null;
+    const prime = split((primeFixed ?? basePrime + line.adjustment) + carry.prime, caps.prime);
     return {
       ...line,
       prime: basePrime,
@@ -84,6 +90,7 @@ export function payroll(
       leftWithCarry: left && carry.salary + carry.prime > 0,
       salaryComputed: computed,
       salaryFixed: fixed,
+      primeFixed,
     };
   });
 }

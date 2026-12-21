@@ -17,8 +17,9 @@ import {
   type DeclarationTab,
 } from './declaration-page';
 import { DotPanel, DotSummary, SheetWithDot } from './dot-panel';
+import { PayFixDialog } from './pay-fix-dialog';
 import { type SaveSheetRows, SheetTable } from './sheet-table';
-import { Field, FormDialog } from './form-dialog';
+import { FormDialog } from './form-dialog';
 import { frenchDay } from './format';
 import { clock, money, number, STATUS, useSubmit, WeekNav } from './staff-common';
 import { type TabGroup, type TabItem, useTabs } from './tabs';
@@ -28,6 +29,7 @@ import { type TabGroup, type TabItem, useTabs } from './tabs';
  * puis les onglets en trois rangées : les comptes, la Déclaration (ADR 0009) et les logs du jeu.
  */
 
+type Line = AccountingView['sheet']['lines'][number];
 type AccountsTab = 'recap' | 'sheet' | 'payouts' | 'bonuses' | 'dot';
 type AccountingTab = AccountsTab | DeclarationTab | LogTab;
 
@@ -46,25 +48,19 @@ export interface DeclarationProps {
 export function AccountingPage({
   data,
   declaration,
-  adjust,
   saveSheet,
   editSheet,
-  fixSalary,
+  fixPay,
   setPaid,
   saveDotWeek,
 }: {
   data: AccountingView;
   /** Déclaration de la semaine, pour qui a le droit de l'ouvrir ; null sinon. */
   declaration: DeclarationProps | null;
-  adjust: (input: {
-    week: string;
-    gameId: string;
-    amount: string;
-    note: string;
-  }) => Promise<StaffResult>;
   saveSheet: (input: { week: string; text: string }) => Promise<StaffResult>;
   editSheet: SaveSheetRows;
-  fixSalary: (input: {
+  fixPay: (input: {
+    part: 'salary' | 'prime';
     week: string;
     key: string;
     amount: string;
@@ -118,9 +114,10 @@ export function AccountingPage({
   const leftToPay = toPay
     .filter((line) => !done.has(line.key))
     .reduce((sum, line) => sum + line.pay, 0);
-  const [editing, setEditing] = useState<AccountingView['bonuses'][number] | null>(null);
   const [pasting, setPasting] = useState(false);
-  const [fixing, setFixing] = useState<AccountingView['sheet']['lines'][number] | null>(null);
+  const [fixing, setFixing] = useState<{ line: Line; part: 'salary' | 'prime' } | null>(null);
+  const fix = (line: Line, part: 'salary' | 'prime') => setFixing({ line, part });
+  const lineByKey = new Map(data.sheet.lines.map((line) => [line.key, line]));
   const tabs: TabItem<AccountingTab>[] = [
     { id: 'sheet', label: 'Fiche de compta', count: data.sheet.lines.length },
     { id: 'recap', label: 'Récapitulatif' },
@@ -197,9 +194,7 @@ export function AccountingPage({
               week={data.week.key}
               lines={data.sheet.lines}
               paid={done}
-              bonuses={data.bonuses}
-              onPrime={setEditing}
-              onSalary={setFixing}
+              onFix={fix}
               save={editSheet}
             />
           </SheetWithDot>
@@ -335,34 +330,39 @@ export function AccountingPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {data.bonuses.map((row) => (
-                    <tr key={row.gameId}>
-                      <td>
-                        {row.name}{' '}
-                        <span className={STATUS[row.status].className}>
-                          {STATUS[row.status].label}
-                        </span>
-                      </td>
-                      <td className="num">{number.format(row.bottles)}</td>
-                      <td className="num">{row.recruits}</td>
-                      <td className="num">{money(row.invoiceTotal)}</td>
-                      <td className="num">{money(row.computed)}</td>
-                      <td className="num">{row.adjustment ? money(row.adjustment) : '—'}</td>
-                      <td className="num">
-                        <strong>{money(row.total)}</strong>
-                      </td>
-                      <td className="num">{row.paid ? money(row.paid) : '—'}</td>
-                      <td>
-                        <button
-                          className="button glass"
-                          type="button"
-                          onClick={() => setEditing(row)}
-                        >
-                          Corriger
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {data.bonuses.map((row) => {
+                    const line = lineByKey.get(row.gameId);
+                    return (
+                      <tr key={row.gameId}>
+                        <td>
+                          {row.name}{' '}
+                          <span className={STATUS[row.status].className}>
+                            {STATUS[row.status].label}
+                          </span>
+                        </td>
+                        <td className="num">{number.format(row.bottles)}</td>
+                        <td className="num">{row.recruits}</td>
+                        <td className="num">{money(row.invoiceTotal)}</td>
+                        <td className="num">{money(row.computed)}</td>
+                        <td className="num">{row.adjustment ? money(row.adjustment) : '—'}</td>
+                        <td className="num">
+                          <strong>{money(row.total)}</strong>
+                        </td>
+                        <td className="num">{row.paid ? money(row.paid) : '—'}</td>
+                        <td>
+                          {line ? (
+                            <button
+                              className="button glass"
+                              type="button"
+                              onClick={() => fix(line, 'prime')}
+                            >
+                              Modifier
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -402,73 +402,13 @@ export function AccountingPage({
       ) : null}
 
       {fixing ? (
-        <FormDialog
-          title={`Salaire de ${fixing.name}`}
-          eyebrow="LA FICHE DE COMPTA · SALAIRE"
-          note={null}
-          submitLabel="Enregistrer le salaire"
+        <PayFixDialog
+          week={data.week}
+          line={fixing.line}
+          part={fixing.part}
           onClose={() => setFixing(null)}
-          onSubmit={(values) =>
-            submit(
-              () =>
-                fixSalary({
-                  week: data.week.key,
-                  key: fixing.key,
-                  amount: values.amount ?? '',
-                  note: values.note ?? '',
-                }),
-              values.amount?.trim() ? 'Salaire enregistré.' : 'Salaire rendu au calcul.',
-            )
-          }
-        >
-          <p className="form-note">
-            Salaire calculé cette semaine : {money(fixing.salaryComputed)} (grade, recrutements,
-            direction). Le montant tapé le remplace pour la semaine {data.week.number} seulement. Le
-            plafond du barème s’applique toujours : un surplus est reporté à la semaine suivante.
-            Laisse vide pour revenir au salaire calculé.
-          </p>
-          <Field
-            label="Salaire de la semaine ($)"
-            name="amount"
-            inputMode="numeric"
-            defaultValue={fixing.salaryFixed ?? ''}
-          />
-          <Field label="Raison" name="note" maxLength={200} />
-        </FormDialog>
-      ) : null}
-
-      {editing ? (
-        <FormDialog
-          title={`Prime de ${editing.name}`}
-          eyebrow="LES PRIMES · CORRECTION"
-          note={null}
-          onClose={() => setEditing(null)}
-          onSubmit={(values) =>
-            submit(
-              () =>
-                adjust({
-                  week: data.week.key,
-                  gameId: editing.gameId,
-                  amount: values.amount ?? '0',
-                  note: values.note ?? '',
-                }),
-              'Prime corrigée.',
-            )
-          }
-        >
-          <p className="form-note">
-            Prime calculée : {money(editing.computed)}. La correction s’ajoute (ou se retire avec un
-            montant négatif). 0 efface la correction.
-          </p>
-          <Field
-            label="Correction ($)"
-            name="amount"
-            inputMode="numeric"
-            required
-            defaultValue={editing.adjustment}
-          />
-          <Field label="Raison" name="note" maxLength={200} />
-        </FormDialog>
+          save={fixPay}
+        />
       ) : null}
     </>
   );

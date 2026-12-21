@@ -25,7 +25,7 @@ import {
 } from '@/server/staff/views';
 import { writeSetting } from '@/server/settings-store';
 import { parseBalance, writeDotWeek } from '@/server/staff/dot-week';
-import { writeSalaryFix } from '@/server/staff/salary-fix';
+import { type PayPart, writePayFix } from '@/server/staff/pay-fix';
 
 /** Actions des pages Employés, Quotas & grades et Comptabilité (ADR 0008). */
 
@@ -154,66 +154,12 @@ export async function saveStaffRules(input: unknown): Promise<StaffResult> {
   return { ok: true };
 }
 
-/** Correction de la prime d'un employé pour une semaine (positive ou négative, 0 pour l'effacer). */
-export async function saveBonusAdjustment(input: {
-  week: string;
-  gameId: string;
-  amount: string;
-  note: string;
-}): Promise<StaffResult> {
-  const { member } = await requireMember('accounting');
-  const week = weekBounds(text(input?.week, 10));
-  if (week.key !== text(input?.week, 10)) return { ok: false, error: 'Semaine invalide.' };
-  const gameId = text(input?.gameId, 12);
-  const raw = text(input?.amount, 20).replace(/[\s.$]/g, '');
-  if (!/^-?\d{1,10}$/.test(raw)) return { ok: false, error: 'Montant invalide.' };
-  const amount = Number(raw);
-  const note = text(input?.note, 200);
-  const db = requireDatabase();
-  if (!(await db.employee.findUnique({ where: { gameId } }))) {
-    return { ok: false, error: 'Employé introuvable.' };
-  }
-  await db.$transaction(async (tx) => {
-    const key = { weekStart_gameId: { weekStart: week.key, gameId } };
-    const before = await tx.bonusAdjustment.findUnique({ where: key });
-    if (amount === 0) {
-      if (before) await tx.bonusAdjustment.delete({ where: key });
-    } else {
-      await tx.bonusAdjustment.upsert({
-        where: key,
-        create: {
-          weekStart: week.key,
-          gameId,
-          amount: BigInt(amount),
-          note: note || null,
-          updatedBy: member.id,
-        },
-        update: { amount: BigInt(amount), note: note || null, updatedBy: member.id },
-      });
-    }
-    await audit(tx, {
-      actorId: member.id,
-      kind: 'bonus_adjusted',
-      page: 'accounting',
-      result: 'success',
-      detail: {
-        week: week.key,
-        gameId,
-        before: before ? Number(before.amount) : 0,
-        after: amount,
-        note,
-      },
-    });
-  });
-  announce('domain');
-  return { ok: true };
-}
-
 /**
- * Salaire d'une ligne de la fiche fixé à la main pour la semaine ; un montant vide rend le salaire
- * calculé. Plafond et report du barème DOT s'appliquent toujours.
+ * Salaire ou prime d'une ligne de la fiche fixés à la main pour la semaine, 0 compris ; un montant
+ * vide rend le montant calculé. Plafond et report du barème DOT s'appliquent toujours.
  */
-export async function saveSalaryFix(input: {
+export async function savePayFix(input: {
+  part: PayPart;
   week: string;
   key: string;
   amount: string;
@@ -222,6 +168,8 @@ export async function saveSalaryFix(input: {
   const { member } = await requireMember('accounting');
   const week = weekBounds(text(input?.week, 10));
   if (week.key !== text(input?.week, 10)) return { ok: false, error: 'Semaine invalide.' };
+  const part = input?.part;
+  if (part !== 'salary' && part !== 'prime') return { ok: false, error: 'Montant inconnu.' };
   const key = text(input?.key, 120);
   if (!key) return { ok: false, error: 'Ligne inconnue.' };
   const raw = text(input?.amount, 20).replace(/[\s.$\u00a0\u202f]/g, '');
@@ -231,10 +179,10 @@ export async function saveSalaryFix(input: {
   if (fix && fix.amount > 1_000_000_000) return { ok: false, error: 'Montant trop grand.' };
   const db = requireDatabase();
   await db.$transaction(async (tx) => {
-    const before = await writeSalaryFix(tx, week.key, key, fix);
+    const before = await writePayFix(tx, part, week.key, key, fix);
     await audit(tx, {
       actorId: member.id,
-      kind: 'salary_fixed',
+      kind: part === 'salary' ? 'salary_fixed' : 'prime_fixed',
       page: 'accounting',
       result: 'success',
       detail: { week: week.key, line: key, before, after: fix?.amount ?? null, note },

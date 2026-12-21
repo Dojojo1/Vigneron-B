@@ -91,17 +91,50 @@ describe('payroll capped by the DOT brackets', () => {
       line('Patron', 'Patron'),
       line('Recrue', 'Recrue', { salary: 10_000 }),
     ];
-    const fixes = new Map([
-      ['Vendeur', 50_000],
-      ['Patron', 20_000],
-      ['Recrue', 100_000],
-    ]);
+    const fixes = {
+      salary: new Map([
+        ['Vendeur', 50_000],
+        ['Patron', 20_000],
+        ['Recrue', 100_000],
+      ]),
+      prime: new Map<string, number>(),
+    };
     const [seller, boss, recruit] = payroll(lines, row, new Map(), leaderOf, fixes);
     expect(seller).toMatchObject({ salary: 50_000, salaryComputed: 30_000, salaryFixed: 50_000 });
     // Le Patron touche le montant fixé à la place du maximum de sa tranche.
     expect(boss).toMatchObject({ salary: 20_000, salaryComputed: 90_000, salaryFixed: 20_000 });
     // Au-delà du plafond (85 000), le surplus est reporté comme d'habitude.
     expect(recruit).toMatchObject({ salary: 85_000, carryOut: { salary: 15_000, prime: 0 } });
+  });
+
+  it('sets a prime by hand, zero included, over the computed prime and correction', () => {
+    const lines = [
+      line('Vendeur', 'Vendeur', { prime: 40_000, adjustment: 5_000 }),
+      line('Patron', 'Patron'),
+      line('Recrue', 'Recrue', { prime: 10_000 }),
+    ];
+    const fixes = {
+      salary: new Map<string, number>(),
+      prime: new Map([
+        ['Vendeur', 0],
+        ['Patron', 0],
+        ['Recrue', 25_000],
+      ]),
+    };
+    const [seller, boss, recruit] = payroll(lines, row, new Map(), leaderOf, fixes);
+    expect(seller).toMatchObject({ total: 0, primeFixed: 0, carryOut: { salary: 0, prime: 0 } });
+    expect(boss).toMatchObject({ total: 0, primeFixed: 0 });
+    expect(recruit).toMatchObject({ total: 25_000, primeFixed: 25_000 });
+  });
+
+  it('never pays a negative prime when a correction goes below zero', () => {
+    const [low] = payroll(
+      [line('Low', 'Vendeur', { prime: 10_000, adjustment: -30_000 })],
+      row,
+      new Map(),
+      leaderOf,
+    );
+    expect(low).toMatchObject({ total: 0, carryOut: { salary: 0, prime: 0 } });
   });
 
   it('pays nothing under the brackets and carries everything', () => {
