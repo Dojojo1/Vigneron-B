@@ -78,7 +78,9 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   fiche dans le salon des fiches, puis supprime le ticket. Le ticket est gardé (message, déplacement)
   si le transcript échoue ou si rien ne montre qu'il est à l'employé (permission ou message de son
   compte). vinbot ne peut pas cliquer les boutons de Ticket Tool : Discord l'interdit aux bots. Un
-  nouvel essai du site ne refait que les étapes ratées (pas de seconde fiche).
+  nouvel essai du site ne refait que les étapes ratées (pas de seconde fiche). Pour un ancien
+  employé, la page Employés crée la même demande à la main (`queueTicketArchive`, ticket supprimé
+  d'office, une seule demande en attente par personne).
 - **Logs** : vinbot les envoie dès qu'un message arrive dans un salon suivi, avec un tour de sécurité
   toutes les 5 minutes.
 

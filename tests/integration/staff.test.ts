@@ -7,6 +7,7 @@ import type * as GameSync from '../../apps/website/src/server/staff/game-sync';
 import type * as Promotions from '../../apps/website/src/server/staff/promotion-store';
 import type * as StaffStore from '../../apps/website/src/server/staff/store';
 import type * as StaffViews from '../../apps/website/src/server/staff/views';
+import type * as TicketArchive from '../../apps/website/src/server/staff/ticket-archive';
 
 // Base jetable uniquement (jamais une vraie base) : sans TEST_DATABASE_URL, ces tests sont sautés.
 const url = process.env.TEST_DATABASE_URL;
@@ -53,12 +54,14 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
   let sync: typeof GameSync;
   let views: typeof StaffViews;
   let promotions: typeof Promotions;
+  let archive: typeof TicketArchive;
 
   beforeAll(async () => {
     store = await import('../../apps/website/src/server/staff/store');
     sync = await import('../../apps/website/src/server/staff/game-sync');
     views = await import('../../apps/website/src/server/staff/views');
     promotions = await import('../../apps/website/src/server/staff/promotion-store');
+    archive = await import('../../apps/website/src/server/staff/ticket-archive');
   });
   beforeEach(async () => {
     await prisma.gameLog.deleteMany();
@@ -832,6 +835,42 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       // Départ de l'entreprise avec un salon des transcripts : transcript puis ticket supprimé.
       deleteTicket: true,
       transcriptChannelId: '900000000000000403',
+    });
+  });
+
+  it('queues a transcript and ticket deletion by hand for a former employee only', async () => {
+    await prisma.employee.create({
+      data: { gameId: '900102', name: 'Milo Hart', discordId: '900000000000000102', active: true },
+    });
+    const ask = () => archive.queueTicketArchive(prisma, '900102', ACTOR);
+    expect(await ask()).toMatchObject({ ok: false, error: expect.stringMatching(/en poste/) });
+    await prisma.employee.update({
+      where: { gameId: '900102' },
+      data: { active: false, leftAt: new Date('2026-11-02T10:00:00+01:00') },
+    });
+    // Sans salon des transcripts : refusé, rien n'est demandé.
+    expect(await ask()).toMatchObject({ ok: false, error: expect.stringMatching(/transcripts/) });
+    await prisma.setting.create({
+      data: {
+        key: 'staffRules',
+        value: {
+          departures: {
+            recapChannelId: '900000000000000402',
+            transcriptChannelId: '900000000000000403',
+          },
+        },
+      },
+    });
+    expect(await ask()).toEqual({ ok: true });
+    expect(await ask()).toMatchObject({ ok: false, error: expect.stringMatching(/Déjà demandé/) });
+    const [row] = await prisma.botRequest.findMany({ where: { kind: 'staff-notice' } });
+    // Case non cochée : la demande faite à la main supprime quand même le ticket.
+    expect(row!.payload).toMatchObject({
+      employeeName: 'Milo Hart',
+      reason: 'company',
+      deleteTicket: true,
+      transcriptChannelId: '900000000000000403',
+      recapChannelId: '900000000000000402',
     });
   });
 

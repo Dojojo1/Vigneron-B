@@ -21,11 +21,14 @@ type StaffRow = StaffListView['employees'][number];
 export function StaffPage({
   data,
   save,
+  archive,
 }: {
   data: StaffListView;
   save: (input: EmployeeInput) => Promise<StaffResult>;
+  archive: (input: { gameId: string }) => Promise<StaffResult>;
 }) {
   const [editing, setEditing] = useState<StaffRow | 'new' | null>(null);
+  const [archiving, setArchiving] = useState<StaffRow | null>(null);
   const submit = useSubmit();
   const [showLeft, setShowLeft] = useState(false);
   const active = data.employees.filter((employee) => employee.active);
@@ -145,6 +148,15 @@ export function StaffPage({
                       >
                         Modifier
                       </button>
+                      {employee.active ? null : (
+                        <button
+                          className="button glass"
+                          type="button"
+                          onClick={() => setArchiving(employee)}
+                        >
+                          Transcript et suppression du ticket
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -158,6 +170,27 @@ export function StaffPage({
           </p>
         )}
       </section>
+      {archiving ? (
+        <FormDialog
+          title={`Ticket de ${archiving.name}`}
+          eyebrow="LE PERSONNEL · ANCIEN EMPLOYÉ"
+          note={null}
+          submitLabel="Transcript et suppression du ticket"
+          onClose={() => setArchiving(null)}
+          onSubmit={() =>
+            submit(
+              () => archive({ gameId: archiving.gameId }),
+              'Demandé à vinbot : transcript puis suppression du ticket.',
+            )
+          }
+        >
+          <p className="form-note">
+            vinbot poste la fiche de départ et toutes les photos du ticket dans le salon des fiches,
+            le transcript dans le salon des transcripts, puis supprime le ticket. Si le transcript
+            échoue, ou si rien ne montre que le ticket est à {archiving.name}, le ticket est gardé.
+          </p>
+        </FormDialog>
+      ) : null}
       {editing ? (
         <FormDialog
           title={editing === 'new' ? 'Ajouter un employé' : `Modifier ${editing.name}`}

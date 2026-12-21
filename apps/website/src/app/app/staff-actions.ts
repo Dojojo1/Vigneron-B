@@ -26,6 +26,7 @@ import {
 import { writeSetting } from '@/server/settings-store';
 import { parseBalance, writeDotWeek } from '@/server/staff/dot-week';
 import { type PayPart, writePayFix } from '@/server/staff/pay-fix';
+import { queueTicketArchive } from '@/server/staff/ticket-archive';
 
 /** Actions des pages Employés, Quotas & grades et Comptabilité (ADR 0008). */
 
@@ -101,6 +102,17 @@ export async function saveEmployee(input: EmployeeInput): Promise<StaffResult> {
   });
   announce('domain');
   return { ok: true };
+}
+
+/** Transcript puis suppression du ticket d'un ancien employé, faits par vinbot. */
+export async function archiveTicket(input: { gameId: string }): Promise<StaffResult> {
+  const { member } = await requireMember('staff');
+  const gameId = text(input?.gameId, 12);
+  if (!/^\d{1,12}$/.test(gameId)) return { ok: false, error: 'Employé introuvable.' };
+  const result = await queueTicketArchive(requireDatabase(), gameId, member.id);
+  // « grades » réveille vinbot, qui attend une demande ouverte vers le site.
+  if (result.ok) announce('domain', 'bot', 'grades');
+  return result;
 }
 
 /** Grades, quotas, primes et salon d'annonce : propriétaire seulement. */
