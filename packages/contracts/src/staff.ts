@@ -115,6 +115,12 @@ export const staffRulesSchema = z.object({
       /** Retirer au partant ses rôles du serveur, sauf ceux de `keepRoleIds` (Citoyen…). */
       stripRoles: z.boolean().default(false),
       keepRoleIds: z.array(snowflake).max(5).default([]),
+      /**
+       * Départ de l'entreprise : vinbot poste le transcript du ticket (messages et pièces jointes)
+       * dans `transcriptChannelId`, puis supprime le ticket. Transcript raté : ticket gardé.
+       */
+      deleteTicket: z.boolean().default(false),
+      transcriptChannelId: snowflake.nullable().default(null),
       /** Rôles mentionnés quand le compte Discord d'un employé n'est pas sur le serveur (Patron…). */
       alertRoleIds: z.array(snowflake).max(5).default([]),
     })
@@ -188,6 +194,9 @@ export const staffNoticeSchema = z.object({
   recapChannelId: snowflake.nullable().default(null),
   stripRoles: z.boolean().default(false),
   keepRoleIds: z.array(snowflake).max(5).default([]),
+  /** Transcript posté dans `transcriptChannelId`, puis ticket supprimé (départ de l'entreprise). */
+  deleteTicket: z.boolean().default(false),
+  transcriptChannelId: snowflake.nullable().default(null),
   /** Ce que le site sait de l'employé, repris dans la fiche récap. */
   gameId: z.string().max(20).nullable().default(null),
   grade: z.string().max(100).nullable().default(null),

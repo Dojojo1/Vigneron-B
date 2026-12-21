@@ -348,6 +348,8 @@ export function GradesPage({
         archiveCategoryId: text(values.get('archiveCategoryId')) || null,
         recapChannelId: text(values.get('recapChannelId')) || null,
         stripRoles: values.get('stripRoles') === 'on',
+        deleteTicket: values.get('deleteTicket') === 'on',
+        transcriptChannelId: text(values.get('transcriptChannelId')) || null,
         keepRoleIds: [
           ...new Set([0, 1].map((n) => text(values.get(`keepRole-${n}`))).filter(Boolean)),
         ],
@@ -635,6 +637,24 @@ export function GradesPage({
           <input type="checkbox" name="stripRoles" defaultChecked={rules.departures.stripRoles} />
           Retirer ses rôles Discord au partant, sauf les rôles gardés ci-dessous
         </label>
+        <label className="checkbox-field staff-strip">
+          <input
+            type="checkbox"
+            name="deleteTicket"
+            defaultChecked={rules.departures.deleteTicket}
+          />
+          Départ de l’entreprise : poster le transcript du ticket (messages et photos) dans le salon
+          des transcripts, puis supprimer le ticket. Si le transcript échoue, le ticket est gardé.
+        </label>
+        <div className="staff-grade-common">
+          <Field
+            label="ID du salon des transcripts"
+            name="transcriptChannelId"
+            inputMode="numeric"
+            maxLength={20}
+            defaultValue={rules.departures.transcriptChannelId ?? ''}
+          />
+        </div>
         <div className="staff-grade-common">
           {[0, 1].map((n) => (
             <label className="field" key={n}>

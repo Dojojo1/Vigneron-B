@@ -70,6 +70,15 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   secours, sinon erreur. Au démarrage de vinbot, le site lui donne les comptes des employés en poste
   et vinbot dit lesquels sont sur le serveur (lus un par un). vinbot range aussi par ordre
   alphabétique les tickets des catégories choisies.
+- **Transcript puis suppression du ticket** (case « Départ de l'entreprise : poster le transcript »,
+  réglage `departures.deleteTicket` + `transcriptChannelId`) : au départ de l'entreprise seulement,
+  vinbot lit tout le ticket, poste dans le salon des transcripts un en-tête façon Ticket Tool
+  (serveur, salon, messages, participants) et un fichier HTML autonome (aucun script extérieur,
+  photos incluses jusqu'à 7 Mo), renvoie toutes les pièces jointes (8 Mo au plus chacune) avec la
+  fiche dans le salon des fiches, puis supprime le ticket. Le ticket est gardé (message, déplacement)
+  si le transcript échoue ou si rien ne montre qu'il est à l'employé (permission ou message de son
+  compte). vinbot ne peut pas cliquer les boutons de Ticket Tool : Discord l'interdit aux bots. Un
+  nouvel essai du site ne refait que les étapes ratées (pas de seconde fiche).
 - **Logs** : vinbot les envoie dès qu'un message arrive dans un salon suivi, avec un tour de sécurité
   toutes les 5 minutes.
 

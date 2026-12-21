@@ -773,7 +773,14 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     await prisma.setting.create({
       data: {
         key: 'staffRules',
-        value: { grades: [], departures: { roleIds: ['900000000000000301'] } },
+        value: {
+          grades: [],
+          departures: {
+            roleIds: ['900000000000000301'],
+            deleteTicket: true,
+            transcriptChannelId: '900000000000000403',
+          },
+        },
       },
     });
     const now = new Date('2026-12-19T12:00:00+01:00');
@@ -822,6 +829,9 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       discordId: '900000000000000102',
       reason: 'company',
       roleIds: ['900000000000000301'],
+      // Départ de l'entreprise avec un salon des transcripts : transcript puis ticket supprimé.
+      deleteTicket: true,
+      transcriptChannelId: '900000000000000403',
     });
   });
 
@@ -874,6 +884,8 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
             archiveCategoryId: '900000000000000401',
             recapChannelId: '900000000000000402',
             stripRoles: true,
+            deleteTicket: true,
+            transcriptChannelId: '900000000000000403',
           },
         },
       },
@@ -907,6 +919,8 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       archiveCategoryId: null,
       recapChannelId: null,
       stripRoles: false,
+      deleteTicket: false,
+      transcriptChannelId: null,
     });
     // Relié à la main au bon compte : revérifié, présent, plus d'alerte.
     await prisma.employee.update({

@@ -13,6 +13,11 @@
   `prime_fixed`), « fixée à la main » s'affiche dessous, vide la rend au calcul. Même fenêtre depuis
   la Fiche de compta et l'onglet Primes (« Modifier »). Les anciennes corrections restent comptées.
   Une correction plus grande que la prime ne donne plus une prime négative.
+- **Départs : transcript puis ticket supprimé, tout seul** (Réglages des grades, case et ID du
+  salon des transcripts ; vinbot). Au départ de l'entreprise, la fiche et toutes les photos du
+  ticket vont dans le salon des fiches ; le transcript (en-tête façon Ticket Tool, fichier HTML
+  lisible sans Ticket Tool, photos incluses) dans le salon des transcripts ; puis le ticket est
+  supprimé. Transcript raté ou ticket douteux : ticket gardé et déplacé, comme avant.
 - Historique Factures (ADR 0015) mis en pause à la demande du propriétaire ; l'étape 1 est gardée
   de côté (voir PLAN.md).
 

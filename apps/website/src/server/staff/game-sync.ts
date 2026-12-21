@@ -48,6 +48,10 @@ export function noticeRequest(
       recapChannelId: leaving ? departures.recapChannelId : null,
       stripRoles: leaving && departures.stripRoles,
       keepRoleIds: leaving ? departures.keepRoleIds : [],
+      // Seulement un départ de l'entreprise : quitter le serveur Discord ne supprime rien.
+      deleteTicket:
+        reason === 'company' && departures.deleteTicket && !!departures.transcriptChannelId,
+      transcriptChannelId: reason === 'company' ? departures.transcriptChannelId : null,
       gameId: employee.gameId ?? null,
       grade: employee.gameGrade ?? null,
       hiredAt: employee.hiredAt?.toISOString() ?? null,
