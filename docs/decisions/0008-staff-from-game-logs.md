@@ -72,9 +72,9 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   alphabétique les tickets des catégories choisies.
 - **Transcript puis suppression du ticket** (case « Départ de l'entreprise : poster le transcript »,
   réglage `departures.deleteTicket` + `transcriptChannelId`) : au départ de l'entreprise seulement,
-  vinbot lit tout le ticket, poste dans le salon des transcripts un en-tête façon Ticket Tool
-  (serveur, salon, messages, participants) et un fichier HTML autonome (aucun script extérieur,
-  photos incluses jusqu'à 7 Mo), renvoie toutes les pièces jointes (8 Mo au plus chacune) avec la
+  vinbot lit tout le ticket, poste dans le salon des transcripts une ligne et un fichier HTML
+  autonome (aucun script extérieur ; serveur, salon, propriétaire, participants et pièces jointes en
+  tête ; photos incluses jusqu'à 7 Mo), renvoie toutes les pièces jointes (8 Mo au plus chacune) avec la
   fiche dans le salon des fiches, puis supprime le ticket. Le ticket est gardé (message, déplacement)
   si le transcript échoue ou si rien ne montre qu'il est à l'employé (permission ou message de son
   compte). vinbot ne peut pas cliquer les boutons de Ticket Tool : Discord l'interdit aux bots. Un

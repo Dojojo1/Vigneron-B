@@ -15,8 +15,8 @@
   Une correction plus grande que la prime ne donne plus une prime négative.
 - **Départs : transcript puis ticket supprimé, tout seul** (Réglages des grades, case et ID du
   salon des transcripts ; vinbot). Au départ de l'entreprise, la fiche et toutes les photos du
-  ticket vont dans le salon des fiches ; le transcript (en-tête façon Ticket Tool, fichier HTML
-  lisible sans Ticket Tool, photos incluses) dans le salon des transcripts ; puis le ticket est
+  ticket vont dans le salon des fiches ; le transcript (une ligne et un fichier HTML lisible sans
+  Ticket Tool, avec toutes les infos et les photos) dans le salon des transcripts ; puis le ticket est
   supprimé. Transcript raté ou ticket douteux : ticket gardé et déplacé, comme avant.
 - Page Employés : bouton **« Transcript et suppression du ticket »** pour chaque ancien employé
   (compte Discord relié et salon des transcripts réglé), pour les départs trop anciens pour le
