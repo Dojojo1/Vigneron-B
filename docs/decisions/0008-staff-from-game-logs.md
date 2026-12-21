@@ -83,7 +83,8 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   d'office, une seule demande en attente par personne). Pour une catégorie entière d'anciens
   tickets, la demande `ticket-sweep` (`queueTicketSweep`) fait la même chose ticket par ticket ; le
   propriétaire est le membre qui a une permission à son nom sur le salon, sinon le premier humain
-  qui y a écrit. Catégories des tickets des grades refusées.
+  qui y a écrit. Catégories des tickets des grades refusées ; salons de travail (fiches,
+  transcripts, secours, annonces de grade) toujours exclus (`keepChannelIds`).
 - **Logs** : vinbot les envoie dès qu'un message arrive dans un salon suivi, avec un tour de sécurité
   toutes les 5 minutes.
 

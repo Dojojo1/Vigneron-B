@@ -25,7 +25,8 @@
   la catégorie choisie, vinbot poste la fiche et les photos dans le salon des fiches, le transcript
   dans le salon des transcripts, puis supprime le ticket ; bilan dans son salon d'alertes (tickets
   gardés et pourquoi). Les catégories des tickets des grades sont refusées ; une seule catégorie à
-  la fois.
+  la fois. Les salons de travail rangés dans la catégorie (fiches de départ, transcripts, secours,
+  annonces de grade) ne sont jamais touchés.
 - Historique Factures (ADR 0015) mis en pause à la demande du propriétaire ; l'étape 1 est gardée
   de côté (voir PLAN.md).
 

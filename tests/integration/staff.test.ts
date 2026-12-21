@@ -935,6 +935,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
           categoryId: '900000000000000501',
           transcriptChannelId: '900000000000000403',
           recapChannelId: '900000000000000402',
+          keepChannelIds: ['900000000000000402', '900000000000000403'],
         },
       },
     ]);

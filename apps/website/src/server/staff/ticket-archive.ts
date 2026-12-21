@@ -97,6 +97,12 @@ export async function queueTicketSweep(
     categoryId,
     transcriptChannelId: rules.departures.transcriptChannelId,
     recapChannelId: rules.departures.recapChannelId,
+    keepChannelIds: [
+      rules.departures.recapChannelId,
+      rules.departures.transcriptChannelId,
+      rules.departures.fallbackChannelId,
+      rules.promotionChannelId,
+    ].filter((id): id is string => Boolean(id)),
   });
   await db.$transaction(async (tx) => {
     await tx.botRequest.create({ data: { kind: SWEEP_KIND, payload: sweep } });

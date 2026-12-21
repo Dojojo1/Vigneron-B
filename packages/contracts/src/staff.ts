@@ -214,6 +214,8 @@ export const ticketSweepSchema = z.object({
   categoryId: snowflake,
   transcriptChannelId: snowflake,
   recapChannelId: snowflake.nullable().default(null),
+  /** Salons jamais touchés même s'ils sont dans la catégorie (fiches, transcripts, secours…). */
+  keepChannelIds: z.array(snowflake).max(10).default([]),
 });
 export type TicketSweep = z.infer<typeof ticketSweepSchema>;
 
