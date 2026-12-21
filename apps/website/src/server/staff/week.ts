@@ -78,6 +78,36 @@ export interface WeekInput {
   adjustments: ReadonlyMap<string, number>;
 }
 
+/** Grade d'une recrue dans le jeu, jusqu'à son premier changement de grade. */
+export const NEW_HIRE_GRADE = 'Employé';
+
+/** Log d'embauche ou de changement de grade, tel que gardé en base. */
+export interface GradeLog {
+  kind: string;
+  eventAt: Date;
+  targetGameId: string | null;
+  details: unknown;
+}
+
+/**
+ * Grade de chaque employé d'après ses logs (embauche : Employé ; puis chaque « Modification du
+ * grade »), le plus récent l'emportant. Donné les logs d'avant la fin d'une semaine : le grade tenu
+ * cette semaine-là, qu'une montée faite après ne change plus.
+ */
+export function gradesFromLogs(logs: readonly GradeLog[]): Map<string, string> {
+  const grades = new Map<string, string>();
+  const ordered = [...logs].sort((a, b) => a.eventAt.getTime() - b.eventAt.getTime());
+  for (const log of ordered) {
+    if (!log.targetGameId) continue;
+    if (log.kind === 'hire') grades.set(log.targetGameId, NEW_HIRE_GRADE);
+    if (log.kind === 'grade') {
+      const grade = (log.details as Record<string, unknown> | null)?.grade;
+      if (typeof grade === 'string' && grade) grades.set(log.targetGameId, grade);
+    }
+  }
+  return grades;
+}
+
 /** Nom de grade comparable : lettres seules, sans accents ni casse (« 🍇 Saisonnier » = « saisonnier »). */
 const gradeKey = (name: string) => nameKey(name).replace(/[^\p{L}]/gu, '');
 

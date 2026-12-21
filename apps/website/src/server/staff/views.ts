@@ -28,7 +28,15 @@ import {
 import { bracketMargin, deductibleShare, weekProfit, type TaxBracket } from './tax';
 import { matchPayments } from './payments';
 import { readPayFixes } from './pay-fix';
-import { findGrade, gradeRank, leaderOf, staffWeek, type EmployeeWeek, type WeekLog } from './week';
+import {
+  findGrade,
+  gradeRank,
+  gradesFromLogs,
+  leaderOf,
+  staffWeek,
+  type EmployeeWeek,
+  type WeekLog,
+} from './week';
 import { readSetting, writeSetting } from '../settings-store';
 
 /** Pages Employés, Quotas & grades, Recrutements et Comptabilité (ADR 0008). */
@@ -135,8 +143,12 @@ function carryInto(
 }
 
 async function weekData(db: Database, week: WeekBounds, now: Date, memo: CarryMemo = new Map()) {
-  const [employees, logs, rules, adjustments, payFixes] = await Promise.all([
+  const [current, gradeLogs, logs, rules, adjustments, payFixes] = await Promise.all([
     db.employee.findMany(),
+    db.gameLog.findMany({
+      where: { eventAt: { lt: week.end }, kind: { in: ['hire', 'grade'] } },
+      select: { kind: true, eventAt: true, targetGameId: true, details: true },
+    }),
     db.gameLog.findMany({
       where: {
         eventAt: { gte: week.start, lt: week.end },
@@ -155,6 +167,13 @@ async function weekData(db: Database, week: WeekBounds, now: Date, memo: CarryMe
     db.bonusAdjustment.findMany({ where: { weekStart: week.key } }),
     readPayFixes(db, week.key),
   ]);
+  // Grade tenu à la fin de la semaine : une montée faite après ne change ni la prime, ni le quota,
+  // ni le salaire de cette semaine. Sans log d'avant, le grade actuel.
+  const weekGrades = gradesFromLogs(gradeLogs);
+  const employees = current.map((employee) => ({
+    ...employee,
+    gameGrade: weekGrades.get(employee.gameId) ?? employee.gameGrade,
+  }));
   // Colonne « Factures » de la fiche du jeu collée, rattachée aux employés par leur nom.
   const sheet = await readAccountingSheet(db, week.key);
   const invoicesByName = new Map(sheet.rows.map((row) => [nameKey(row.name), row.invoices]));

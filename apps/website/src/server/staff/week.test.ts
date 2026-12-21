@@ -1,7 +1,7 @@
 import { staffRulesSchema } from '@heritage/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { gradeRank, staffWeek, type WeekEmployee, type WeekLog } from './week';
+import { gradeRank, gradesFromLogs, staffWeek, type WeekEmployee, type WeekLog } from './week';
 
 const SEASONAL = '900000000000000201';
 const SELLER = '900000000000000202';
@@ -328,5 +328,30 @@ describe('gradeRank', () => {
     expect(sorted.slice(0, 3)).toEqual(['👑 Patron', 'Co-Patron', 'RH']);
     expect(sorted.indexOf('Chef de Culture')).toBeLessThan(sorted.indexOf('Saisonnier'));
     expect(sorted.slice(-2)).toEqual(['Inconnu', null]);
+  });
+});
+
+describe('gradesFromLogs', () => {
+  it('keeps the newest grade per employee, a hire putting them back to Employé', () => {
+    const grades = gradesFromLogs([
+      {
+        kind: 'grade',
+        eventAt: at('2026-12-16T10:00:00Z'),
+        targetGameId: '1',
+        details: { grade: 'Vendeur' },
+      },
+      { kind: 'hire', eventAt: at('2026-12-15T10:00:00Z'), targetGameId: '1', details: {} },
+      { kind: 'hire', eventAt: at('2026-12-17T10:00:00Z'), targetGameId: '2', details: {} },
+      {
+        kind: 'grade',
+        eventAt: at('2026-12-14T10:00:00Z'),
+        targetGameId: null,
+        details: { grade: 'X' },
+      },
+    ]);
+    expect([...grades]).toEqual([
+      ['1', 'Vendeur'],
+      ['2', 'Employé'],
+    ]);
   });
 });

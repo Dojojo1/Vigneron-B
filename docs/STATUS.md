@@ -32,7 +32,7 @@ Réglages des grades, catégories Saisonnier et Conseil des Accès : réglés pa
 ## Dernières vérifications (2026-12-20)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 195 tests réussis (règles de
+- `pnpm test` avec `TEST_DATABASE_URL` sur la base locale jetable : 197 tests réussis (règles de
   paie et de primes, montées de grade, déclaration, captures, droits, sauvegarde, semaines à
   Bruxelles…). Nouvelle migration appliquée sur une base jetable, sans écart avec le schéma.
 - vinbot : 56 tests réussis (`npm test`).

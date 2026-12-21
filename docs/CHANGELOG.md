@@ -1,5 +1,12 @@
 # Historique
 
+## 2026-12-22
+
+- **Prime d'une semaine passée : grade de cette semaine-là.** Avant, une montée de grade faite après
+  la semaine recalculait sa prime, son quota et son salaire avec le nouveau grade (un versement déjà
+  fait apparaissait alors incomplet). Le site prend maintenant le grade tenu à la fin de la semaine,
+  retrouvé dans les logs d'embauche et de « Modification du grade ».
+
 ## 2026-12-21
 
 - **Salaire modifiable** : dans la Fiche de compta, un clic sur le salaire d'un employé ouvre une

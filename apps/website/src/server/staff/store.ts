@@ -12,6 +12,7 @@ import {
 import { announce } from '../live';
 import { noticeRequest } from './game-sync';
 import { readStaffRules } from './views';
+import { NEW_HIRE_GRADE } from './week';
 import { writeSetting } from '../settings-store';
 
 /** Un départ plus ancien (historique rattrapé après coup) n'est pas signalé dans le ticket. */
@@ -26,8 +27,6 @@ interface Departure {
   at: Date;
 }
 const PARSER_KEY = 'gameLogParser';
-/** Grade d'une recrue dans le jeu, jusqu'à son premier changement de grade. */
-const NEW_HIRE_GRADE = 'Employé';
 
 type Transaction = Prisma.TransactionClient;
 

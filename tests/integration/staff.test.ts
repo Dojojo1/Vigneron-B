@@ -705,6 +705,30 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     expect(page.sheet.text.split('\n')[0]).toBe('Ancien Gars\t-\t0\t1000\t0\t50\t\t0\t0\t');
   });
 
+  it('counts a week with the grade held at its end, not a promotion made after it', async () => {
+    await store.storeGameLogs(prisma, [
+      entry(
+        'recruitment',
+        "Recrutement de Milo Hart dans l'entreprise Vigneron",
+        { ...boss, ...recruit },
+        '2026-12-15T09:00:00+01:00',
+      ),
+      // Montée faite la semaine suivante.
+      entry(
+        'recruitment',
+        'Modification du grade de Milo Hart: Saisonnier',
+        { ...boss, ...recruit },
+        '2026-12-22T10:00:00+01:00',
+      ),
+    ]);
+    const now = new Date('2026-12-23T12:00:00+01:00');
+    const gradeOfMilo = async (week: string) =>
+      (await views.quotasPage(prisma, week, now)).rows.find((row) => row.gameId === '900102')
+        ?.grade;
+    expect(await gradeOfMilo('2026-12-14')).toBe('Employé');
+    expect(await gradeOfMilo('2026-12-21')).toBe('Saisonnier');
+  });
+
   it('gives the Patron and the Co-Patron the DOT prime of the week profit', async () => {
     await prisma.employee.createMany({
       data: [
