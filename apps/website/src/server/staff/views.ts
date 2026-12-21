@@ -42,7 +42,7 @@ export function readStaffRules(db: Database | Transaction): Promise<StaffRules> 
 }
 
 /** Catégories du serveur de l'entreprise (envoyées par vinbot), dans l'ordre du serveur. */
-async function readGameCategories(db: Database) {
+export async function readGameCategories(db: Database) {
   const categories = await readSetting(db, CATEGORIES_KEY, gameCategorySchema.array(), () => []);
   return categories.sort((a, b) => a.position - b.position).map(({ id, name }) => ({ id, name }));
 }
@@ -279,7 +279,11 @@ export async function staffListPage(db: Database, now = new Date()) {
     _max: { eventAt: true },
   });
   const lastSeen = new Map(lastService.map((row) => [row.actorGameId, row._max.eventAt]));
+  const categories = await readGameCategories(db);
   return {
+    categories,
+    /** Salon des transcripts réglé : les tickets d'une catégorie peuvent être vidés. */
+    canSweep: Boolean(rules.departures.transcriptChannelId),
     employees: employees
       .map((employee) => {
         const week = thisWeek.get(employee.gameId);

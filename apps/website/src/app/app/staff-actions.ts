@@ -26,7 +26,7 @@ import {
 import { writeSetting } from '@/server/settings-store';
 import { parseBalance, writeDotWeek } from '@/server/staff/dot-week';
 import { type PayPart, writePayFix } from '@/server/staff/pay-fix';
-import { queueTicketArchive } from '@/server/staff/ticket-archive';
+import { queueTicketArchive, queueTicketSweep } from '@/server/staff/ticket-archive';
 
 /** Actions des pages Employés, Quotas & grades et Comptabilité (ADR 0008). */
 
@@ -113,6 +113,17 @@ export async function archiveTicket(input: { gameId: string }): Promise<StaffRes
   // « grades » réveille vinbot, qui attend une demande ouverte vers le site.
   if (result.ok) announce('domain', 'bot', 'grades');
   return result;
+}
+
+/** Tous les tickets d'une catégorie : transcript puis suppression, par vinbot. */
+export async function sweepTickets(input: { categoryId: string }): Promise<StaffResult> {
+  const { member } = await requireMember('staff');
+  const categoryId = text(input?.categoryId, 20);
+  if (!/^\d{17,20}$/.test(categoryId)) return { ok: false, error: 'Choisis une catégorie.' };
+  const result = await queueTicketSweep(requireDatabase(), categoryId, member.id);
+  if (!result.ok) return result;
+  announce('domain', 'bot', 'grades');
+  return { ok: true };
 }
 
 /** Grades, quotas, primes et salon d'annonce : propriétaire seulement. */

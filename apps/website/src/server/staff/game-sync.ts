@@ -3,6 +3,7 @@ import {
   announcementSchema,
   promotionRequestSchema,
   staffNoticeSchema,
+  ticketSweepSchema,
   type GameStaffRequest,
   type GameStaffResponse,
   type StaffRules,
@@ -15,8 +16,9 @@ import { CATEGORIES_KEY, readStaffRules } from './views';
 import { writeSetting } from '../settings-store';
 
 export const NOTICE_KIND = 'staff-notice';
-/** Demandes faites par vinbot : montées de grade, annonce groupée et signalements de départ. */
-export const VINBOT_KINDS = [PROMOTE_KIND, NOTICE_KIND, ANNOUNCE_KIND];
+export const SWEEP_KIND = 'ticket-sweep';
+/** Demandes faites par vinbot : montées, annonce groupée, départs et catégories de tickets à vider. */
+export const VINBOT_KINDS = [PROMOTE_KIND, NOTICE_KIND, ANNOUNCE_KIND, SWEEP_KIND];
 
 /** Demande de signalement d'un départ, avec les réglages en cours (rôles, salon de secours). */
 export function noticeRequest(
@@ -90,7 +92,7 @@ export async function gameStaffSync(
   try {
     await report(prisma, data, now());
     let work = await claim(prisma, now());
-    const idle = !work.promotions.length && !work.notices.length && !work.announcements.length;
+    const idle = Object.values(work).every((list) => !list.length);
     if (idle && data.wait && !signalled) {
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, waitMs);
@@ -250,6 +252,11 @@ async function claim(prisma: Database, at: Date) {
       if (row.kind !== ANNOUNCE_KIND) return [];
       const announcement = announcementSchema.safeParse(row.payload);
       return announcement.success ? [{ id: String(row.id), announcement: announcement.data }] : [];
+    }),
+    sweeps: pending.flatMap((row) => {
+      if (row.kind !== SWEEP_KIND) return [];
+      const sweep = ticketSweepSchema.safeParse(row.payload);
+      return sweep.success ? [{ id: String(row.id), sweep: sweep.data }] : [];
     }),
   };
 }

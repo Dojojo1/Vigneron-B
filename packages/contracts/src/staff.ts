@@ -206,6 +206,17 @@ export const staffNoticeSchema = z.object({
 });
 export type StaffNotice = z.infer<typeof staffNoticeSchema>;
 
+/**
+ * Demande du site à vinbot : pour chaque ticket d'une catégorie, fiche et photos dans le salon des
+ * fiches, transcript dans le salon des transcripts, puis ticket supprimé.
+ */
+export const ticketSweepSchema = z.object({
+  categoryId: snowflake,
+  transcriptChannelId: snowflake,
+  recapChannelId: snowflake.nullable().default(null),
+});
+export type TicketSweep = z.infer<typeof ticketSweepSchema>;
+
 const requestId = z.string().regex(/^\d{1,20}$/);
 
 /**
@@ -242,6 +253,8 @@ export const gameStaffResponseSchema = z.object({
   notices: z.array(z.object({ id: requestId, notice: staffNoticeSchema })).default([]),
   /** Annonces à poster, après les montées de grade du même passage. */
   announcements: z.array(z.object({ id: requestId, announcement: announcementSchema })).default([]),
+  /** Catégories de tickets à vider (transcript puis suppression de chaque ticket). */
+  sweeps: z.array(z.object({ id: requestId, sweep: ticketSweepSchema })).default([]),
   /** Comptes Discord des employés en poste : vinbot dit lesquels sont sur le serveur. */
   watch: z.array(snowflake).max(1000).optional(),
   /** Catégories de tickets à garder rangées par ordre alphabétique. */

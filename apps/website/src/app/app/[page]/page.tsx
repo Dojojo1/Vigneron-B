@@ -41,6 +41,7 @@ import {
   saveDotWeek,
   saveEmployee,
   archiveTicket,
+  sweepTickets,
   saveStaffRules,
 } from '../staff-actions';
 import { listSiteMembers } from '@/server/auth-store';
@@ -203,7 +204,12 @@ async function content(
     }
     case 'staff':
       return (
-        <StaffPage data={await staffListPage(db)} save={saveEmployee} archive={archiveTicket} />
+        <StaffPage
+          data={await staffListPage(db)}
+          save={saveEmployee}
+          archive={archiveTicket}
+          sweep={sweepTickets}
+        />
       );
     case 'quotas':
       return (

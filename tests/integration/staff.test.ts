@@ -68,7 +68,7 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
     await prisma.employee.deleteMany();
     await prisma.setting.deleteMany({ where: { key: 'gameLogParser' } });
     await prisma.botRequest.deleteMany({
-      where: { kind: { in: ['promote', 'staff-notice', 'announce'] } },
+      where: { kind: { in: ['promote', 'staff-notice', 'announce', 'ticket-sweep'] } },
     });
     await prisma.setting.deleteMany({ where: { key: 'promotionMessage' } });
     await prisma.setting.deleteMany({ where: { key: { in: ['staffRules', 'gameCategories'] } } });
@@ -872,6 +872,72 @@ describe.skipIf(!url)('Game logs against PostgreSQL', () => {
       transcriptChannelId: '900000000000000403',
       recapChannelId: '900000000000000402',
     });
+  });
+
+  it('queues a whole ticket category for vinbot, never a grade’s ticket category', async () => {
+    await prisma.setting.create({
+      data: {
+        key: 'gameCategories',
+        value: [
+          { id: '900000000000000501', name: 'Départs', position: 1 },
+          { id: '900000000000000502', name: 'Runners', position: 2 },
+        ],
+      },
+    });
+    const ask = (id: string) => archive.queueTicketSweep(prisma, id, ACTOR);
+    expect(await ask('900000000000000501')).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/transcripts/),
+    });
+    await prisma.setting.create({
+      data: {
+        key: 'staffRules',
+        value: {
+          grades: [
+            {
+              name: 'Runner',
+              minimum: 0,
+              promoteAt: null,
+              ticketCategoryIds: ['900000000000000502'],
+            },
+          ],
+          departures: {
+            recapChannelId: '900000000000000402',
+            transcriptChannelId: '900000000000000403',
+          },
+        },
+      },
+    });
+    expect(await ask('900000000000000999')).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/inconnue/),
+    });
+    expect(await ask('900000000000000502')).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/grade/),
+    });
+    expect(await ask('900000000000000501')).toEqual({ ok: true, name: 'Départs' });
+    expect(await ask('900000000000000501')).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/en cours/),
+    });
+    const response = await sync.gameStaffSync(prisma, {
+      left: [],
+      joined: [],
+      done: [],
+      failed: [],
+      wait: false,
+    });
+    expect(response.sweeps).toEqual([
+      {
+        id: expect.any(String),
+        sweep: {
+          categoryId: '900000000000000501',
+          transcriptChannelId: '900000000000000403',
+          recapChannelId: '900000000000000402',
+        },
+      },
+    ]);
   });
 
   it('flags an employee leaving the Discord server once, and tracks who is on it', async () => {

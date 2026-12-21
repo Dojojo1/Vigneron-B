@@ -80,7 +80,10 @@ employés n'ont pas accès au site : ils consultent le Google Sheets tenu par vi
   compte). vinbot ne peut pas cliquer les boutons de Ticket Tool : Discord l'interdit aux bots. Un
   nouvel essai du site ne refait que les étapes ratées (pas de seconde fiche). Pour un ancien
   employé, la page Employés crée la même demande à la main (`queueTicketArchive`, ticket supprimé
-  d'office, une seule demande en attente par personne).
+  d'office, une seule demande en attente par personne). Pour une catégorie entière d'anciens
+  tickets, la demande `ticket-sweep` (`queueTicketSweep`) fait la même chose ticket par ticket ; le
+  propriétaire est le membre qui a une permission à son nom sur le salon, sinon le premier humain
+  qui y a écrit. Catégories des tickets des grades refusées.
 - **Logs** : vinbot les envoie dès qu'un message arrive dans un salon suivi, avec un tour de sécurité
   toutes les 5 minutes.
 

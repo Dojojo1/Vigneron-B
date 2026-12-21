@@ -22,11 +22,14 @@ export function StaffPage({
   data,
   save,
   archive,
+  sweep,
 }: {
   data: StaffListView;
   save: (input: EmployeeInput) => Promise<StaffResult>;
   archive: (input: { gameId: string }) => Promise<StaffResult>;
+  sweep: (input: { categoryId: string }) => Promise<StaffResult>;
 }) {
+  const [sweeping, setSweeping] = useState(false);
   const [editing, setEditing] = useState<StaffRow | 'new' | null>(null);
   const [archiving, setArchiving] = useState<StaffRow | null>(null);
   const submit = useSubmit();
@@ -63,6 +66,9 @@ export function StaffPage({
         <div className="toolbar">
           <button className="button glass" type="button" onClick={() => setEditing('new')}>
             Ajouter un employé
+          </button>
+          <button className="button glass" type="button" onClick={() => setSweeping(true)}>
+            Vider une catégorie de tickets
           </button>
           {leftCount ? (
             <button
@@ -170,6 +176,49 @@ export function StaffPage({
           </p>
         )}
       </section>
+      {sweeping ? (
+        <FormDialog
+          title="Vider une catégorie de tickets"
+          eyebrow="LE PERSONNEL · ANCIENS TICKETS"
+          note={null}
+          submitLabel="Transcript et suppression de tous les tickets"
+          onClose={() => setSweeping(false)}
+          onSubmit={(values) =>
+            submit(
+              () => sweep({ categoryId: values.categoryId ?? '' }),
+              'Demandé à vinbot : il traite les tickets un par un.',
+            )
+          }
+        >
+          {data.canSweep ? (
+            <>
+              <p className="form-note">
+                Pour <strong>chaque ticket</strong> de la catégorie choisie, vinbot poste la fiche
+                et toutes les photos dans le salon des fiches de départ, le transcript dans le salon
+                des transcripts, puis <strong>supprime le ticket</strong>. Un ticket dont le
+                transcript échoue est gardé. Les catégories des tickets des grades sont refusées.
+              </p>
+              <label className="field">
+                Catégorie
+                <select name="categoryId" required defaultValue="">
+                  <option value="" disabled>
+                    Choisis la catégorie…
+                  </option>
+                  {data.categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          ) : (
+            <p className="form-note">
+              Indique d’abord l’ID du salon des transcripts dans Réglages des grades.
+            </p>
+          )}
+        </FormDialog>
+      ) : null}
       {archiving ? (
         <FormDialog
           title={`Ticket de ${archiving.name}`}

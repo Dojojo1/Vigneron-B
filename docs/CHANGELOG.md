@@ -21,6 +21,11 @@
 - Page Employés : bouton **« Transcript et suppression du ticket »** pour chaque ancien employé
   (compte Discord relié et salon des transcripts réglé), pour les départs trop anciens pour le
   signalement automatique. Même travail de vinbot, ticket supprimé même sans la case cochée.
+- Page Employés : **« Vider une catégorie de tickets »** (anciens départs). Pour chaque ticket de
+  la catégorie choisie, vinbot poste la fiche et les photos dans le salon des fiches, le transcript
+  dans le salon des transcripts, puis supprime le ticket ; bilan dans son salon d'alertes (tickets
+  gardés et pourquoi). Les catégories des tickets des grades sont refusées ; une seule catégorie à
+  la fois.
 - Historique Factures (ADR 0015) mis en pause à la demande du propriétaire ; l'étape 1 est gardée
   de côté (voir PLAN.md).
 

@@ -2,8 +2,10 @@ import 'server-only';
 import type { Database } from '@heritage/database';
 
 import { audit } from '../audit';
-import { noticeRequest, NOTICE_KIND } from './game-sync';
-import { readStaffRules } from './views';
+import { ticketSweepSchema } from '@heritage/contracts';
+
+import { noticeRequest, NOTICE_KIND, SWEEP_KIND } from './game-sync';
+import { readGameCategories, readStaffRules } from './views';
 
 /**
  * Transcript puis suppression du ticket d'un ancien employé, demandés à la main (page Employés) :
@@ -60,4 +62,51 @@ export async function queueTicketArchive(
     });
   });
   return { ok: true };
+}
+
+/**
+ * Tous les tickets d'une catégorie (anciens départs) : vinbot poste pour chacun la fiche et les
+ * photos, le transcript, puis le supprime. Les catégories des tickets des grades sont refusées.
+ */
+export async function queueTicketSweep(
+  db: Database,
+  categoryId: string,
+  actorId: string,
+): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
+  const [rules, categories] = await Promise.all([readStaffRules(db), readGameCategories(db)]);
+  const category = categories.find((item) => item.id === categoryId);
+  if (!category) return { ok: false, error: 'Catégorie inconnue du serveur de l’entreprise.' };
+  if (rules.grades.some((grade) => grade.ticketCategoryIds.includes(categoryId))) {
+    return {
+      ok: false,
+      error: 'Catégorie des tickets d’un grade (employés en poste) : refusée.',
+    };
+  }
+  if (!rules.departures.transcriptChannelId) {
+    return {
+      ok: false,
+      error: 'Indique d’abord le salon des transcripts dans Réglages des grades.',
+    };
+  }
+  const pending = await db.botRequest.count({
+    where: { kind: SWEEP_KIND, doneAt: null, error: null },
+  });
+  if (pending)
+    return { ok: false, error: 'Une catégorie est déjà en cours : attends qu’elle soit finie.' };
+  const sweep = ticketSweepSchema.parse({
+    categoryId,
+    transcriptChannelId: rules.departures.transcriptChannelId,
+    recapChannelId: rules.departures.recapChannelId,
+  });
+  await db.$transaction(async (tx) => {
+    await tx.botRequest.create({ data: { kind: SWEEP_KIND, payload: sweep } });
+    await audit(tx, {
+      actorId,
+      kind: 'ticket_sweep_requested',
+      page: 'staff',
+      result: 'success',
+      detail: { categoryId, name: category.name },
+    });
+  });
+  return { ok: true, name: category.name };
 }
