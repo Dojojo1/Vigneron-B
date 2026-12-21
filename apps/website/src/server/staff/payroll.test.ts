@@ -85,6 +85,25 @@ describe('payroll capped by the DOT brackets', () => {
     });
   });
 
+  it('replaces the computed salary with a hand-set one, still capped and carried', () => {
+    const lines = [
+      line('Vendeur', 'Vendeur', { salary: 30_000 }),
+      line('Patron', 'Patron'),
+      line('Recrue', 'Recrue', { salary: 10_000 }),
+    ];
+    const fixes = new Map([
+      ['Vendeur', 50_000],
+      ['Patron', 20_000],
+      ['Recrue', 100_000],
+    ]);
+    const [seller, boss, recruit] = payroll(lines, row, new Map(), leaderOf, fixes);
+    expect(seller).toMatchObject({ salary: 50_000, salaryComputed: 30_000, salaryFixed: 50_000 });
+    // Le Patron touche le montant fixé à la place du maximum de sa tranche.
+    expect(boss).toMatchObject({ salary: 20_000, salaryComputed: 90_000, salaryFixed: 20_000 });
+    // Au-delà du plafond (85 000), le surplus est reporté comme d'habitude.
+    expect(recruit).toMatchObject({ salary: 85_000, carryOut: { salary: 15_000, prime: 0 } });
+  });
+
   it('pays nothing under the brackets and carries everything', () => {
     const [low] = payroll(
       [line('Low', 'Vendeur', { salary: 20_000, prime: 10_000 })],

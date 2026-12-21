@@ -36,6 +36,7 @@ import {
   promoteEmployee,
   saveAccountingSheet,
   editAccountingSheet,
+  saveSalaryFix,
   setSheetPaid,
   saveDotWeek,
   saveBonusAdjustment,
@@ -231,6 +232,7 @@ async function content(
           adjust={saveBonusAdjustment}
           saveSheet={saveAccountingSheet}
           editSheet={editAccountingSheet}
+          fixSalary={saveSalaryFix}
           setPaid={setSheetPaid}
           saveDotWeek={saveDotWeek}
         />

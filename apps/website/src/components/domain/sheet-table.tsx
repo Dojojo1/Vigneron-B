@@ -12,7 +12,8 @@ import { useUnsaved } from './unsaved';
  * Fiche de compta (ADR 0008) : la fiche du jeu complétée par le site. Lecture : salaire, prime et
  * « À verser » calculés (barème, report). Modification : les colonnes de la fiche du jeu se
  * corrigent dans le tableau, lignes ajoutées ou retirées ; salaire, prime et à verser se
- * recalculent à l'enregistrement. La prime se corrige d'un clic, comme dans l'onglet Primes.
+ * recalculent à l'enregistrement. La prime se corrige d'un clic, comme dans l'onglet Primes ; le
+ * salaire se fixe d'un clic pour la semaine.
  */
 
 type Line = AccountingView['sheet']['lines'][number];
@@ -96,6 +97,7 @@ export function SheetTable({
   paid,
   bonuses,
   onPrime,
+  onSalary,
   save,
 }: {
   week: string;
@@ -103,6 +105,7 @@ export function SheetTable({
   paid: ReadonlySet<string>;
   bonuses: readonly Bonus[];
   onPrime: (row: Bonus) => void;
+  onSalary: (line: Line) => void;
   save: SaveSheetRows;
 }) {
   const submit = useSubmit();
@@ -322,9 +325,19 @@ export function SheetTable({
                       <SheetAmount key={key} value={line[key]} />
                     ))}
                     <td className={line.salary ? 'num' : 'num zero'}>
-                      {line.salary || line.carryIn.salary || line.carryOut.salary
-                        ? money(line.salary)
-                        : '—'}
+                      <button
+                        className="staff-sheet-prime"
+                        type="button"
+                        title="Modifier le salaire"
+                        onClick={() => onSalary(line)}
+                      >
+                        {line.salary || line.carryIn.salary || line.carryOut.salary
+                          ? money(line.salary)
+                          : '—'}
+                      </button>
+                      {line.salaryFixed !== null ? (
+                        <small className="staff-sheet-fix">fixé à la main</small>
+                      ) : null}
                       <CarryNotes carryIn={line.carryIn.salary} carryOut={line.carryOut.salary} />
                     </td>
                     <td className={line.total ? 'num' : 'num zero'}>

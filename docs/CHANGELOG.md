@@ -1,5 +1,15 @@
 # Historique
 
+## 2026-12-21
+
+- **Salaire modifiable** : dans la Fiche de compta, un clic sur le salaire d'un employé ouvre une
+  fenêtre pour le fixer à la main pour la semaine (raison facultative, journal :
+  `salary_fixed`). Il remplace le salaire calculé (grade, recrutements, direction) ; « fixé à la
+  main » s'affiche sous le montant. Le plafond du barème et le report s'appliquent toujours, et le
+  bénéfice, les impôts et le contrôle du compte suivent. Vide : retour au salaire calculé.
+- Historique Factures (ADR 0015) mis en pause à la demande du propriétaire ; l'étape 1 est gardée
+  de côté (voir PLAN.md).
+
 ## 2026-12-20
 
 - Comptabilité : la page s'ouvre sur **Fiche de compta** ; le Récapitulatif reste un onglet à part.

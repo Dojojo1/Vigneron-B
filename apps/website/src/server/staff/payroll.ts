@@ -11,6 +11,9 @@ import type { TaxBracket } from './tax';
  * Le Patron et le Co-Patron reçoivent d'office le salaire et la prime maximum de leur tranche. Un
  * employé parti garde son report : il lui est versé, dans la limite du barème, et sa ligne est
  * signalée pour que le propriétaire décide.
+ *
+ * Un salaire fixé à la main pour la semaine remplace le salaire calculé (grade, recrutements,
+ * direction) ; le plafond et le report s'appliquent toujours.
  */
 
 export interface Carry {
@@ -38,6 +41,9 @@ export interface PaidLine extends SheetLine {
   carryOut: Carry;
   /** Parti avec un report en attente : versé, mais à vérifier. */
   leftWithCarry: boolean;
+  /** Salaire calculé (avant plafond et report), et salaire fixé à la main s'il y en a un. */
+  salaryComputed: number;
+  salaryFixed: number | null;
 }
 
 const split = (wanted: number, cap: number) => {
@@ -54,13 +60,17 @@ export function payroll(
   row: TaxBracket | null,
   carryIn: ReadonlyMap<string, Carry>,
   leaderOf: (rank: string | null) => Leader,
+  /** Salaires fixés à la main, par ligne (`line.key`). */
+  fixes: ReadonlyMap<string, number> = new Map(),
 ): PaidLine[] {
   return lines.map((line) => {
     const carry = carryIn.get(line.key) ?? NO_CARRY;
     const left = line.status === 'left';
     const leader = left ? null : leaderOf(line.rank || null);
     const caps = capsOf(row, leaderOf(line.rank || null));
-    const salary = split((leader ? caps.salary : 0) + line.salary + carry.salary, caps.salary);
+    const computed = (leader ? caps.salary : 0) + line.salary;
+    const fixed = fixes.get(line.key) ?? null;
+    const salary = split((fixed ?? computed) + carry.salary, caps.salary);
     const basePrime = leader ? caps.prime : line.prime;
     const prime = split(basePrime + line.adjustment + carry.prime, caps.prime);
     return {
@@ -72,6 +82,8 @@ export function payroll(
       carryIn: carry,
       carryOut: { salary: salary.over, prime: prime.over },
       leftWithCarry: left && carry.salary + carry.prime > 0,
+      salaryComputed: computed,
+      salaryFixed: fixed,
     };
   });
 }

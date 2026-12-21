@@ -25,6 +25,7 @@ import {
 } from '@/server/staff/views';
 import { writeSetting } from '@/server/settings-store';
 import { parseBalance, writeDotWeek } from '@/server/staff/dot-week';
+import { writeSalaryFix } from '@/server/staff/salary-fix';
 
 /** Actions des pages Employés, Quotas & grades et Comptabilité (ADR 0008). */
 
@@ -202,6 +203,41 @@ export async function saveBonusAdjustment(input: {
         after: amount,
         note,
       },
+    });
+  });
+  announce('domain');
+  return { ok: true };
+}
+
+/**
+ * Salaire d'une ligne de la fiche fixé à la main pour la semaine ; un montant vide rend le salaire
+ * calculé. Plafond et report du barème DOT s'appliquent toujours.
+ */
+export async function saveSalaryFix(input: {
+  week: string;
+  key: string;
+  amount: string;
+  note: string;
+}): Promise<StaffResult> {
+  const { member } = await requireMember('accounting');
+  const week = weekBounds(text(input?.week, 10));
+  if (week.key !== text(input?.week, 10)) return { ok: false, error: 'Semaine invalide.' };
+  const key = text(input?.key, 120);
+  if (!key) return { ok: false, error: 'Ligne inconnue.' };
+  const raw = text(input?.amount, 20).replace(/[\s.$\u00a0\u202f]/g, '');
+  if (raw && !/^\d{1,10}$/.test(raw)) return { ok: false, error: 'Montant invalide.' };
+  const note = text(input?.note, 200);
+  const fix = raw ? { amount: Number(raw), note } : null;
+  if (fix && fix.amount > 1_000_000_000) return { ok: false, error: 'Montant trop grand.' };
+  const db = requireDatabase();
+  await db.$transaction(async (tx) => {
+    const before = await writeSalaryFix(tx, week.key, key, fix);
+    await audit(tx, {
+      actorId: member.id,
+      kind: 'salary_fixed',
+      page: 'accounting',
+      result: 'success',
+      detail: { week: week.key, line: key, before, after: fix?.amount ?? null, note },
     });
   });
   announce('domain');

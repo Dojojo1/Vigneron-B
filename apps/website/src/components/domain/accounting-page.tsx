@@ -49,6 +49,7 @@ export function AccountingPage({
   adjust,
   saveSheet,
   editSheet,
+  fixSalary,
   setPaid,
   saveDotWeek,
 }: {
@@ -63,6 +64,12 @@ export function AccountingPage({
   }) => Promise<StaffResult>;
   saveSheet: (input: { week: string; text: string }) => Promise<StaffResult>;
   editSheet: SaveSheetRows;
+  fixSalary: (input: {
+    week: string;
+    key: string;
+    amount: string;
+    note: string;
+  }) => Promise<StaffResult>;
   setPaid: (input: { week: string; key: string; paid: boolean }) => Promise<StaffResult>;
   saveDotWeek: (input: { week: string; balance: string; note: string }) => Promise<StaffResult>;
 }) {
@@ -113,6 +120,7 @@ export function AccountingPage({
     .reduce((sum, line) => sum + line.pay, 0);
   const [editing, setEditing] = useState<AccountingView['bonuses'][number] | null>(null);
   const [pasting, setPasting] = useState(false);
+  const [fixing, setFixing] = useState<AccountingView['sheet']['lines'][number] | null>(null);
   const tabs: TabItem<AccountingTab>[] = [
     { id: 'sheet', label: 'Fiche de compta', count: data.sheet.lines.length },
     { id: 'recap', label: 'Récapitulatif' },
@@ -191,6 +199,7 @@ export function AccountingPage({
               paid={done}
               bonuses={data.bonuses}
               onPrime={setEditing}
+              onSalary={setFixing}
               save={editSheet}
             />
           </SheetWithDot>
@@ -392,9 +401,47 @@ export function AccountingPage({
         </FormDialog>
       ) : null}
 
+      {fixing ? (
+        <FormDialog
+          title={`Salaire de ${fixing.name}`}
+          eyebrow="LA FICHE DE COMPTA · SALAIRE"
+          note={null}
+          submitLabel="Enregistrer le salaire"
+          onClose={() => setFixing(null)}
+          onSubmit={(values) =>
+            submit(
+              () =>
+                fixSalary({
+                  week: data.week.key,
+                  key: fixing.key,
+                  amount: values.amount ?? '',
+                  note: values.note ?? '',
+                }),
+              values.amount?.trim() ? 'Salaire enregistré.' : 'Salaire rendu au calcul.',
+            )
+          }
+        >
+          <p className="form-note">
+            Salaire calculé cette semaine : {money(fixing.salaryComputed)} (grade, recrutements,
+            direction). Le montant tapé le remplace pour la semaine {data.week.number} seulement. Le
+            plafond du barème s’applique toujours : un surplus est reporté à la semaine suivante.
+            Laisse vide pour revenir au salaire calculé.
+          </p>
+          <Field
+            label="Salaire de la semaine ($)"
+            name="amount"
+            inputMode="numeric"
+            defaultValue={fixing.salaryFixed ?? ''}
+          />
+          <Field label="Raison" name="note" maxLength={200} />
+        </FormDialog>
+      ) : null}
+
       {editing ? (
         <FormDialog
           title={`Prime de ${editing.name}`}
+          eyebrow="LES PRIMES · CORRECTION"
+          note={null}
           onClose={() => setEditing(null)}
           onSubmit={(values) =>
             submit(
