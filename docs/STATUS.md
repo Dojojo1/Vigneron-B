@@ -48,10 +48,11 @@ Réglages des grades, catégories Saisonnier et Conseil des Accès : réglés pa
 ## Vérifications du 2026-12-22 (prime en salaire, report annulable, reste sur le compte, quota d'heures)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` sans base de test : 157 tests réussis, 48 sautés (ceux qui demandent
-  `TEST_DATABASE_URL`) ; 8 nouveaux tests (prime passée en salaire, reste en prime plafonné et
+- `pnpm test` sans base de test : 159 tests réussis, 48 sautés (ceux qui demandent
+  `TEST_DATABASE_URL`) ; 10 nouveaux tests (prime passée en salaire, reste en prime plafonné et
   reporté, autres grades inchangés, report annulé à la main, reste sur le compte avec et sans
-  solde, quota d'heures dans la semaine et dans la fiche).
+  solde, paies déjà versées non retirées, montant tapé, quota d'heures dans la semaine et dans la
+  fiche).
 - Pas essayé dans un navigateur.
 
 ## Prochaine étape

@@ -1473,6 +1473,10 @@ html body:not(.on-entry) #content .recap-grid {
 html body:not(.on-entry) #content .recap-after-pay {
   margin-bottom: 16px;
 }
+html body:not(.on-entry) #content .recap-account-now {
+  max-width: 320px;
+  margin: 4px 0 8px;
+}
 html body:not(.on-entry) #content .recap-grid-wide {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
 }

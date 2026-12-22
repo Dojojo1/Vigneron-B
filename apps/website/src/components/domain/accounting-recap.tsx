@@ -1,8 +1,11 @@
 'use client';
 
+import { useState, useSyncExternalStore } from 'react';
+
 import type { DeclarationView } from '@/server/staff/declaration';
 import type { AccountingView } from '@/server/staff/views';
 
+import { accountAfterPay, parseAmount } from '@/server/staff/account-after-pay';
 import { DEDUCTIBLE_CAP } from '@/server/staff/tax';
 
 import { DeclarationNote } from './dot-panel';
@@ -23,6 +26,12 @@ interface Todo {
   done: boolean;
   target: RecapTarget;
 }
+
+/** Montant du compte tapé dans un autre onglet : relu ici. */
+const onStorage = (changed: () => void) => {
+  window.addEventListener('storage', changed);
+  return () => window.removeEventListener('storage', changed);
+};
 
 const sum = <T,>(items: readonly T[], value: (item: T) => number) =>
   items.reduce((total, item) => total + value(item), 0);
@@ -56,7 +65,29 @@ export function AccountingRecap({
   const carried = sum(lines, (line) => line.carryOut.salary + line.carryOut.prime);
   const paidShare = toPay.length ? Math.round((paidCount / toPay.length) * 100) : 0;
   const { account, totals } = data;
-  const { afterPay } = account;
+  // Solde tapé maintenant, gardé dans ce navigateur par semaine ; au départ, le solde réel saisi.
+  const storeKey = `heritage:accountNow:${data.week.key}`;
+  const stored = useSyncExternalStore(
+    onStorage,
+    () => window.localStorage.getItem(storeKey),
+    () => null,
+  );
+  const [edited, setEdited] = useState<{ week: string; value: string } | null>(null);
+  const typed =
+    edited?.week === data.week.key
+      ? edited.value
+      : (stored ?? (account.balance === null ? '' : String(account.balance)));
+  const type = (value: string) => {
+    setEdited({ week: data.week.key, value });
+    if (value.trim()) window.localStorage.setItem(storeKey, value);
+    else window.localStorage.removeItem(storeKey);
+  };
+  const afterPay = accountAfterPay({
+    balance: parseAmount(typed),
+    lines,
+    paid,
+    tax: data.profit.tax,
+  });
   const { margin } = data.profit;
   const sellers = [...lines]
     .filter((line) => line.company > 0)
@@ -145,7 +176,16 @@ export function AccountingRecap({
       </div>
 
       <article className="recap-card recap-after-pay">
-        <h3>Reste sur le compte après la paie et la DOT</h3>
+        <h3>Ce qu’il restera sur le compte après la paie et la DOT</h3>
+        <label className="field recap-account-now">
+          Ce que tu as sur le compte maintenant ($)
+          <input
+            inputMode="numeric"
+            placeholder="ex. 1 000 000"
+            value={typed}
+            onChange={(event) => type(event.target.value)}
+          />
+        </label>
         <p
           className={`recap-big ${afterPay.remaining === null ? '' : afterPay.remaining < 0 ? 'loss' : 'gain'}`}
         >
@@ -153,18 +193,20 @@ export function AccountingRecap({
         </p>
         <p className="recap-caption">
           {afterPay.remaining === null
-            ? 'Saisis le solde réel du compte dans « Fiche de compta » pour le calcul'
-            : 'solde réel − salaires − primes − impôt DOT de la semaine'}
+            ? 'Tape le montant du compte pour voir ce qu’il restera'
+            : 'compte − salaires et primes pas encore versés − impôt DOT'}
         </p>
         <dl>
-          <Figure
-            label="Solde réel du compte"
-            value={afterPay.balance === null ? '—' : money(afterPay.balance)}
-          />
           <Figure label="− Salaires à verser" value={money(afterPay.salaries)} />
           <Figure label="− Primes à verser" value={money(afterPay.primes)} />
           <Figure label="− Impôt DOT" value={money(afterPay.tax)} />
-          <Figure label="Total qui sort du compte" value={money(afterPay.out)} tone="loss" />
+          <Figure label="Total qui va sortir" value={money(afterPay.out)} tone="loss" />
+          {afterPay.alreadyPaid ? (
+            <Figure
+              label="Déjà versé (coché « Versé », pas retiré)"
+              value={money(afterPay.alreadyPaid)}
+            />
+          ) : null}
         </dl>
       </article>
 

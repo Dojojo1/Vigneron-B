@@ -9,10 +9,12 @@
   grades affiche « heures faites / minimum · pas de salaire », la Fiche de compta « heures min. non
   faites » sous le salaire.
 
-- **Reste sur le compte** : nouveau bloc en tête du Récapitulatif de la Comptabilité. Solde réel
-  saisi − salaires à verser − primes à verser − impôt DOT de la semaine (1 000 000 − 200 000 −
-  200 000 − 200 000 = 400 000). Sans solde réel saisi : « — ». Les salaires ¼ h n'y entrent pas (déjà
-  pris sur le compte par le jeu), ni le montant reporté (versé plus tard).
+- **Reste sur le compte** : bloc en tête du Récapitulatif de la Comptabilité, avec une case où
+  taper ce qu'il y a sur le compte maintenant (gardée dans le navigateur, par semaine ; au départ, le
+  solde réel saisi). Il montre ce qu'il restera une fois la paie versée et l'impôt DOT payé :
+  compte − salaires et primes pas encore cochés « Versé » − impôt DOT (1 000 000 − 200 000 −
+  200 000 − 200 000 = 400 000). Ce qui est déjà coché « Versé » n'est pas retiré une deuxième fois.
+  La case ne touche pas au solde réel du contrôle DOT.
 
 - **Report annulable** : dans la Fiche de compta, la fenêtre du salaire ou de la prime propose
   « Annuler le report reçu de la semaine passée » quand il y en a un (après une erreur de saisie).
