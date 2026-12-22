@@ -318,6 +318,7 @@ const emptyGrade = (name = ''): GradeRow => ({
   perRecruit: 0,
   perBottle: 0,
   salesPercent: 0,
+  primeToSalary: false,
   ticketCategoryIds: [],
   ticketEmoji: null,
 });
@@ -413,6 +414,7 @@ export function GradesPage({
             100,
             Number(text(values.get(`sales-${i}`)).replace(',', '.')) || 0,
           ),
+          primeToSalary: values.get(`primeToSalary-${i}`) === 'on',
           ticketCategoryIds: [
             ...new Set(
               TICKET_SLOTS.map((n) => text(values.get(`ticketCategory-${i}-${n}`))).filter(Boolean),
@@ -593,6 +595,14 @@ export function GradesPage({
                       inputMode="decimal"
                       defaultValue={grade.salesPercent}
                     />
+                    <label className="checkbox-field">
+                      <input
+                        type="checkbox"
+                        name={`primeToSalary-${i}`}
+                        defaultChecked={grade.primeToSalary}
+                      />
+                      Prime versée en salaire tant que le salaire max de la tranche le permet
+                    </label>
                   </div>
                   <div className="staff-grade-group">
                     <p className="staff-grade-group-title">Ticket Discord</p>

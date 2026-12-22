@@ -15,6 +15,9 @@ import type { TaxBracket } from './tax';
  * Un salaire ou une prime fixés à la main pour la semaine remplacent le montant calculé (grade,
  * recrutements, direction, correction comprise), 0 compris ; le plafond et le report s'appliquent
  * toujours.
+ *
+ * Un grade réglé « prime en salaire » voit sa prime (report compris) passer en salaire tant que le
+ * salaire maximum de la tranche n'est pas atteint ; seul le reste est payé en prime.
  */
 
 export interface Carry {
@@ -47,6 +50,8 @@ export interface PaidLine extends SheetLine {
   salaryFixed: number | null;
   /** Prime fixée à la main s'il y en a une (elle remplace prime et correction). */
   primeFixed: number | null;
+  /** Part de la prime passée en salaire (grade réglé « prime en salaire »). */
+  primeMoved: number;
 }
 
 const NO_FIXES = { salary: new Map<string, number>(), prime: new Map<string, number>() };
@@ -67,6 +72,8 @@ export function payroll(
   leaderOf: (rank: string | null) => Leader,
   /** Salaires et primes fixés à la main, par ligne (`line.key`). */
   fixes: Readonly<Record<'salary' | 'prime', ReadonlyMap<string, number>>> = NO_FIXES,
+  /** Grade réglé « prime en salaire ». */
+  primeToSalary: (rank: string | null) => boolean = () => false,
 ): PaidLine[] {
   return lines.map((line) => {
     const carry = carryIn.get(line.key) ?? NO_CARRY;
@@ -75,10 +82,15 @@ export function payroll(
     const caps = capsOf(row, leaderOf(line.rank || null));
     const computed = (leader ? caps.salary : 0) + line.salary;
     const fixed = fixes.salary.get(line.key) ?? null;
-    const salary = split((fixed ?? computed) + carry.salary, caps.salary);
     const basePrime = leader ? caps.prime : line.prime;
     const primeFixed = fixes.prime.get(line.key) ?? null;
-    const prime = split((primeFixed ?? basePrime + line.adjustment) + carry.prime, caps.prime);
+    const salaryWanted = (fixed ?? computed) + carry.salary;
+    const primeWanted = (primeFixed ?? basePrime + line.adjustment) + carry.prime;
+    const moved = primeToSalary(line.rank || null)
+      ? Math.max(0, Math.min(primeWanted, caps.salary - salaryWanted))
+      : 0;
+    const salary = split(salaryWanted + moved, caps.salary);
+    const prime = split(primeWanted - moved, caps.prime);
     return {
       ...line,
       prime: basePrime,
@@ -91,6 +103,7 @@ export function payroll(
       salaryComputed: computed,
       salaryFixed: fixed,
       primeFixed,
+      primeMoved: moved,
     };
   });
 }

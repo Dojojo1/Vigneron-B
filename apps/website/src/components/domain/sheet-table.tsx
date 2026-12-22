@@ -332,6 +332,11 @@ export function SheetTable({
                       {line.salaryFixed !== null ? (
                         <small className="staff-sheet-fix">fixé à la main</small>
                       ) : null}
+                      {line.primeMoved ? (
+                        <small className="staff-sheet-fix">
+                          dont prime +{money(line.primeMoved)}
+                        </small>
+                      ) : null}
                       <CarryNotes carryIn={line.carryIn.salary} carryOut={line.carryOut.salary} />
                     </td>
                     <td className={line.total ? 'num' : 'num zero'}>

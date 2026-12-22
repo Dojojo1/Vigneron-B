@@ -147,3 +147,50 @@ describe('payroll capped by the DOT brackets', () => {
     expect(low).toMatchObject({ pay: 0, carryOut: { salary: 20_000, prime: 10_000 } });
   });
 });
+
+describe('payroll with the prime paid as salary', () => {
+  const asSalary = (rank: string | null) => rank === 'Vendeur';
+  const noFixes = { salary: new Map<string, number>(), prime: new Map<string, number>() };
+  // Tranche 600 000 → 899 999 : salaire max employé 85 000, prime max 42 500.
+
+  it('moves the prime into the salary up to the salary cap', () => {
+    const [ana] = payroll(
+      [line('Ana', 'Vendeur', { salary: 25_000, prime: 25_000 })],
+      row,
+      new Map(),
+      leaderOf,
+      noFixes,
+      asSalary,
+    );
+    expect(ana).toMatchObject({ salary: 50_000, total: 0, pay: 50_000, primeMoved: 25_000 });
+  });
+
+  it('pays only the part above the salary cap as prime, still capped and carried', () => {
+    const [ana] = payroll(
+      [line('Ana', 'Vendeur', { salary: 25_000, prime: 110_000 })],
+      row,
+      new Map(),
+      leaderOf,
+      noFixes,
+      asSalary,
+    );
+    expect(ana).toMatchObject({
+      salary: 85_000,
+      total: 42_500,
+      primeMoved: 60_000,
+      carryOut: { salary: 0, prime: 7_500 },
+    });
+  });
+
+  it('leaves other grades unchanged', () => {
+    const [bob] = payroll(
+      [line('Bob', 'RH', { salary: 25_000, prime: 25_000 })],
+      row,
+      new Map(),
+      leaderOf,
+      noFixes,
+      asSalary,
+    );
+    expect(bob).toMatchObject({ salary: 25_000, total: 25_000, primeMoved: 0 });
+  });
+});

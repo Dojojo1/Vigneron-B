@@ -1,6 +1,6 @@
 # État du projet
 
-Dernière mise à jour : 2026-12-20.
+Dernière mise à jour : 2026-12-22.
 
 ## Où on en est
 
@@ -16,7 +16,8 @@ Le plan de migration est **terminé** ([PLAN.md](PLAN.md)) ; le détail jour par
 - **Gestion du personnel** depuis les logs du jeu relayés par vinbot (ADR 0008) : Employés, Quotas &
   grades (montée seule ou groupée avec annonce unique, annulation, ADR 0012), Recrutements,
   Comptabilité (fiche de compta du jeu, collée ou modifiée dans le tableau, primes, barème DOT du Patron et du Co-Patron, onglet « À
-  verser », ADR 0011), Réglages des grades (rôle, quotas, paie, jusqu'à 3 catégories de ticket).
+  verser », ADR 0011), Réglages des grades (rôle, quotas, paie, prime versée en salaire sous le
+  plafond, jusqu'à 3 catégories de ticket).
 - **Déclaration**, dans la Comptabilité (ADR 0009, 0010, 0013, 0014) : relevé collé, rangé et vérifié ; captures gardées sur
   le site 5 semaines, preuve découpée par ligne.
 - **Bot Héritage** (`apps/discord-bot`, ADR 0005, 0006) : panneaux Sales, Machines et Tombola sur le
@@ -43,6 +44,14 @@ Réglages des grades, catégories Saisonnier et Conseil des Accès : réglés pa
 - Sur le vrai site, à la demande du propriétaire, avec un accès par code : Réglages des grades
   enregistrés, rechargés, puis valeur remise à l'origine. Rien d'autre touché.
 - Image Docker du bot pas construite sur ce PC (Docker absent) : Coolify la construit.
+
+## Vérifications du 2026-12-22 (prime en salaire)
+
+- `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
+- `pnpm test` sans base de test : 152 tests réussis, 48 sautés (ceux qui demandent
+  `TEST_DATABASE_URL`) ; 3 nouveaux tests de paie (prime passée en salaire, reste en prime plafonné
+  et reporté, autres grades inchangés).
+- Pas essayé dans un navigateur.
 
 ## Prochaine étape
 

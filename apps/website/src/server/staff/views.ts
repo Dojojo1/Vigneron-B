@@ -218,7 +218,12 @@ async function weekData(db: Database, week: WeekBounds, now: Date, memo: CarryMe
   );
   // Paie plafonnée par la tranche, avec le report de la semaine passée.
   const carryIn = await carryInto(db, week, now, memo);
-  const payAt = (row: TaxBracket | null) => payroll(preview, row, carryIn, leaderOf, payFixes);
+  const primeToSalary = (grade: string | null) => {
+    const index = findGrade(rules, grade);
+    return index !== null && (rules.grades[index]?.primeToSalary ?? false);
+  };
+  const payAt = (row: TaxBracket | null) =>
+    payroll(preview, row, carryIn, leaderOf, payFixes, primeToSalary);
   const computed = weekProfit({
     employeeRevenue: sheet.rows.reduce((total, row) => total + row.company, 0),
     income: tabTotal('income'),

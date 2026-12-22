@@ -79,6 +79,11 @@ export const gradeRuleSchema = z.preprocess(
     /** Part de la colonne « Factures » de la fiche du jeu, en pour cent (vendeurs…). */
     salesPercent: z.number().min(0).max(100).default(0),
     /**
+     * Prime versée en salaire tant que le salaire maximum de la tranche DOT n'est pas atteint
+     * (25 000 de salaire et 25 000 de prime, plafond salaire 50 000 : 50 000 de salaire, 0 de prime).
+     */
+    primeToSalary: z.boolean().default(false),
+    /**
      * Catégories du serveur de l'entreprise où vinbot range le ticket perso à la montée, dans l'ordre :
      * la première qui a encore de la place (Discord : 50 salons par catégorie) ; vide : il reste.
      */

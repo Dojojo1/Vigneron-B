@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- **Prime versée en salaire, par grade** : nouvelle case dans Réglages des grades (bloc « Quota et
+  paie »). Cochée, la prime de l'employé (report compris) passe en salaire tant que le salaire
+  maximum de la tranche DOT n'est pas atteint ; seul le reste est payé en prime, plafonné et reporté
+  comme avant (25 000 de salaire, 25 000 de prime, plafond 50 000 : 50 000 de salaire, 0 de prime).
+  La Fiche de compta affiche « dont prime +… » sous le salaire. Le bénéfice et les impôts suivent le
+  nouveau total des salaires. Décochée par défaut : rien ne change pour les grades existants.
+
 - **Prime d'une semaine passée : grade de cette semaine-là.** Avant, une montée de grade faite après
   la semaine recalculait sa prime, son quota et son salaire avec le nouveau grade (un versement déjà
   fait apparaissait alors incomplet). Le site prend maintenant le grade tenu à la fin de la semaine,
