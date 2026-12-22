@@ -281,7 +281,8 @@ export function QuotasPage({
         <p className="form-note">
           {missed.length} employé{missed.length > 1 ? 's' : ''} sans quota fait. Sans prise de
           service dans la semaine, le quota est compté comme non fait. Recruté le jeudi ou après :
-          quota non exigé (pas d’averto), prime entière s’il s’est mis en service, sinon rien.
+          quota non exigé (pas d’averto), prime entière s’il s’est mis en service, sinon rien. Sous
+          le minimum d’heures de son grade, pas de salaire fixe (les recrutements restent payés).
         </p>
         <div className="table-wrap">
           <table className="history-table staff-table">
@@ -303,7 +304,20 @@ export function QuotasPage({
                   <td>{row.grade ?? '—'}</td>
                   <td>{number.format(row.bottles)}</td>
                   <td>{number.format(row.minimum)}</td>
-                  <td>{row.serviceTaken ? hours(row.serviceMs) : '—'}</td>
+                  <td>
+                    {row.serviceTaken ? hours(row.serviceMs) : '—'}
+                    {row.minHours ? (
+                      <small
+                        className={
+                          row.salaryEarned ? 'staff-sheet-fix' : 'staff-sheet-fix carry-out'
+                        }
+                      >
+                        {' '}
+                        / {hours(row.minHours * 3_600_000)}
+                        {row.salaryEarned ? '' : ' · pas de salaire'}
+                      </small>
+                    ) : null}
+                  </td>
                   <td>{row.recruits}</td>
                   <td>
                     <span className={STATUS[row.status].className}>{STATUS[row.status].label}</span>

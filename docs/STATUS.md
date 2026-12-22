@@ -17,7 +17,7 @@ Le plan de migration est **terminé** ([PLAN.md](PLAN.md)) ; le détail jour par
   grades (montée seule ou groupée avec annonce unique, annulation, ADR 0012), Recrutements,
   Comptabilité (fiche de compta du jeu, collée ou modifiée dans le tableau, primes, barème DOT du Patron et du Co-Patron, onglet « À
   verser », ADR 0011), Réglages des grades (rôle, quotas, paie, prime versée en salaire sous le
-  plafond, jusqu'à 3 catégories de ticket).
+  plafond, heures minimum pour le salaire, jusqu'à 3 catégories de ticket).
 - **Déclaration**, dans la Comptabilité (ADR 0009, 0010, 0013, 0014) : relevé collé, rangé et vérifié ; captures gardées sur
   le site 5 semaines, preuve découpée par ligne.
 - **Bot Héritage** (`apps/discord-bot`, ADR 0005, 0006) : panneaux Sales, Machines et Tombola sur le
@@ -45,13 +45,13 @@ Réglages des grades, catégories Saisonnier et Conseil des Accès : réglés pa
   enregistrés, rechargés, puis valeur remise à l'origine. Rien d'autre touché.
 - Image Docker du bot pas construite sur ce PC (Docker absent) : Coolify la construit.
 
-## Vérifications du 2026-12-22 (prime en salaire, report annulable, reste sur le compte)
+## Vérifications du 2026-12-22 (prime en salaire, report annulable, reste sur le compte, quota d'heures)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` sans base de test : 155 tests réussis, 48 sautés (ceux qui demandent
-  `TEST_DATABASE_URL`) ; 6 nouveaux tests (prime passée en salaire, reste en prime plafonné et
+- `pnpm test` sans base de test : 157 tests réussis, 48 sautés (ceux qui demandent
+  `TEST_DATABASE_URL`) ; 8 nouveaux tests (prime passée en salaire, reste en prime plafonné et
   reporté, autres grades inchangés, report annulé à la main, reste sur le compte avec et sans
-  solde).
+  solde, quota d'heures dans la semaine et dans la fiche).
 - Pas essayé dans un navigateur.
 
 ## Prochaine étape

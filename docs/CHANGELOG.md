@@ -2,6 +2,13 @@
 
 ## 2026-12-22
 
+- **Quota d'heures pour le salaire** : nouvelle case « Heures min. pour le salaire » par grade dans
+  Réglages des grades (0 = aucun minimum, décimales acceptées). Sous ce minimum d'heures de service
+  dans la semaine, le salaire fixe du grade n'est pas versé ; les recrutements restent payés et la
+  prime ne change pas. Recrue du jeudi ou après : non exigé, comme le quota de bouteilles. Quotas &
+  grades affiche « heures faites / minimum · pas de salaire », la Fiche de compta « heures min. non
+  faites » sous le salaire.
+
 - **Reste sur le compte** : nouveau bloc en tête du Récapitulatif de la Comptabilité. Solde réel
   saisi − salaires à verser − primes à verser − impôt DOT de la semaine (1 000 000 − 200 000 −
   200 000 − 200 000 = 400 000). Sans solde réel saisi : « — ». Les salaires ¼ h n'y entrent pas (déjà

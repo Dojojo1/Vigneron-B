@@ -70,6 +70,8 @@ export const gradeRuleSchema = z.preprocess(
     next: z.string().trim().max(60).nullable().default(null),
     /** Salaire fixe de la semaine du grade (colonne « Salaire » du tableau de paie). */
     salary: money.default(0),
+    /** Heures de service minimum de la semaine pour toucher le salaire fixe ; 0 : aucun minimum. */
+    minHours: z.number().min(0).max(168).default(0),
     /** Prime fixe de la semaine. */
     bonus: money.default(0),
     /** Prime par recrutement de la semaine (RH…). */

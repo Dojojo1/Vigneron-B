@@ -99,6 +99,8 @@ export interface SheetLine extends SheetRow {
   key: string;
   /** Employé absent de la fiche, ajouté par le site avec des zéros. */
   added: boolean;
+  /** Minimum d'heures du grade pas fait : salaire fixe retiré. */
+  hoursMissed: boolean;
 }
 
 export interface WeekRowForSheet {
@@ -109,6 +111,8 @@ export interface WeekRowForSheet {
   bonus: { computed: number; adjustment: number; total: number };
   /** Recrutements payés en salaire. */
   recruitPay?: number;
+  /** false : minimum d'heures du grade pas fait, pas de salaire fixe. */
+  salaryEarned?: boolean;
 }
 
 const emptyAmounts = { invoices: 0, runs: 0, sales: 0, company: 0, share: 0, salaries: 0 };
@@ -144,10 +148,14 @@ export function mergeSheet(
       total: left ? 0 : (match?.bonus.total ?? 0),
       // Le grade de la fiche du jeu, celui affiché et copié ; vide : parti, pas de salaire.
       // Les recrutements s'ajoutent au salaire.
-      salary: row.rank ? salaryOf(row.rank) + (match?.recruitPay ?? 0) : 0,
+      // Minimum d'heures du grade pas fait : pas de salaire fixe.
+      salary: row.rank
+        ? (match?.salaryEarned === false ? 0 : salaryOf(row.rank)) + (match?.recruitPay ?? 0)
+        : 0,
       pay: 0,
       key: '',
       added: false,
+      hoursMissed: Boolean(row.rank) && match?.salaryEarned === false,
     };
   });
   for (const row of week) {
@@ -161,10 +169,14 @@ export function mergeSheet(
       prime: row.bonus.computed,
       adjustment: row.bonus.adjustment,
       total: row.bonus.total,
-      salary: row.status === 'left' ? 0 : salaryOf(row.grade) + (row.recruitPay ?? 0),
+      salary:
+        row.status === 'left'
+          ? 0
+          : (row.salaryEarned === false ? 0 : salaryOf(row.grade)) + (row.recruitPay ?? 0),
       pay: 0,
       key: '',
       added: true,
+      hoursMissed: row.status !== 'left' && row.salaryEarned === false,
     });
   }
   for (const line of lines) {

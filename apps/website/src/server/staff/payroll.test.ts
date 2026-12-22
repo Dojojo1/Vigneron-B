@@ -22,6 +22,7 @@ const line = (name: string, rank: string, values: Partial<SheetLine> = {}): Shee
   pay: 0,
   key: name,
   added: false,
+  hoursMissed: false,
   ...values,
 });
 const leaderOf = (rank: string | null) =>

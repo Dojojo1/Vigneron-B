@@ -340,6 +340,8 @@ export function SheetTable({
                       </button>
                       {line.salaryFixed !== null ? (
                         <small className="staff-sheet-fix">fixé à la main</small>
+                      ) : line.hoursMissed ? (
+                        <small className="staff-sheet-fix carry-out">heures min. non faites</small>
                       ) : null}
                       {line.primeMoved ? (
                         <small className="staff-sheet-fix">

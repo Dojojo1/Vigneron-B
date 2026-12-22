@@ -122,3 +122,26 @@ describe('mergeSheet ranking', () => {
     expect(lines.map((line) => line.name)).toEqual(['Chef', 'Second', 'RH Un', 'RH Deux']);
   });
 });
+
+describe('mergeSheet hours quota', () => {
+  it('drops the grade salary but keeps the recruit pay when the hours are missed', () => {
+    const { rows } = parseAccountingSheet('Milo Hart\tVendeur\t0\t0\t0\t0\t0\t0');
+    const [line] = mergeSheet(
+      rows,
+      [
+        {
+          gameId: '1',
+          name: 'Milo Hart',
+          grade: 'Vendeur',
+          status: 'done',
+          bonus: { computed: 0, adjustment: 0, total: 0 },
+          recruitPay: 5000,
+          salaryEarned: false,
+        },
+      ],
+      undefined,
+      () => 30000,
+    );
+    expect(line).toMatchObject({ salary: 5000, hoursMissed: true });
+  });
+});

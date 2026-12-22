@@ -31,6 +31,7 @@ const rules = staffRulesSchema.parse({
       next: 'Chef de Culture',
       bonus: 20000,
       perRecruit: 5000,
+      minHours: 4,
     },
     { name: 'Chef de Culture', roleId: CHIEF, minimum: 0, promoteAt: null, bonus: 20000 },
   ],
@@ -353,5 +354,25 @@ describe('gradesFromLogs', () => {
       ['1', 'Vendeur'],
       ['2', 'Employé'],
     ]);
+  });
+});
+
+describe('hours quota for the salary', () => {
+  it('earns the salary only past the grade minimum of hours', () => {
+    const rows = week(
+      [employee('1', [SELLER]), employee('2', [SELLER]), employee('3', [SEASONAL])],
+      [
+        log('service-start', '1', '2026-12-15T08:00:00Z'),
+        log('service-end', '1', '2026-12-15T11:00:00Z'),
+        log('service-start', '2', '2026-12-15T08:00:00Z'),
+        log('service-end', '2', '2026-12-15T12:00:00Z'),
+        log('service-start', '3', '2026-12-15T08:00:00Z'),
+        log('service-end', '3', '2026-12-15T08:30:00Z'),
+      ],
+    );
+    expect(rows['1']).toMatchObject({ minHours: 4, salaryEarned: false });
+    expect(rows['2']).toMatchObject({ minHours: 4, salaryEarned: true });
+    // Grade sans minimum d'heures : salaire toujours dû.
+    expect(rows['3']).toMatchObject({ minHours: 0, salaryEarned: true });
   });
 });

@@ -64,6 +64,10 @@ export interface EmployeeWeek {
   bonus: { computed: number; adjustment: number; total: number };
   /** Recrutements × montant par recrutement du grade : payés en salaire, pas en prime. */
   recruitPay: number;
+  /** Heures de service minimum du grade (0 : aucune). */
+  minHours: number;
+  /** Salaire fixe du grade dû : minimum d'heures fait (ou recrue du jeudi ou après). */
+  salaryEarned: boolean;
 }
 
 export interface WeekInput {
@@ -247,6 +251,11 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
       // Recrutements : un salaire (règle du propriétaire), dû même sans quota, sauf au départ.
       const recruitPay = grade && status !== 'left' ? recruits * grade.perRecruit : 0;
       const adjustment = input.adjustments.get(employee.gameId) ?? 0;
+      const serviceMs = serviceTime(services, input.start, input.end, input.now);
+      // Quota d'heures : sous le minimum du grade, pas de salaire fixe (les recrutements restent).
+      const minHours = grade?.minHours ?? 0;
+      const salaryEarned =
+        status === 'new-hire' || minHours === 0 || serviceMs >= minHours * 3_600_000;
       return {
         gameId: employee.gameId,
         name: employee.name,
@@ -254,7 +263,7 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
         gradeIndex,
         bottles,
         companyMoney,
-        serviceMs: serviceTime(services, input.start, input.end, input.now),
+        serviceMs,
         serviceTaken,
         recruits,
         invoices,
@@ -264,6 +273,8 @@ export function staffWeek(input: WeekInput): EmployeeWeek[] {
         promoteTo,
         bonus: { computed, adjustment, total: computed + adjustment },
         recruitPay,
+        minHours,
+        salaryEarned,
       };
     })
     .sort(

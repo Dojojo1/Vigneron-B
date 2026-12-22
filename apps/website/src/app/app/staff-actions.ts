@@ -134,6 +134,7 @@ const RULE_FIELDS: Record<string, string> = {
   promoteAt: 'Palier',
   next: 'Grade suivant',
   salary: 'Salaire fixe',
+  minHours: 'Heures min. pour le salaire',
   bonus: 'Prime fixe',
   perRecruit: 'Par recrutement',
   perBottle: 'Par bouteille',

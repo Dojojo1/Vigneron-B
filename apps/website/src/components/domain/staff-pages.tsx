@@ -314,6 +314,7 @@ const emptyGrade = (name = ''): GradeRow => ({
   promoteAt: null,
   next: null,
   salary: 0,
+  minHours: 0,
   bonus: 0,
   perRecruit: 0,
   perBottle: 0,
@@ -407,6 +408,7 @@ export function GradesPage({
           promoteAt: optional(values.get(`promote-${i}`)),
           next: text(values.get(`next-${i}`)) || null,
           salary: numberOf(values.get(`salary-${i}`)),
+          minHours: Math.min(168, Number(text(values.get(`hours-${i}`)).replace(',', '.')) || 0),
           bonus: numberOf(values.get(`bonus-${i}`)),
           perRecruit: numberOf(values.get(`recruit-${i}`)),
           perBottle: numberOf(values.get(`bottle-${i}`)),
@@ -570,6 +572,12 @@ export function GradesPage({
                       name={`salary-${i}`}
                       inputMode="numeric"
                       defaultValue={grade.salary}
+                    />
+                    <Field
+                      label="Heures min. pour le salaire"
+                      name={`hours-${i}`}
+                      inputMode="decimal"
+                      defaultValue={grade.minHours}
                     />
                     <Field
                       label="Prime fixe ($)"
