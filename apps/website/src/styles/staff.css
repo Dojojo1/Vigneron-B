@@ -1470,6 +1470,9 @@ html body:not(.on-entry) #content .recap-grid {
   gap: 16px;
   margin-bottom: 16px;
 }
+html body:not(.on-entry) #content .recap-after-pay {
+  margin-bottom: 16px;
+}
 html body:not(.on-entry) #content .recap-grid-wide {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
 }

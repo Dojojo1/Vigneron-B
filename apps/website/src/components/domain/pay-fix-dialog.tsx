@@ -40,12 +40,15 @@ export function PayFixDialog({
     key: string;
     amount: string;
     note: string;
+    dropCarry?: boolean;
   }) => Promise<StaffResult>;
 }) {
   const submit = useSubmit();
   const words = WORDS[part];
   const computed = part === 'salary' ? line.salaryComputed : line.prime + line.adjustment;
   const fixed = part === 'salary' ? line.salaryFixed : line.primeFixed;
+  const dropped = line.carryDropped[part];
+  const received = line.carryIn[part] + dropped;
   return (
     <FormDialog
       title={`${words.label} de ${line.name}`}
@@ -62,8 +65,9 @@ export function PayFixDialog({
               key: line.key,
               amount: values.amount ?? '',
               note: values.note ?? '',
+              dropCarry: values.dropCarry === 'on',
             }),
-          values.amount?.trim() ? words.saved : words.reset,
+          values.amount?.trim() || values.dropCarry ? words.saved : words.reset,
         )
       }
     >
@@ -79,6 +83,13 @@ export function PayFixDialog({
         inputMode="numeric"
         defaultValue={fixed ?? ''}
       />
+      {received ? (
+        <label className="checkbox-field">
+          <input type="checkbox" name="dropCarry" defaultChecked={dropped > 0} />
+          Annuler le report reçu de la semaine passée ({money(received)}) : il ne sera ni versé ni
+          reporté à la semaine suivante.
+        </label>
+      ) : null}
       <Field label="Raison" name="note" maxLength={200} />
     </FormDialog>
   );

@@ -65,6 +65,7 @@ export function AccountingPage({
     key: string;
     amount: string;
     note: string;
+    dropCarry?: boolean;
   }) => Promise<StaffResult>;
   setPaid: (input: { week: string; key: string; paid: boolean }) => Promise<StaffResult>;
   saveDotWeek: (input: { week: string; balance: string; note: string }) => Promise<StaffResult>;

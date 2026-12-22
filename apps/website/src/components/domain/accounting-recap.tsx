@@ -56,6 +56,7 @@ export function AccountingRecap({
   const carried = sum(lines, (line) => line.carryOut.salary + line.carryOut.prime);
   const paidShare = toPay.length ? Math.round((paidCount / toPay.length) * 100) : 0;
   const { account, totals } = data;
+  const { afterPay } = account;
   const { margin } = data.profit;
   const sellers = [...lines]
     .filter((line) => line.company > 0)
@@ -142,6 +143,30 @@ export function AccountingRecap({
           {left ? `${left} point${left > 1 ? 's' : ''} à régler` : 'Tout est en ordre'}
         </p>
       </div>
+
+      <article className="recap-card recap-after-pay">
+        <h3>Reste sur le compte après la paie et la DOT</h3>
+        <p
+          className={`recap-big ${afterPay.remaining === null ? '' : afterPay.remaining < 0 ? 'loss' : 'gain'}`}
+        >
+          {afterPay.remaining === null ? '—' : money(afterPay.remaining)}
+        </p>
+        <p className="recap-caption">
+          {afterPay.remaining === null
+            ? 'Saisis le solde réel du compte dans « Fiche de compta » pour le calcul'
+            : 'solde réel − salaires − primes − impôt DOT de la semaine'}
+        </p>
+        <dl>
+          <Figure
+            label="Solde réel du compte"
+            value={afterPay.balance === null ? '—' : money(afterPay.balance)}
+          />
+          <Figure label="− Salaires à verser" value={money(afterPay.salaries)} />
+          <Figure label="− Primes à verser" value={money(afterPay.primes)} />
+          <Figure label="− Impôt DOT" value={money(afterPay.tax)} />
+          <Figure label="Total qui sort du compte" value={money(afterPay.out)} tone="loss" />
+        </dl>
+      </article>
 
       <div className="recap-grid">
         <article className="recap-card recap-pay">

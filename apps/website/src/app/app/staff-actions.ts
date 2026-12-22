@@ -187,6 +187,8 @@ export async function savePayFix(input: {
   key: string;
   amount: string;
   note: string;
+  /** Annule le report reçu de la semaine passée pour cette case. */
+  dropCarry?: boolean;
 }): Promise<StaffResult> {
   const { member } = await requireMember('accounting');
   const week = weekBounds(text(input?.week, 10));
@@ -198,8 +200,9 @@ export async function savePayFix(input: {
   const raw = text(input?.amount, 20).replace(/[\s.$\u00a0\u202f]/g, '');
   if (raw && !/^\d{1,10}$/.test(raw)) return { ok: false, error: 'Montant invalide.' };
   const note = text(input?.note, 200);
-  const fix = raw ? { amount: Number(raw), note } : null;
-  if (fix && fix.amount > 1_000_000_000) return { ok: false, error: 'Montant trop grand.' };
+  const dropCarry = input?.dropCarry === true;
+  const fix = raw || dropCarry ? { amount: raw ? Number(raw) : null, note, dropCarry } : null;
+  if (fix?.amount && fix.amount > 1_000_000_000) return { ok: false, error: 'Montant trop grand.' };
   const db = requireDatabase();
   await db.$transaction(async (tx) => {
     const before = await writePayFix(tx, part, week.key, key, fix);
@@ -208,7 +211,15 @@ export async function savePayFix(input: {
       kind: part === 'salary' ? 'salary_fixed' : 'prime_fixed',
       page: 'accounting',
       result: 'success',
-      detail: { week: week.key, line: key, before, after: fix?.amount ?? null, note },
+      detail: {
+        week: week.key,
+        line: key,
+        before: before?.amount ?? null,
+        after: fix?.amount ?? null,
+        carryDroppedBefore: before?.dropCarry ?? false,
+        carryDropped: dropCarry,
+        note,
+      },
     });
   });
   announce('domain');

@@ -15,7 +15,7 @@ import { nameKey } from './parse';
 import { mergeSheet, rankLines, sheetRowSchema, sheetText, type SheetRow } from './sheet';
 import { CARRY_START_WEEK, carryOutOf, payroll, type Carry } from './payroll';
 import { weekDeclaration } from './declaration-store';
-import { accountCheck, readDotWeek } from './dot-week';
+import { accountAfterPay, accountCheck, readDotWeek } from './dot-week';
 import type { StatementTab } from './statement';
 import { ticketEmoji } from './promotion';
 import {
@@ -650,6 +650,13 @@ export async function accountingPage(
       }),
       note: dotWeek.note,
       previousWeek: week.previous,
+      /** Reste sur le compte après la paie et l'impôt de la semaine. */
+      afterPay: accountAfterPay({
+        balance: dotWeek.balance,
+        salaries: sheetLines.reduce((total, line) => total + line.salary, 0),
+        primes: sheetLines.reduce((total, line) => total + line.total, 0),
+        tax: profit.tax,
+      }),
     },
     sheet: {
       savedAt: stored.savedAt?.getTime() ?? null,

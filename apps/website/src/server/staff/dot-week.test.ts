@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountCheck, parseBalance } from './dot-week';
+import { accountAfterPay, accountCheck, parseBalance } from './dot-week';
 
 describe('DOT account check', () => {
   it('reads a typed balance, spaces, dollar sign and minus included', () => {
@@ -44,6 +44,21 @@ describe('DOT account check', () => {
     expect(accountCheck({ ...base, previousBalance: 100, balance: null })).toMatchObject({
       expected: 110,
       gap: null,
+    });
+  });
+});
+
+describe('account after pay', () => {
+  it('takes the salaries, primes and DOT tax off the real balance', () => {
+    expect(
+      accountAfterPay({ balance: 1_000_000, salaries: 200_000, primes: 200_000, tax: 200_000 }),
+    ).toMatchObject({ out: 600_000, remaining: 400_000 });
+  });
+
+  it('gives nothing without a real balance', () => {
+    expect(accountAfterPay({ balance: null, salaries: 1, primes: 2, tax: 3 })).toMatchObject({
+      out: 6,
+      remaining: null,
     });
   });
 });

@@ -45,12 +45,13 @@ Réglages des grades, catégories Saisonnier et Conseil des Accès : réglés pa
   enregistrés, rechargés, puis valeur remise à l'origine. Rien d'autre touché.
 - Image Docker du bot pas construite sur ce PC (Docker absent) : Coolify la construit.
 
-## Vérifications du 2026-12-22 (prime en salaire)
+## Vérifications du 2026-12-22 (prime en salaire, report annulable, reste sur le compte)
 
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check` : réussis.
-- `pnpm test` sans base de test : 152 tests réussis, 48 sautés (ceux qui demandent
-  `TEST_DATABASE_URL`) ; 3 nouveaux tests de paie (prime passée en salaire, reste en prime plafonné
-  et reporté, autres grades inchangés).
+- `pnpm test` sans base de test : 155 tests réussis, 48 sautés (ceux qui demandent
+  `TEST_DATABASE_URL`) ; 6 nouveaux tests (prime passée en salaire, reste en prime plafonné et
+  reporté, autres grades inchangés, report annulé à la main, reste sur le compte avec et sans
+  solde).
 - Pas essayé dans un navigateur.
 
 ## Prochaine étape

@@ -79,10 +79,19 @@ function SheetAmount({ value, empty }: { value: number; empty?: string }) {
 }
 
 /** Report de paie (barème DOT) : reçu de la semaine passée, et surplus reporté à la suivante. */
-function CarryNotes({ carryIn, carryOut }: { carryIn: number; carryOut: number }) {
+function CarryNotes({
+  carryIn,
+  carryOut,
+  dropped,
+}: {
+  carryIn: number;
+  carryOut: number;
+  dropped: number;
+}) {
   return (
     <>
       {carryIn ? <small className="staff-sheet-fix">dont report +{money(carryIn)}</small> : null}
+      {dropped ? <small className="staff-sheet-fix">report annulé ({money(dropped)})</small> : null}
       {carryOut ? (
         <small className="staff-sheet-fix carry-out">reporté {money(carryOut)}</small>
       ) : null}
@@ -337,7 +346,11 @@ export function SheetTable({
                           dont prime +{money(line.primeMoved)}
                         </small>
                       ) : null}
-                      <CarryNotes carryIn={line.carryIn.salary} carryOut={line.carryOut.salary} />
+                      <CarryNotes
+                        carryIn={line.carryIn.salary}
+                        carryOut={line.carryOut.salary}
+                        dropped={line.carryDropped.salary}
+                      />
                     </td>
                     <td className={line.total ? 'num' : 'num zero'}>
                       <button
@@ -356,7 +369,11 @@ export function SheetTable({
                           {money(line.adjustment)}
                         </small>
                       ) : null}
-                      <CarryNotes carryIn={line.carryIn.prime} carryOut={line.carryOut.prime} />
+                      <CarryNotes
+                        carryIn={line.carryIn.prime}
+                        carryOut={line.carryOut.prime}
+                        dropped={line.carryDropped.prime}
+                      />
                     </td>
                     <td
                       className={line.pay ? 'num staff-sheet-total' : 'num staff-sheet-total zero'}

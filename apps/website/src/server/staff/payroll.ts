@@ -16,6 +16,9 @@ import type { TaxBracket } from './tax';
  * recrutements, direction, correction comprise), 0 compris ; le plafond et le report s'appliquent
  * toujours.
  *
+ * Un report reçu peut être annulé à la main pour la semaine (salaire ou prime) : il compte alors pour
+ * 0, et il ne revient pas la semaine suivante.
+ *
  * Un grade réglé « prime en salaire » voit sa prime (report compris) passer en salaire tant que le
  * salaire maximum de la tranche n'est pas atteint ; seul le reste est payé en prime.
  */
@@ -52,9 +55,18 @@ export interface PaidLine extends SheetLine {
   primeFixed: number | null;
   /** Part de la prime passée en salaire (grade réglé « prime en salaire »). */
   primeMoved: number;
+  /** Report de la semaine passée annulé à la main (montant écarté). */
+  carryDropped: Carry;
 }
 
-const NO_FIXES = { salary: new Map<string, number>(), prime: new Map<string, number>() };
+export interface PayFixInput {
+  salary: ReadonlyMap<string, number>;
+  prime: ReadonlyMap<string, number>;
+  /** Lignes dont le report reçu est annulé, par case. */
+  dropCarry?: Readonly<Record<'salary' | 'prime', ReadonlySet<string>>>;
+}
+
+const NO_FIXES: PayFixInput = { salary: new Map(), prime: new Map() };
 
 const split = (wanted: number, cap: number) => {
   const paid = Math.max(0, Math.min(wanted, cap));
@@ -71,12 +83,17 @@ export function payroll(
   carryIn: ReadonlyMap<string, Carry>,
   leaderOf: (rank: string | null) => Leader,
   /** Salaires et primes fixés à la main, par ligne (`line.key`). */
-  fixes: Readonly<Record<'salary' | 'prime', ReadonlyMap<string, number>>> = NO_FIXES,
+  fixes: PayFixInput = NO_FIXES,
   /** Grade réglé « prime en salaire ». */
   primeToSalary: (rank: string | null) => boolean = () => false,
 ): PaidLine[] {
   return lines.map((line) => {
-    const carry = carryIn.get(line.key) ?? NO_CARRY;
+    const received = carryIn.get(line.key) ?? NO_CARRY;
+    const drops = {
+      salary: fixes.dropCarry?.salary.has(line.key) ? received.salary : 0,
+      prime: fixes.dropCarry?.prime.has(line.key) ? received.prime : 0,
+    };
+    const carry = { salary: received.salary - drops.salary, prime: received.prime - drops.prime };
     const left = line.status === 'left';
     const leader = left ? null : leaderOf(line.rank || null);
     const caps = capsOf(row, leaderOf(line.rank || null));
@@ -104,6 +121,7 @@ export function payroll(
       salaryFixed: fixed,
       primeFixed,
       primeMoved: moved,
+      carryDropped: drops,
     };
   });
 }

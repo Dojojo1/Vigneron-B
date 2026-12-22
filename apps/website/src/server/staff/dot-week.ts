@@ -83,3 +83,24 @@ export function accountCheck(input: AccountCheckInput) {
   };
 }
 export type AccountCheck = ReturnType<typeof accountCheck>;
+
+export interface AccountAfterPayInput {
+  /** Solde réel du compte saisi pour la semaine ; null s'il manque. */
+  balance: number | null;
+  /** Salaires à verser (colonne « Salaire », plafonnés, report compris). */
+  salaries: number;
+  /** Primes à verser (plafonnées, report compris). */
+  primes: number;
+  /** Impôt de la semaine dû à la DOT. */
+  tax: number;
+}
+
+/**
+ * Ce qu'il reste sur le compte une fois la paie de la semaine versée et l'impôt payé à la DOT :
+ * solde réel − salaires − primes − impôt (null sans solde réel). Les salaires ¼ h ne comptent pas :
+ * le jeu les a déjà pris sur le compte pendant la semaine.
+ */
+export function accountAfterPay(input: AccountAfterPayInput) {
+  const out = input.salaries + input.primes + input.tax;
+  return { ...input, out, remaining: input.balance === null ? null : input.balance - out };
+}

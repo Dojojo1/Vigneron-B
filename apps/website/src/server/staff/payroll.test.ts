@@ -194,3 +194,25 @@ describe('payroll with the prime paid as salary', () => {
     expect(bob).toMatchObject({ salary: 25_000, total: 25_000, primeMoved: 0 });
   });
 });
+
+describe('payroll with a carry cancelled by hand', () => {
+  it('ignores the carry received and carries nothing more', () => {
+    const [ana] = payroll(
+      [line('Ana', 'Vendeur', { salary: 50_000 })],
+      row,
+      new Map([['Ana', { salary: 72_500, prime: 0 }]]),
+      leaderOf,
+      {
+        salary: new Map(),
+        prime: new Map(),
+        dropCarry: { salary: new Set(['Ana']), prime: new Set() },
+      },
+    );
+    expect(ana).toMatchObject({
+      salary: 50_000,
+      carryIn: { salary: 0, prime: 0 },
+      carryOut: { salary: 0, prime: 0 },
+      carryDropped: { salary: 72_500, prime: 0 },
+    });
+  });
+});

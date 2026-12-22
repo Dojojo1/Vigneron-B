@@ -2,6 +2,17 @@
 
 ## 2026-12-22
 
+- **Reste sur le compte** : nouveau bloc en tête du Récapitulatif de la Comptabilité. Solde réel
+  saisi − salaires à verser − primes à verser − impôt DOT de la semaine (1 000 000 − 200 000 −
+  200 000 − 200 000 = 400 000). Sans solde réel saisi : « — ». Les salaires ¼ h n'y entrent pas (déjà
+  pris sur le compte par le jeu), ni le montant reporté (versé plus tard).
+
+- **Report annulable** : dans la Fiche de compta, la fenêtre du salaire ou de la prime propose
+  « Annuler le report reçu de la semaine passée » quand il y en a un (après une erreur de saisie).
+  Coché, le report compte pour 0 cette semaine et ne revient pas la suivante ; « report annulé
+  (montant) » s'affiche sous la case. Enregistré avec le montant fixé à la main (journal :
+  `salary_fixed` / `prime_fixed`, champ `carryDropped`) ; décocher le rend.
+
 - **Prime versée en salaire, par grade** : nouvelle case dans Réglages des grades (bloc « Quota et
   paie »). Cochée, la prime de l'employé (report compris) passe en salaire tant que le salaire
   maximum de la tranche DOT n'est pas atteint ; seul le reste est payé en prime, plafonné et reporté
